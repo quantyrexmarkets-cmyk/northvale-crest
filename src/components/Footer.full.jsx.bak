@@ -1,0 +1,232 @@
+import React from 'react';
+import { Link } from 'react-router-dom';
+import { Mail, MapPin, Phone, Linkedin, Twitter, Instagram, Facebook, ArrowRight, ShieldCheck, Lock, ArrowUp } from 'lucide-react';
+
+export default function Footer() {
+  const scrollToTop = () => window.scrollTo({ top: 0, behavior: 'smooth' });
+
+  return (
+    <footer className="bg-navy text-cream relative overflow-hidden">
+
+      {/* ── Subtle gold mesh background ── */}
+      <div
+        className="absolute inset-0 opacity-[0.04] pointer-events-none"
+        style={{
+          backgroundImage: 'radial-gradient(circle at 20% 20%, #c9a227 0%, transparent 40%), radial-gradient(circle at 80% 80%, #c9a227 0%, transparent 40%)',
+        }}
+      />
+
+      {/* ── Newsletter strip — top of footer ── */}
+      <div className="relative border-b border-cream/10">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+          <div className="grid lg:grid-cols-2 gap-6 items-center">
+            <div>
+              <div className="text-gold text-[10px] font-bold tracking-[0.3em] uppercase mb-2">
+                CrownBridge Insights
+              </div>
+              <h3 className="font-serif text-2xl sm:text-3xl text-cream leading-tight">
+                Private banking intelligence, <span className="gold-text">delivered weekly.</span>
+              </h3>
+              <p className="text-cream/60 text-sm mt-2">
+                Market briefings, wealth strategies, and exclusive client perspectives.
+              </p>
+            </div>
+            <form className="flex flex-col sm:flex-row gap-3" onSubmit={(e) => e.preventDefault()}>
+              <input
+                type="email"
+                placeholder="your@email.com"
+                className="flex-1 bg-cream/5 border border-cream/15 rounded-lg px-4 py-3 text-sm text-cream placeholder:text-cream/40 focus:border-gold/50 focus:outline-none transition-colors"
+              />
+              <button
+                type="submit"
+                className="bg-gold text-navy px-6 py-3 rounded-lg font-semibold text-sm flex items-center justify-center gap-2 hover:bg-gold-deep transition-colors whitespace-nowrap"
+              >
+                Subscribe <ArrowRight size={16} />
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      {/* ── Main footer content ── */}
+      <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-8">
+
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-8 lg:gap-10 mb-12 pb-12 border-b border-cream/10">
+
+          {/* Column 1 — Brand (wider) */}
+          <div className="col-span-2 lg:col-span-2">
+            <div className="flex items-center gap-2.5 mb-5">
+              <svg viewBox="0 0 100 100" className="h-10 w-10">
+                <circle cx="50" cy="50" r="50" fill="#c9a227" />
+                <text x="50" y="50" textAnchor="middle" dominantBaseline="central" fill="#0a1226" fontFamily="Montserrat, sans-serif" fontWeight="800" fontSize="42" letterSpacing="-2">CB</text>
+              </svg>
+              <div className="flex flex-col leading-none">
+                <span className="font-serif text-xl text-cream">CrownBridge<span className="text-gold">Pro</span></span>
+                <span className="text-[10px] font-semibold tracking-[0.25em] text-gold mt-1">PRIVATE BANKING</span>
+              </div>
+            </div>
+
+            <p className="text-cream/60 text-sm leading-relaxed mb-6 max-w-sm">
+              A discreet, intelligent private banking layer — connecting your wealth across 200+ institutions worldwide.
+            </p>
+
+            {/* Contact details */}
+            <div className="space-y-3 text-xs text-cream/65 mb-6">
+              <div className="flex items-start gap-2.5">
+                <MapPin size={14} className="text-gold flex-shrink-0 mt-0.5" />
+                <span>1 Threadneedle Street, London EC2R 8AH, United Kingdom</span>
+              </div>
+              <div className="flex items-center gap-2.5">
+                <Mail size={14} className="text-gold flex-shrink-0" />
+                <a href="mailto:concierge@crownbridgepro.com" className="hover:text-gold transition-colors">concierge@crownbridgepro.com</a>
+              </div>
+              <div className="flex items-center gap-2.5">
+                <Phone size={14} className="text-gold flex-shrink-0" />
+                <a href="tel:+442079460000" className="hover:text-gold transition-colors">+44 20 7946 0000</a>
+              </div>
+            </div>
+
+            {/* Social icons */}
+            <div className="flex items-center gap-2">
+              {[
+                { Icon: Linkedin, label: 'LinkedIn' },
+                { Icon: Twitter, label: 'X / Twitter' },
+                { Icon: Instagram, label: 'Instagram' },
+                { Icon: Facebook, label: 'Facebook' },
+              ].map(({ Icon, label }, i) => (
+                <a
+                  key={i}
+                  href="#"
+                  aria-label={label}
+                  className="w-9 h-9 rounded-full bg-cream/5 border border-cream/10 flex items-center justify-center hover:bg-gold hover:border-gold transition-all group"
+                >
+                  <Icon size={15} className="text-cream/70 group-hover:text-navy transition-colors" />
+                </a>
+              ))}
+            </div>
+          </div>
+
+          {/* Column 2 — Banking */}
+          <div>
+            <h4 className="text-[10px] font-bold tracking-[0.25em] text-gold mb-5 uppercase">Banking</h4>
+            <ul className="space-y-3 text-sm text-cream/70">
+              <li><Link to="/signup" className="hover:text-gold transition-colors">Open Account</Link></li>
+              <li><Link to="/wealth" className="hover:text-gold transition-colors">Wealth Management</Link></li>
+              <li><Link to="/cards" className="hover:text-gold transition-colors">Private Cards</Link></li>
+              <li><Link to="/transfers" className="hover:text-gold transition-colors">Global Transfers</Link></li>
+              <li><Link to="/deposits" className="hover:text-gold transition-colors">Fixed Deposits</Link></li>
+              <li><Link to="/fx" className="hover:text-gold transition-colors">Foreign Exchange</Link></li>
+            </ul>
+          </div>
+
+          {/* Column 3 — Company */}
+          <div>
+            <h4 className="text-[10px] font-bold tracking-[0.25em] text-gold mb-5 uppercase">Company</h4>
+            <ul className="space-y-3 text-sm text-cream/70">
+              <li><Link to="/about" className="hover:text-gold transition-colors">About Us</Link></li>
+              <li><Link to="/careers" className="hover:text-gold transition-colors">Careers</Link></li>
+              <li><Link to="/press" className="hover:text-gold transition-colors">Press & Media</Link></li>
+              <li><Link to="/investors" className="hover:text-gold transition-colors">Investors</Link></li>
+              <li><Link to="/sustainability" className="hover:text-gold transition-colors">Sustainability</Link></li>
+            </ul>
+          </div>
+
+          {/* Column 4 — Support */}
+          <div>
+            <h4 className="text-[10px] font-bold tracking-[0.25em] text-gold mb-5 uppercase">Support</h4>
+            <ul className="space-y-3 text-sm text-cream/70">
+              <li><Link to="/help" className="hover:text-gold transition-colors">Help Centre</Link></li>
+              <li><Link to="/contact" className="hover:text-gold transition-colors">Contact Us</Link></li>
+              <li><Link to="/consultation" className="hover:text-gold transition-colors">Book Consultation</Link></li>
+              <li><Link to="/security" className="hover:text-gold transition-colors">Security</Link></li>
+              <li><Link to="/faq" className="hover:text-gold transition-colors">FAQ</Link></li>
+            </ul>
+          </div>
+
+          {/* Column 5 — Legal */}
+          <div>
+            <h4 className="text-[10px] font-bold tracking-[0.25em] text-gold mb-5 uppercase">Legal</h4>
+            <ul className="space-y-3 text-sm text-cream/70">
+              <li><Link to="/privacy" className="hover:text-gold transition-colors">Privacy Policy</Link></li>
+              <li><Link to="/terms" className="hover:text-gold transition-colors">Terms of Service</Link></li>
+              <li><Link to="/cookies" className="hover:text-gold transition-colors">Cookie Policy</Link></li>
+              <li><Link to="/compliance" className="hover:text-gold transition-colors">Compliance</Link></li>
+              <li><Link to="/accessibility" className="hover:text-gold transition-colors">Accessibility</Link></li>
+            </ul>
+          </div>
+        </div>
+
+        {/* ── Global offices strip ── */}
+        <div className="pb-10 mb-8 border-b border-cream/10">
+          <div className="text-[10px] font-bold tracking-[0.3em] text-cream/40 uppercase mb-4 text-center">
+            Global Offices
+          </div>
+          <div className="flex flex-wrap justify-center items-center gap-x-8 gap-y-3">
+            {['London', 'Geneva', 'Singapore', 'Dubai', 'New York', 'Hong Kong'].map((city) => (
+              <span key={city} className="font-serif text-cream/70 text-sm tracking-wide flex items-center gap-2">
+                <span className="w-1 h-1 rounded-full bg-gold" />
+                {city}
+              </span>
+            ))}
+          </div>
+        </div>
+
+        {/* ── Trust & payment badges ── */}
+        <div className="grid sm:grid-cols-2 gap-6 items-center pb-8 mb-8 border-b border-cream/10">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-cream/55 justify-center sm:justify-start">
+            <div className="flex items-center gap-2">
+              <ShieldCheck className="w-4 h-4 text-gold" />
+              <span>FCA Regulated</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <Lock className="w-4 h-4 text-gold" />
+              <span>256-bit Encryption</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="font-serif font-bold text-gold">SOC 2</span>
+              <span>Certified</span>
+            </div>
+          </div>
+
+          {/* Payment badges */}
+          <div className="flex items-center gap-3 justify-center sm:justify-end flex-wrap">
+            {['VISA', 'MC', 'AMEX', 'Apple Pay', 'G Pay'].map((p) => (
+              <div
+                key={p}
+                className="px-3 py-1.5 bg-cream/5 border border-cream/10 rounded text-[10px] font-bold text-cream/60 tracking-wider"
+              >
+                {p}
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* ── Bottom strip — copyright + regulatory ── */}
+        <div className="space-y-4">
+          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 text-xs text-cream/50">
+            <div>© {new Date().getFullYear()} CrownBridgePro Ltd. All rights reserved.</div>
+            <div className="flex items-center gap-4">
+              <span>🌐 English (UK)</span>
+              <span className="text-cream/30">|</span>
+              <span>GBP £</span>
+            </div>
+          </div>
+
+          {/* Regulatory disclaimer */}
+          <div className="text-[10px] text-cream/40 leading-relaxed max-w-4xl">
+            CrownBridgePro Ltd is authorised and regulated by the Financial Conduct Authority (FCA Reg. No. 847291). Deposits are protected up to £85,000 under the Financial Services Compensation Scheme (FSCS). Investments may go down as well as up — your capital is at risk. Past performance is not a reliable indicator of future results. Information on this site does not constitute financial advice. Please consult a qualified advisor before making investment decisions.
+          </div>
+        </div>
+      </div>
+
+      {/* ── Back to top button — fixed bottom right ── */}
+      <button
+        onClick={scrollToTop}
+        aria-label="Back to top"
+        className="fixed bottom-6 right-6 w-11 h-11 rounded-full bg-gold text-navy shadow-lg shadow-gold/30 flex items-center justify-center hover:bg-gold-deep hover:scale-110 transition-all z-50"
+      >
+        <ArrowUp size={18} />
+      </button>
+    </footer>
+  );
+}

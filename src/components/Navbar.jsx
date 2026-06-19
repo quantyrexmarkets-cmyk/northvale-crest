@@ -1,35 +1,46 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Menu, X } from 'lucide-react';
 import Logo from './Logo';
 
 export default function Navbar() {
   const [open, setOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 10);
+    window.addEventListener('scroll', onScroll);
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   return (
-    <nav className="bg-cream/80 backdrop-blur-md border-b border-navy/5 sticky top-0 z-40">
+    <nav className={`bg-white/60 backdrop-blur-xl sticky top-0 z-40 transition-all duration-300 ${
+      scrolled
+        ? 'shadow-md shadow-navy/10 border-b border-navy/5'
+        : 'shadow-sm shadow-navy/5 border-b border-navy/[0.03]'
+    }`}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between items-center h-20">
-          <Link to="/"><Logo /></Link>
+        <div className="flex justify-between items-center h-14">
+          <Link to="/"><Logo size="sm" /></Link>
 
-          <div className="hidden md:flex items-center gap-8">
+          <div className="hidden md:flex items-center gap-7">
             <Link to="/about" className="text-navy/70 hover:text-navy font-medium text-sm">About</Link>
             <Link to="/wealth" className="text-navy/70 hover:text-navy font-medium text-sm">Wealth</Link>
             <Link to="/help" className="text-navy/70 hover:text-navy font-medium text-sm">Help</Link>
             <Link to="/signin" className="text-navy font-semibold text-sm">Sign In</Link>
-            <Link to="/signup" className="bg-navy text-cream px-5 py-2.5 rounded-lg font-semibold text-sm hover:bg-navy-soft transition-all shadow-lg shadow-navy/20">
+            <Link to="/signup" className="bg-navy text-cream px-4 py-2 rounded-lg font-semibold text-sm hover:bg-navy-soft transition-all shadow-md shadow-navy/20">
               Open Account
             </Link>
           </div>
 
           <button className="md:hidden text-navy" onClick={() => setOpen(!open)}>
-            {open ? <X /> : <Menu />}
+            {open ? <X size={22} /> : <Menu size={22} />}
           </button>
         </div>
       </div>
 
       {open && (
-        <div className="md:hidden bg-cream border-t border-navy/5 p-4 flex flex-col gap-1">
+        <div className="md:hidden bg-white border-t border-navy/5 p-4 flex flex-col gap-1 shadow-lg">
           <Link to="/about" className="text-navy py-3 px-2 border-b border-navy/5">About</Link>
           <Link to="/wealth" className="text-navy py-3 px-2 border-b border-navy/5">Wealth</Link>
           <Link to="/help" className="text-navy py-3 px-2 border-b border-navy/5">Help</Link>

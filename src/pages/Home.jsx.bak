@@ -1,0 +1,374 @@
+import React from 'react';
+import { Link } from 'react-router-dom';
+import { ArrowRight, ShieldCheck, Lock, Star, TrendingUp, Globe2, Wallet, Sparkles, Zap, Smartphone, Diamond, Coins, Quote, Apple, PlayCircle, Crown } from 'lucide-react';
+import { DashboardPhone, TransactionsPhone } from '../components/PhoneMockup';
+
+export default function Home() {
+  return (
+    <div className="overflow-hidden">
+      {/* ============ HERO ============ */}
+      <section className="relative pt-12 pb-12 px-4 sm:px-6 lg:px-8">
+        <div className="mesh-bg" />
+        <div className="max-w-7xl mx-auto relative">
+          <div className="grid lg:grid-cols-2 gap-12 items-center">
+            <div>
+              <h1 className="font-serif text-4xl sm:text-5xl lg:text-6xl text-navy leading-[1.1] mb-6">
+                Online Banking<br/>
+                <span className="gold-text">Elevated</span>
+              </h1>
+              <p className="text-base sm:text-lg text-navy/70 mb-12 leading-relaxed max-w-md">
+                Experience effortless access to your finances anytime, anywhere, with complete visibility, security, and control over your assets.
+              </p>
+              <div className="flex flex-wrap gap-4 mb-8">
+                <Link to="/signup" className="bg-navy text-cream px-5 py-3 rounded-lg font-semibold text-sm flex items-center gap-2 hover:bg-navy-soft transition-all shadow-lg shadow-navy/20 hover:shadow-xl hover:-translate-y-0.5">
+                  Open Your Account <ArrowRight size={16} />
+                </Link>
+                <Link to="/signin" className="bg-white text-navy px-5 py-3 rounded-lg font-semibold text-sm border border-navy/10 hover:border-navy/30 transition-all">
+                  Sign In
+                </Link>
+              </div>
+              {/* Phones — directly under buttons */}
+              <div className="lg:hidden w-full flex justify-center" style={{ overflow: 'visible' }}>
+                <div className="flex items-start gap-6" style={{ height: '380px', overflow: 'visible' }}>
+                  <div style={{ width: '174px', height: '360px', position: 'relative', overflow: 'visible' }}>
+                    <div style={{ transform: 'scale(0.62)', transformOrigin: 'top left', position: 'absolute', top: 0, left: 0, overflow: 'visible' }}>
+                      <DashboardPhone />
+                    </div>
+                  </div>
+                  <div style={{ width: '174px', height: '360px', position: 'relative', marginTop: '28px', overflow: 'visible' }}>
+                    <div style={{ transform: 'scale(0.62)', transformOrigin: 'top left', position: 'absolute', top: 0, left: 0, overflow: 'visible' }}>
+                      <TransactionsPhone />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Trust badges — CrownBridgePro positioning */}
+              <div className="flex flex-wrap gap-6 justify-center lg:justify-start pt-8 mt-12 border-t border-navy/10">
+                <div className="flex items-center gap-2.5">
+                  <ShieldCheck className="w-5 h-5 text-gold" />
+                  <div>
+                    <div className="text-xs font-bold text-navy">Institutional Security</div>
+                    <div className="text-[10px] text-navy/60">Advanced Encryption</div>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2.5">
+                  <Globe2 className="w-5 h-5 text-gold" />
+                  <div>
+                    <div className="text-xs font-bold text-navy">Global Connectivity</div>
+                    <div className="text-[10px] text-navy/60">200+ Banking Partners</div>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2.5">
+                  <Crown className="w-5 h-5 text-gold fill-gold" />
+                  <div>
+                    <div className="text-xs font-bold text-navy">Trusted by Clients</div>
+                    <div className="text-[10px] text-navy/60">10,000+ Accounts Worldwide</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="relative h-[500px] hidden lg:block">
+              <div className="absolute top-8 left-0 w-[340px] glass-dark rounded-2xl p-6 float-slow z-20">
+                <div className="text-gold/70 text-xs font-semibold tracking-wider mb-2">TOTAL WEALTH</div>
+                <div className="text-cream font-serif text-4xl mb-4">£2,847,392<span className="text-gold text-2xl">.50</span></div>
+                <div className="flex items-center gap-2 text-gold text-sm">
+                  <TrendingUp size={16} />
+                  <span>+12.4% this quarter</span>
+                </div>
+                <div className="mt-6 pt-6 border-t border-gold/20 flex justify-between">
+                  <div><div className="text-cream/50 text-[10px] uppercase tracking-wider">Current</div><div className="text-cream font-semibold">£142K</div></div>
+                  <div><div className="text-cream/50 text-[10px] uppercase tracking-wider">Savings</div><div className="text-cream font-semibold">£890K</div></div>
+                  <div><div className="text-cream/50 text-[10px] uppercase tracking-wider">Wealth</div><div className="text-gold font-semibold">£1.8M</div></div>
+                </div>
+              </div>
+              <div className="absolute top-0 right-0 w-[220px] glass rounded-2xl p-5 float-med z-10">
+                <div className="flex items-center gap-2 mb-3">
+                  <Globe2 size={16} className="text-gold-deep" />
+                  <span className="text-xs font-bold text-navy">LIVE FX</span>
+                </div>
+                <div className="space-y-2 text-sm">
+                  <div className="flex justify-between"><span className="text-navy/60">GBP/USD</span><span className="font-semibold text-navy">1.2734</span></div>
+                  <div className="flex justify-between"><span className="text-navy/60">EUR/USD</span><span className="font-semibold text-navy">1.0892</span></div>
+                  <div className="flex justify-between"><span className="text-navy/60">USD/CHF</span><span className="font-semibold text-navy">0.8841</span></div>
+                </div>
+              </div>
+              <div className="absolute bottom-4 right-8 w-[300px] glass rounded-2xl p-5 float-slow z-10">
+                <div className="flex items-center justify-between mb-3">
+                  <span className="text-xs font-bold text-navy">RECENT ACTIVITY</span>
+                  <Wallet size={16} className="text-gold-deep" />
+                </div>
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div><div className="text-sm font-semibold text-navy">Wire to Geneva</div><div className="text-[10px] text-navy/50">2h ago</div></div>
+                    <span className="text-navy/80 text-sm font-semibold">−£12,400</span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <div><div className="text-sm font-semibold text-navy">Dividend payout</div><div className="text-[10px] text-navy/50">Yesterday</div></div>
+                    <span className="text-gold-deep text-sm font-semibold">+£8,920</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ============ WHY CHOOSE US ============ */}
+      <section className="relative py-14 px-4 sm:px-6 lg:px-8 bg-cream">
+        {/* Decorative gradient divider */}
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-32 h-px bg-gradient-to-r from-transparent via-gold/40 to-transparent" />
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-2 h-2 -mt-1 rounded-full bg-gold" />
+        <div className="max-w-5xl mx-auto">
+          {/* Section header */}
+          <div className="mb-14">
+            <div className="text-gold-deep text-xs font-bold tracking-[0.3em] mb-4">WHY CHOOSE US</div>
+            <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl text-navy mb-5 leading-tight">
+              Discover Banking <span className="gold-text">Made Simple</span>
+            </h2>
+            <p className="text-navy/65 text-base sm:text-lg leading-relaxed max-w-2xl">
+              Discover the unique features that set us apart and make managing your finances simpler, faster, and more secure.
+            </p>
+          </div>
+
+          {/* Feature cards — stacked, large */}
+          <div className="space-y-5">
+            {[
+              {
+                icon: Lock,
+                title: 'Secure Access',
+                desc: 'Your data and actions are protected with institutional-grade encryption, biometric authentication, and 24/7 fraud monitoring.',
+              },
+              {
+                icon: Globe2,
+                title: 'Global Access',
+                desc: 'Connect 200+ banking partners across 47 jurisdictions. Move funds, hold currencies, and manage accounts from anywhere in the world.',
+              },
+              {
+                icon: Zap,
+                title: 'Instant Operations',
+                desc: 'Execute transfers, FX conversions, and portfolio actions in real-time. No delays, no friction — just seamless private banking.',
+              },
+              {
+                icon: Crown,
+                title: 'Private Concierge',
+                desc: 'Dedicated relationship managers available around the clock. Every request handled with the discretion you deserve.',
+              },
+            ].map((f, i) => {
+              const Icon = f.icon;
+              return (
+                <div key={i} className="bg-white rounded-2xl p-6 sm:p-8 border border-navy/5 hover:border-gold/30 hover:shadow-xl hover:shadow-navy/5 transition-all group">
+                  <div className="flex items-start gap-5 mb-4">
+                    {/* Navy icon box — matches What We Offer */}
+                    <div className="w-12 h-12 sm:w-14 sm:h-14 bg-navy rounded-xl flex items-center justify-center flex-shrink-0 group-hover:bg-gold transition-colors">
+                      <Icon className="w-6 h-6 sm:w-7 sm:h-7 text-gold group-hover:text-navy transition-colors" />
+                    </div>
+
+                  </div>
+                  <h3 className="font-serif text-xl sm:text-2xl text-navy mb-2">{f.title}</h3>
+                  <p className="text-navy/65 text-sm sm:text-base leading-relaxed">{f.desc}</p>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* Elegant divider — small CB monogram between sections */}
+      <div className="bg-cream flex items-center justify-center gap-3 py-2">
+        <div className="w-16 h-px bg-gradient-to-r from-transparent to-gold/40" />
+        <svg viewBox="0 0 100 100" className="w-5 h-5">
+          <circle cx="50" cy="50" r="50" fill="#c9a227" />
+          <text x="50" y="50" textAnchor="middle" dominantBaseline="central" fill="#0a1226" fontFamily="Montserrat, sans-serif" fontWeight="800" fontSize="42" letterSpacing="-2">CB</text>
+        </svg>
+        <div className="w-16 h-px bg-gradient-to-l from-transparent to-gold/40" />
+      </div>
+
+      {/* ============ OUR PROMISE ============ */}
+      <section className="pt-4 pb-10 px-4 sm:px-6 lg:px-8 bg-cream">
+        <div className="max-w-5xl mx-auto">
+          {/* Image — slightly rounded, clean */}
+          <img
+            src="/images/bank-beyond-boundaries.jpg"
+            alt="CrownBridgePro — Bank Beyond Boundaries"
+            className="w-full h-auto block rounded-xl mb-8"
+          />
+
+          {/* Copy below image */}
+          <div className="max-w-3xl">
+            <div className="text-gold-deep text-xs font-bold tracking-[0.3em] mb-4">
+              OUR PROMISE
+            </div>
+            <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl text-navy mb-6 leading-tight">
+              Empowering Your Wealth with <span className="gold-text">Private Banking Solutions</span>
+            </h2>
+            <p className="text-navy/70 text-base sm:text-lg leading-relaxed mb-4">
+              At CrownBridgePro, we understand that managing significant wealth requires more than software — it requires a partner. That's why we've built the world's most discreet private banking layer, connecting your accounts across 200+ institutions into one unified, intelligent platform.
+            </p>
+            <p className="text-navy/70 text-base sm:text-lg leading-relaxed">
+              Whether you're consolidating multi-jurisdictional holdings, executing complex transfers, or simply seeking peace of mind, our institutional-grade security and 24/7 concierge ensure your wealth is always protected — and always within reach.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* ============ FEATURES ============ */}
+      <section className="py-24 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-7xl mx-auto">
+          <div className="text-center max-w-2xl mx-auto mb-16">
+            <div className="inline-flex items-center gap-2 text-gold-deep text-xs font-bold tracking-[0.25em] mb-4">
+              <Sparkles size={14} /> WHAT WE OFFER
+            </div>
+            <h2 className="font-serif text-4xl sm:text-5xl text-navy mb-4">
+              Built for the <span className="gold-text">discerning</span>
+            </h2>
+            <p className="text-navy/60 text-lg">Every feature engineered to a higher standard, because your time and wealth deserve nothing less.</p>
+          </div>
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {[
+              { icon: Globe2, title: 'Multi-Currency Accounts', desc: 'Hold and transact in 16 major currencies with institutional FX rates and zero hidden spreads.' },
+              { icon: Diamond, title: 'Wealth Management', desc: 'Bespoke portfolio construction backed by our team of senior strategists and CFA-charterholders.' },
+              { icon: Zap, title: 'Instant Transfers', desc: 'Move funds globally in seconds via SWIFT, SEPA, FPS, and our private settlement network.' },
+              { icon: ShieldCheck, title: 'Fortress-Grade Security', desc: 'Biometric authentication, hardware-backed keys, and 24/7 fraud monitoring on every account.' },
+              { icon: Smartphone, title: 'Premium Mobile App', desc: 'Manage millions from your pocket with a beautifully crafted, lightning-fast experience.' },
+              { icon: Coins, title: 'Elite Yields', desc: 'Earn up to 4.5% APY on Wealth accounts — among the highest in private banking globally.' },
+            ].map((f, i) => {
+              const Icon = f.icon;
+              return (
+                <div key={i} className="bg-white rounded-2xl p-7 border border-navy/5 hover:border-gold/30 hover:shadow-xl hover:shadow-navy/5 transition-all group">
+                  <div className="w-12 h-12 bg-navy rounded-xl flex items-center justify-center mb-5 group-hover:bg-gold transition-colors">
+                    <Icon className="w-6 h-6 text-gold group-hover:text-navy transition-colors" />
+                  </div>
+                  <h3 className="font-serif text-xl text-navy mb-2">{f.title}</h3>
+                  <p className="text-navy/60 text-sm leading-relaxed">{f.desc}</p>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* ============ MOBILE APP SHOWCASE ============ */}
+      <section className="relative py-24 px-4 sm:px-6 lg:px-8 bg-gradient-to-b from-cream to-white overflow-hidden">
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-gold/5 blur-[120px] rounded-full pointer-events-none" />
+        <div className="max-w-7xl mx-auto relative">
+          <div className="grid lg:grid-cols-2 gap-12 items-center">
+            <div className="text-center lg:text-left">
+              <div className="inline-flex items-center gap-2 text-gold-deep text-xs font-bold tracking-[0.25em] mb-4">
+                <Smartphone size={14} /> MOBILE BANKING
+              </div>
+              <h2 className="font-serif text-4xl sm:text-5xl text-navy mb-5 leading-tight">
+                Banking in your <span className="gold-text">pocket</span>
+              </h2>
+              <p className="text-navy/70 text-base sm:text-lg mb-8 leading-relaxed max-w-md mx-auto lg:mx-0">
+                Manage millions from anywhere with the same elegance as our desktop experience. Built for the modern principal who never stops moving.
+              </p>
+              <div className="space-y-3 mb-8 max-w-md mx-auto lg:mx-0">
+                {[
+                  'Biometric face & fingerprint authentication',
+                  'Real-time balance across 16 currencies',
+                  'Instant global transfers with one tap',
+                  '24/7 concierge support via secure chat',
+                ].map((f, i) => (
+                  <div key={i} className="flex items-start gap-3 text-left">
+                    <div className="w-5 h-5 rounded-full bg-gold/20 flex items-center justify-center flex-shrink-0 mt-0.5">
+                      <svg viewBox="0 0 12 12" className="w-3 h-3"><path d="M2 6 L5 9 L10 3" stroke="#a8862a" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                    </div>
+                    <span className="text-sm text-navy/80">{f}</span>
+                  </div>
+                ))}
+              </div>
+              <div className="flex flex-wrap gap-3 justify-center lg:justify-start">
+                <button className="bg-navy text-cream px-5 py-3 rounded-xl flex items-center gap-2 hover:bg-navy-soft transition-all shadow-lg shadow-navy/20">
+                  <Apple size={20} />
+                  <div className="text-left leading-none">
+                    <div className="text-[9px] text-cream/60">Download on the</div>
+                    <div className="text-sm font-bold">App Store</div>
+                  </div>
+                </button>
+                <button className="bg-navy text-cream px-5 py-3 rounded-xl flex items-center gap-2 hover:bg-navy-soft transition-all shadow-lg shadow-navy/20">
+                  <PlayCircle size={20} />
+                  <div className="text-left leading-none">
+                    <div className="text-[9px] text-cream/60">Get it on</div>
+                    <div className="text-sm font-bold">Google Play</div>
+                  </div>
+                </button>
+              </div>
+            </div>
+            <div className="relative flex justify-center items-center gap-4 lg:gap-6">
+              <div className="float-slow">
+                <DashboardPhone />
+              </div>
+              <div className="hidden sm:block float-med mt-12">
+                <TransactionsPhone />
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ============ TESTIMONIALS ============ */}
+      <section className="bg-white py-24 px-4 sm:px-6 lg:px-8 border-y border-navy/5">
+        <div className="max-w-7xl mx-auto">
+          <div className="text-center max-w-2xl mx-auto mb-16">
+            <div className="inline-flex items-center gap-2 text-gold-deep text-xs font-bold tracking-[0.25em] mb-4">
+              <Quote size={14} /> CLIENT VOICES
+            </div>
+            <h2 className="font-serif text-4xl sm:text-5xl text-navy mb-4">
+              Trusted by the <span className="gold-text">few</span>
+            </h2>
+          </div>
+          <div className="grid md:grid-cols-3 gap-6">
+            {[
+              { quote: "Switching to CrownBridgePro was the best financial decision I've made in a decade. The concierge team treats every request like it's their only one.", name: 'Alexandra Whitmore', role: 'Founder, Whitmore Capital' },
+              { quote: "I move money across four continents weekly. CrownBridgePro makes it feel like I'm transferring between rooms in my own house.", name: 'James Okonkwo', role: 'CEO, Meridian Holdings' },
+              { quote: "The wealth management is genuinely bespoke. They understand legacy planning in a way most banks simply don't.", name: 'Sophia Laurent', role: 'Private Investor, Geneva' },
+            ].map((t, i) => (
+              <div key={i} className="bg-cream rounded-2xl p-7 border border-navy/5">
+                <div className="flex gap-1 mb-5">
+                  {[...Array(5)].map((_, n) => <Star key={n} size={14} className="text-gold fill-gold" />)}
+                </div>
+                <p className="text-navy/80 text-sm leading-relaxed mb-6 italic">"{t.quote}"</p>
+                <div className="pt-4 border-t border-navy/10">
+                  <div className="font-semibold text-navy text-sm">{t.name}</div>
+                  <div className="text-xs text-navy/50">{t.role}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ============ FINAL CTA ============ */}
+      <section className="py-24 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-5xl mx-auto">
+          <div className="relative bg-navy rounded-3xl p-12 lg:p-16 overflow-hidden">
+            <div className="absolute top-0 right-0 w-96 h-96 bg-gold/10 blur-[100px] rounded-full" />
+            <div className="absolute bottom-0 left-0 w-96 h-96 bg-gold/5 blur-[100px] rounded-full" />
+            <div className="relative text-center max-w-2xl mx-auto">
+              <svg viewBox="0 0 100 100" className="w-16 h-16 mx-auto mb-6 inline-block">
+                <circle cx="50" cy="50" r="50" fill="#d4af37" />
+                <text x="50" y="50" textAnchor="middle" dominantBaseline="central" fill="#0a1226" fontFamily="Montserrat, sans-serif" fontWeight="800" fontSize="42" letterSpacing="-2">CB</text>
+              </svg>
+              <h2 className="font-serif text-4xl sm:text-5xl text-cream mb-5">
+                Your <span className="gold-text">crown</span> awaits.
+              </h2>
+              <p className="text-cream/70 text-lg mb-10">
+                Join 10,000+ elite clients who've chosen CrownBridgePro as their private bank. Open your account in minutes.
+              </p>
+              <div className="flex flex-wrap gap-4 justify-center">
+                <Link to="/signup" className="bg-gold text-navy px-8 py-4 rounded-xl font-bold flex items-center gap-2 hover:bg-gold-soft transition-all shadow-2xl shadow-gold/20 hover:-translate-y-0.5">
+                  Begin Your Application <ArrowRight size={18} />
+                </Link>
+                <Link to="/contact" className="text-cream border border-cream/20 px-8 py-4 rounded-xl font-semibold hover:bg-cream/5 transition-all">
+                  Speak to Concierge
+                </Link>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}

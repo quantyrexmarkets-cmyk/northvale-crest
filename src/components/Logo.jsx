@@ -1,22 +1,50 @@
 import React from 'react';
 
-export default function Logo({ size = 'md' }) {
+function CBMark({ className = "h-10 w-10" }) {
+  return (
+    <svg viewBox="0 0 100 100" className={className}>
+      {/* Navy circle background */}
+      <circle cx="50" cy="50" r="50" fill="#0a1226" />
+      
+      {/* CB monogram - clean bold sans-serif */}
+      <text
+        x="50"
+        y="50"
+        textAnchor="middle"
+        dominantBaseline="central"
+        fill="#faf8f3"
+        fontFamily="Montserrat, sans-serif"
+        fontWeight="800"
+        fontSize="42"
+        letterSpacing="-2"
+      >
+        CB
+      </text>
+    </svg>
+  );
+}
+
+export default function Logo({ size = 'md', showText = true }) {
   const sizes = {
-    sm: { crown: 'text-2xl', main: 'text-base', sub: 'text-[9px]' },
-    md: { crown: 'text-3xl', main: 'text-xl', sub: 'text-[10px]' },
-    lg: { crown: 'text-4xl', main: 'text-2xl', sub: 'text-xs' },
+    sm: { mark: 'h-8 w-8',   main: 'text-sm',   sub: 'text-[8px]' },
+    md: { mark: 'h-10 w-10', main: 'text-base', sub: 'text-[9px]' },
+    lg: { mark: 'h-14 w-14', main: 'text-xl',   sub: 'text-[10px]' },
   };
   const s = sizes[size];
 
   return (
     <div className="flex items-center gap-2.5">
-      <span className={s.crown}>👑</span>
-      <div className="flex flex-col leading-none">
-        <span className={`font-serif ${s.main} text-navy`}>CrownBridge<span className="text-gold-deep">Pro</span></span>
-        <span className={`${s.sub} font-semibold tracking-[0.25em] text-gold-deep mt-1`}>
-          PRIVATE BANKING
-        </span>
-      </div>
+      <CBMark className={s.mark} />
+      {showText && (
+        <div className="flex flex-col leading-none">
+          <span className={`font-serif ${s.main} text-navy tracking-tight`}>
+            CrownBridge<span className="text-gold-deep">Pro</span>
+          </span>
+          <span className={`${s.sub} font-semibold tracking-[0.2em] text-gold-deep mt-0.5`}>
+            PRIVATE BANKING
+          </span>
+        </div>
+      )}
     </div>
   );
 }

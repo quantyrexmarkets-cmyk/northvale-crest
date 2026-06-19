@@ -6,7 +6,7 @@ export default {
       colors: {
         cream: '#faf8f3',
         navy: { DEFAULT: '#0a1226', soft: '#1a2444' },
-        gold: { DEFAULT: '#d4af37', soft: '#e8c860', deep: '#a8862a' },
+        gold: { DEFAULT: '#c9a227', soft: '#e0b94a', deep: '#8a6f1c' },
       },
       fontFamily: {
         serif: ['Oswald', 'sans-serif'],

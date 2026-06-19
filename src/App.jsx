@@ -1,7 +1,9 @@
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import SignIn from './pages/SignIn';
 import PromoBar from './components/PromoBar';
 import Navbar from './components/Navbar';
+import Footer from './components/Footer';
 import Home from './pages/Home';
 
 function App() {
@@ -16,6 +18,7 @@ function App() {
           <Route path="/signin" element={<div className="p-20 text-center">Sign In — coming next</div>} />
           <Route path="/signup" element={<div className="p-20 text-center">Signup — coming next</div>} />
         </Routes>
+        <Footer />
       </div>
     </Router>
   );
