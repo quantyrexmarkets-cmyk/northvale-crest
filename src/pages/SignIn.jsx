@@ -1,18 +1,17 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Eye, EyeOff, Mail, Lock, ShieldCheck, ArrowRight } from 'lucide-react';
+import { Eye, EyeOff, ShieldCheck, ArrowRight, Lock } from 'lucide-react';
 import { supabase } from '../lib/supabase';
-import Logo from '../components/Logo';
 
 const fadeUp = {
-  hidden: { opacity: 0, y: 30 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.7, ease: 'easeOut' } }
+  hidden: { opacity: 0, y: 24 },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.8, ease: [0.25, 0.1, 0.25, 1] } }
 };
 
 const stagger = {
   hidden: {},
-  visible: { transition: { staggerChildren: 0.18, delayChildren: 0.1 } }
+  visible: { transition: { staggerChildren: 0.12, delayChildren: 0.1 } }
 };
 
 const ADMIN_EMAIL = 'crownbridgestratabank@gmail.com';
@@ -32,22 +31,38 @@ export default function SignIn() {
     setLoading(true);
 
     try {
+      const credential = email.trim();
+      let loginEmail = credential.toLowerCase();
+
+      // If input looks like Account ID (CB-YYYY-NNNNNN format), look up email
+      const isAccountId = /^cb-[a-z0-9]{4}-[a-z0-9]{4}-[a-z0-9]{4}$/i.test(credential);
+
+      if (isAccountId) {
+        const { data: lookupEmail, error: lookupError } = await supabase
+          .rpc('get_email_by_account_id', { p_account_id: credential });
+
+        if (lookupError || !lookupEmail) {
+          throw new Error('Account ID not found. Please check and try again.');
+        }
+        loginEmail = lookupEmail;
+      } else if (!credential.includes('@')) {
+        throw new Error('Please enter a valid Account ID (e.g., CB-X7K9-P2M4-N8RT) or email address.');
+      }
+
       const { data, error: authError } = await supabase.auth.signInWithPassword({
-        email: email.trim().toLowerCase(),
+        email: loginEmail,
         password,
       });
 
       if (authError) throw authError;
 
       if (data?.user) {
-        const destination =
-          data.user.email === ADMIN_EMAIL ? '/admin' : '/dashboard';
-        navigate(destination);
+        navigate(data.user.email === ADMIN_EMAIL ? '/admin' : '/dashboard');
       }
     } catch (err) {
       setError(
         err.message === 'Invalid login credentials'
-          ? 'Incorrect email or password. Please try again.'
+          ? 'Incorrect Account ID or password. Please try again.'
           : err.message || 'Something went wrong. Please try again.'
       );
     } finally {
@@ -58,279 +73,341 @@ export default function SignIn() {
   return (
     <div className="min-h-screen flex bg-cream">
 
-      {/* LEFT PANEL desktop only */}
-      <div className="hidden lg:flex lg:w-1/2 relative flex-col justify-between overflow-hidden bg-navy p-12">
+      {/* ═══════════ LEFT PANEL — Editorial luxury ═══════════ */}
+      <div className="hidden lg:flex lg:w-[55%] relative flex-col justify-between overflow-hidden bg-navy">
 
-        {/* Mesh background */}
-        <div className="absolute inset-0 pointer-events-none">
-          <div className="absolute -top-32 -left-32 w-[500px] h-[500px] rounded-full bg-gold/10 blur-[100px]" />
-          <div className="absolute bottom-0 right-0 w-[400px] h-[400px] rounded-full bg-gold/5 blur-[80px]" />
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[300px] h-[300px] rounded-full bg-white/[0.02] blur-[60px]" />
-          <svg className="absolute inset-0 w-full h-full opacity-[0.04]" xmlns="http://www.w3.org/2000/svg">
+        {/* Layered backgrounds */}
+        <div className="absolute inset-0">
+          {/* Gradient base */}
+          <div className="absolute inset-0 bg-gradient-to-br from-navy via-[#0d1830] to-[#050a18]" />
+
+          {/* Gold radial glow top-right */}
+          <div className="absolute -top-40 -right-40 w-[600px] h-[600px] rounded-full bg-gold/[0.08] blur-[120px]" />
+
+          {/* Soft glow bottom-left */}
+          <div className="absolute -bottom-40 -left-20 w-[500px] h-[500px] rounded-full bg-gold/[0.04] blur-[100px]" />
+
+          {/* Fine grid pattern */}
+          <svg className="absolute inset-0 w-full h-full opacity-[0.025]" xmlns="http://www.w3.org/2000/svg">
             <defs>
-              <pattern id="grid" width="60" height="60" patternUnits="userSpaceOnUse">
-                <path d="M 60 0 L 0 0 0 60" fill="none" stroke="#faf8f3" strokeWidth="0.5"/>
+              <pattern id="luxgrid" width="80" height="80" patternUnits="userSpaceOnUse">
+                <path d="M 80 0 L 0 0 0 80" fill="none" stroke="#faf8f3" strokeWidth="0.4"/>
               </pattern>
             </defs>
-            <rect width="100%" height="100%" fill="url(#grid)" />
+            <rect width="100%" height="100%" fill="url(#luxgrid)" />
           </svg>
+
+          {/* Decorative gold corner accents */}
+          <div className="absolute top-12 right-12 w-20 h-20 border-t border-r border-gold/30" />
+          <div className="absolute bottom-12 left-12 w-20 h-20 border-b border-l border-gold/30" />
         </div>
 
-        {/* Top Logo */}
-        <div className="relative z-10">
-          <Logo variant="light" />
+        {/* ── Top: Logo + Back to home ── */}
+        <div className="relative z-10 p-14 flex items-center justify-between">
+          <Link to="/" className="flex items-center gap-2.5 group">
+            <div className="w-9 h-9 bg-gradient-to-br from-gold to-[#a68420] rounded-full flex items-center justify-center shadow-md shadow-gold/20">
+              <span className="text-navy font-black text-xs tracking-tight">CB</span>
+            </div>
+            <div>
+              <p className="text-cream font-bold text-sm leading-none tracking-tight">CrownBridge<span className="text-gold">Pro</span></p>
+              <p className="text-cream/40 text-[8px] tracking-[0.25em] uppercase mt-1 font-semibold">Private Banking</p>
+            </div>
+          </Link>
+
+          <Link
+            to="/"
+            className="text-cream/50 hover:text-gold text-xs tracking-[0.2em] uppercase font-semibold transition-colors flex items-center gap-2"
+          >
+            <span>←</span> Return
+          </Link>
         </div>
 
-        {/* Middle Quote */}
+        {/* ── Middle: Editorial hero ── */}
         <motion.div
-          className="relative z-10 space-y-8"
+          className="relative z-10 px-14 max-w-2xl"
           initial="hidden"
           animate="visible"
           variants={stagger}
         >
-          <motion.div variants={fadeUp} className="flex items-center gap-4">
-            <div className="w-10 h-px bg-gold" />
-            <span className="text-gold font-semibold tracking-[0.2em] text-xs uppercase">
-              Private Banking
+          <motion.div variants={fadeUp} className="flex items-center gap-4 mb-10">
+            <div className="w-12 h-px bg-gold" />
+            <span className="text-gold font-semibold tracking-[0.3em] text-[10px] uppercase">
+              Members Only
             </span>
           </motion.div>
 
-          <motion.h2
+          <motion.h1
             variants={fadeUp}
-            className="text-cream font-bold text-4xl xl:text-5xl leading-tight"
-            style={{ fontFamily: 'Georgia, serif' }}
+            className="text-cream font-light text-5xl xl:text-6xl leading-[1.05] tracking-tight mb-8"
+            style={{ fontFamily: '"Playfair Display", Georgia, serif' }}
           >
-            Your wealth,<br />
-            <span className="text-gold">expertly managed.</span>
-          </motion.h2>
+            Welcome to <br />
+            <span className="italic text-gold font-normal">your private</span><br />
+            wealth sanctuary.
+          </motion.h1>
 
-          <motion.p variants={fadeUp} className="text-cream/60 text-lg leading-relaxed max-w-sm">
-            Access your portfolio, monitor transfers, and manage your private banking experience — all in one secure place.
+          <motion.p
+            variants={fadeUp}
+            className="text-cream/55 text-base leading-relaxed max-w-md mb-12 font-light"
+          >
+            A discreet, secure gateway to your portfolio. Crafted for those who value precision, privacy, and uncompromising service.
           </motion.p>
 
-          {/* Testimonial card */}
-          <motion.div
-            variants={fadeUp}
-            className="bg-white/[0.06] border border-white/10 rounded-2xl p-6 space-y-4 backdrop-blur-sm"
-          >
-            <div className="flex gap-1">
-              {[...Array(5)].map((_, i) => (
-                <svg key={i} className="w-4 h-4 fill-gold" viewBox="0 0 20 20">
-                  <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/>
-                </svg>
-              ))}
-            </div>
-            <p className="text-cream/80 text-sm leading-relaxed italic">
-              "CrownBridgePro transformed how I manage my wealth. The platform is intuitive, secure, and the support team is world-class."
+          {/* Refined testimonial — editorial style */}
+          <motion.div variants={fadeUp} className="border-l-2 border-gold/40 pl-6 max-w-md">
+            <p className="text-cream/75 text-sm leading-relaxed italic font-light mb-5"
+              style={{ fontFamily: '"Playfair Display", Georgia, serif' }}>
+              "In thirty years of private banking, I have not encountered a platform that balances elegance with engineering quite like CrownBridge."
             </p>
-            <div className="flex items-center gap-3 pt-1">
-              <img
-                src="/images/alexander-whitmore.jpg"
-                alt="Alexander Whitmore"
-                className="w-9 h-9 rounded-full object-cover border border-gold/30"
-              />
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-full overflow-hidden border border-gold/30">
+                <img
+                  src="/images/alexander-whitmore.jpg"
+                  alt="Alexander Whitmore"
+                  className="w-full h-full object-cover"
+                />
+              </div>
               <div>
-                <p className="text-cream text-sm font-semibold">Alexander Whitmore</p>
-                <p className="text-cream/40 text-xs">Private Client · London</p>
+                <p className="text-cream text-xs font-semibold tracking-wide">ALEXANDER WHITMORE</p>
+                <p className="text-cream/40 text-[10px] tracking-[0.15em] uppercase mt-0.5">Private Client · Mayfair</p>
               </div>
             </div>
           </motion.div>
         </motion.div>
 
-        {/* Bottom Stats */}
+        {/* ── Bottom: Stats row ── */}
         <motion.div
-          className="relative z-10 flex gap-8"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.8, duration: 0.7 }}
+          className="relative z-10 px-14 pb-14"
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.9, duration: 0.8 }}
         >
-          {[
-            { value: '\$2.4B+', label: 'Assets managed' },
-            { value: '12K+', label: 'Private clients' },
-            { value: '99.9%', label: 'Uptime SLA' },
-          ].map((stat) => (
-            <div key={stat.label}>
-              <p className="text-gold font-bold text-xl">{stat.value}</p>
-              <p className="text-cream/40 text-xs mt-0.5">{stat.label}</p>
-            </div>
-          ))}
+          <div className="h-px bg-gradient-to-r from-transparent via-cream/15 to-transparent mb-8" />
+          <div className="grid grid-cols-3 gap-8 max-w-lg">
+            {[
+              { value: '$2.4B', label: 'Under Management' },
+              { value: '12,400', label: 'Private Clients' },
+              { value: '99.99%', label: 'Uptime SLA' },
+            ].map((stat) => (
+              <div key={stat.label}>
+                <p className="text-gold font-light text-2xl xl:text-3xl tracking-tight"
+                  style={{ fontFamily: '"Playfair Display", Georgia, serif' }}>
+                  {stat.value}
+                </p>
+                <p className="text-cream/40 text-[10px] tracking-[0.2em] uppercase mt-2">{stat.label}</p>
+              </div>
+            ))}
+          </div>
         </motion.div>
       </div>
 
-      {/* RIGHT PANEL Form */}
-      <div className="w-full lg:w-1/2 flex flex-col justify-center px-6 py-12 sm:px-12 xl:px-20">
+      {/* ═══════════ RIGHT PANEL — Form ═══════════ */}
+      <div className="w-full lg:w-[45%] flex flex-col bg-cream relative">
 
-        {/* Mobile logo */}
-        <div className="lg:hidden mb-10">
-          <Logo />
+        {/* Subtle cream texture */}
+        <div className="absolute inset-0 opacity-[0.4] pointer-events-none"
+          style={{
+            backgroundImage: 'radial-gradient(circle at 20% 30%, rgba(201,162,39,0.04) 0%, transparent 50%)'
+          }}
+        />
+
+        {/* Mobile top bar */}
+        <div className="lg:hidden flex items-center justify-between px-6 pt-8 pb-2 relative z-10">
+          <Link to="/" className="flex items-center gap-2">
+            <div className="w-7 h-7 bg-gradient-to-br from-gold to-[#a68420] rounded-full flex items-center justify-center">
+              <span className="text-navy font-black text-[10px]">CB</span>
+            </div>
+            <div>
+              <p className="text-navy font-bold text-xs leading-none">CrownBridge<span className="text-gold">Pro</span></p>
+              <p className="text-navy/60 text-[7px] tracking-[0.25em] uppercase mt-0.5 font-semibold">Private Banking</p>
+            </div>
+          </Link>
+          <Link to="/" className="text-navy/70 hover:text-gold text-xs tracking-[0.2em] uppercase font-bold transition-colors">
+            ← Home
+          </Link>
         </div>
 
-        <motion.div
-          className="w-full max-w-md mx-auto"
-          initial="hidden"
-          animate="visible"
-          variants={stagger}
-        >
-          {/* Heading */}
-          <motion.div variants={fadeUp} className="mb-8">
-            <p className="text-gold font-semibold tracking-[0.18em] text-xs uppercase mb-3">
-              Welcome back
-            </p>
-            <h1
-              className="text-navy font-bold text-3xl sm:text-4xl leading-tight"
-              style={{ fontFamily: 'Georgia, serif' }}
-            >
-              Sign in to your<br />account
-            </h1>
-            <p className="text-navy/50 mt-3 text-sm">
-              Don't have an account?{' '}
-              <Link to="/signup" className="text-gold font-semibold hover:underline">
-                Create one free
-              </Link>
-            </p>
-          </motion.div>
+        {/* Form container */}
+        <div className="flex-1 flex flex-col justify-center px-6 py-12 sm:px-12 xl:px-20 relative z-10">
+          <motion.div
+            className="w-full max-w-md mx-auto"
+            initial="hidden"
+            animate="visible"
+            variants={stagger}
+          >
 
-          {/* Error message */}
-          {error && (
-            <motion.div
-              initial={{ opacity: 0, y: -10 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="mb-5 bg-red-50 border border-red-200 text-red-700 rounded-xl px-4 py-3 text-sm flex items-start gap-2"
-            >
-              <span className="mt-0.5">⚠️</span>
-              <span>{error}</span>
+            {/* Heading */}
+            <motion.div variants={fadeUp} className="mb-10">
+              <div className="flex items-center gap-3 mb-5">
+                <div className="w-8 h-px bg-gold" />
+                <p className="text-gold font-semibold tracking-[0.3em] text-[10px] uppercase">
+                  Sign In
+                </p>
+              </div>
+              <h2 className="text-navy font-semibold text-2xl sm:text-3xl leading-tight tracking-tight">
+                Access your<br />
+                <span className="text-gold">private account.</span>
+              </h2>
+              <p className="text-navy/70 mt-5 text-sm font-normal leading-relaxed">
+                Not yet a member?{' '}
+                <Link to="/signup" className="text-navy font-semibold border-b border-gold hover:text-gold transition-colors">
+                  Request access
+                </Link>
+              </p>
             </motion.div>
-          )}
 
-          {/* Form */}
-          <motion.form variants={fadeUp} onSubmit={handleSignIn} className="space-y-5">
+            {/* Error message */}
+            {error && (
+              <motion.div
+                initial={{ opacity: 0, y: -8 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="mb-6 bg-red-50/80 border-l-2 border-red-500 px-4 py-3 text-sm text-red-800 font-light"
+              >
+                {error}
+              </motion.div>
+            )}
 
-            {/* Email */}
-            <div className="space-y-1.5">
-              <label className="text-navy/70 text-xs font-semibold tracking-wide uppercase">
-                Email address
-              </label>
+            <motion.form variants={fadeUp} onSubmit={handleSignIn} className="space-y-7">
+
+              {/* Email — Floating label style */}
               <div className="relative">
-                <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-navy/30" />
                 <input
-                  type="email"
+                  type="text"
+                  id="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
-                  placeholder="you@example.com"
-                  className="w-full pl-11 pr-4 py-3.5 bg-white border border-navy/15 rounded-xl text-navy placeholder-navy/30 text-sm focus:outline-none focus:border-gold focus:ring-2 focus:ring-gold/20 transition-all duration-200"
+                  autoComplete="username"
+                  placeholder=" "
+                  className="peer w-full bg-transparent border-0 border-b-2 border-navy/40 px-0 py-3 text-navy text-base font-normal placeholder-transparent focus:outline-none focus:border-gold transition-colors duration-300 tracking-wide"
                 />
+                <label
+                  htmlFor="email"
+                  className="absolute left-0 -top-2 text-xs text-navy/80 tracking-[0.15em] uppercase font-semibold transition-all duration-300 peer-placeholder-shown:top-3 peer-placeholder-shown:text-base peer-placeholder-shown:text-navy/50 peer-placeholder-shown:tracking-normal peer-placeholder-shown:normal-case peer-placeholder-shown:font-normal peer-focus:-top-2 peer-focus:text-xs peer-focus:text-gold peer-focus:tracking-[0.15em] peer-focus:uppercase peer-focus:font-semibold"
+                >
+                  Account ID
+                </label>
+                <p className="mt-2 text-[10px] text-navy/50 tracking-wide font-light">
+                  Format: CB-XXXX-XXXX-XXXX
+                </p>
               </div>
-            </div>
 
-            {/* Password */}
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
-                <label className="text-navy/70 text-xs font-semibold tracking-wide uppercase">
+              {/* Password — Floating label */}
+              <div className="relative">
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  id="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                  placeholder=" "
+                  className="peer w-full bg-transparent border-0 border-b border-navy/20 px-0 py-3 pr-10 text-navy text-base font-light placeholder-transparent focus:outline-none focus:border-gold transition-colors duration-300"
+                />
+                <label
+                  htmlFor="password"
+                  className="absolute left-0 -top-2 text-xs text-navy/80 tracking-[0.15em] uppercase font-semibold transition-all duration-300 peer-placeholder-shown:top-3 peer-placeholder-shown:text-base peer-placeholder-shown:text-navy/50 peer-placeholder-shown:tracking-normal peer-placeholder-shown:normal-case peer-placeholder-shown:font-normal peer-focus:-top-2 peer-focus:text-xs peer-focus:text-gold peer-focus:tracking-[0.15em] peer-focus:uppercase peer-focus:font-semibold"
+                >
                   Password
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-0 top-3 text-navy/60 hover:text-gold transition-colors"
+                  tabIndex={-1}
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+
+              {/* Remember + Forgot */}
+              <div className="flex items-center justify-between pt-1">
+                <label className="flex items-center gap-3 cursor-pointer group">
+                  <div className="relative">
+                    <input
+                      type="checkbox"
+                      checked={rememberMe}
+                      onChange={(e) => setRememberMe(e.target.checked)}
+                      className="sr-only peer"
+                    />
+                    <div className="w-4 h-4 border-2 border-navy/50 group-hover:border-gold peer-checked:bg-gold peer-checked:border-gold transition-all flex items-center justify-center">
+                      {rememberMe && (
+                        <svg className="w-3 h-3 text-navy" viewBox="0 0 12 12" fill="none">
+                          <path d="M2 6l3 3 5-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                        </svg>
+                      )}
+                    </div>
+                  </div>
+                  <span className="text-navy/80 text-xs tracking-wide font-medium">Keep me signed in</span>
                 </label>
                 <Link
                   to="/forgot-password"
-                  className="text-gold text-xs font-semibold hover:underline"
+                  className="text-navy/80 text-xs font-semibold tracking-wide hover:text-gold transition-colors"
                 >
                   Forgot password?
                 </Link>
               </div>
-              <div className="relative">
-                <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-navy/30" />
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                  placeholder="Enter your password"
-                  className="w-full pl-11 pr-12 py-3.5 bg-white border border-navy/15 rounded-xl text-navy placeholder-navy/30 text-sm focus:outline-none focus:border-gold focus:ring-2 focus:ring-gold/20 transition-all duration-200"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 text-navy/30 hover:text-navy/60 transition-colors"
-                >
-                  {showPassword
-                    ? <EyeOff className="w-4 h-4" />
-                    : <Eye className="w-4 h-4" />
-                  }
-                </button>
-              </div>
-            </div>
 
-            {/* Remember me */}
-            <div className="flex items-center gap-3">
+              {/* Submit button */}
               <button
-                type="button"
-                onClick={() => setRememberMe(!rememberMe)}
-                className={\`w-5 h-5 rounded border-2 flex items-center justify-center transition-all duration-200 flex-shrink-0 \${
-                  rememberMe
-                    ? 'bg-gold border-gold'
-                    : 'bg-white border-navy/20 hover:border-gold/50'
-                }\`}
+                type="submit"
+                disabled={loading}
+                className="group relative w-full bg-gold text-navy font-bold py-4 text-xs tracking-[0.3em] uppercase overflow-hidden transition-all duration-300 hover:bg-[#d4ae2f] active:scale-[0.99] shadow-lg shadow-gold/20 disabled:opacity-60 disabled:cursor-not-allowed mt-2"
               >
-                {rememberMe && (
-                  <svg className="w-3 h-3 text-white" viewBox="0 0 12 12" fill="none">
-                    <path d="M2 6l3 3 5-5" stroke="currentColor" strokeWidth="2"
-                      strokeLinecap="round" strokeLinejoin="round"/>
-                  </svg>
-                )}
+                <span className="relative z-10 flex items-center justify-center gap-3">
+                  {loading ? (
+                    <>
+                      <svg className="animate-spin w-3.5 h-3.5" viewBox="0 0 24 24" fill="none">
+                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/>
+                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"/>
+                      </svg>
+                      Authenticating
+                    </>
+                  ) : (
+                    <>
+                      Sign In Securely
+                      <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+                    </>
+                  )}
+                </span>
+                <div className="absolute inset-0 bg-gradient-to-r from-white/0 via-white/30 to-white/0 -translate-x-full group-hover:translate-x-full transition-transform duration-1000" />
               </button>
-              <span className="text-navy/60 text-sm">Keep me signed in</span>
-            </div>
+            </motion.form>
 
-            {/* Submit button */}
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full bg-gold text-navy font-bold py-4 rounded-xl text-sm tracking-wide hover:bg-gold/90 active:scale-[0.98] transition-all duration-200 flex items-center justify-center gap-2 mt-2 disabled:opacity-60 disabled:cursor-not-allowed"
+            {/* Divider */}
+            <motion.div variants={fadeUp} className="flex items-center gap-4 my-8">
+              <div className="flex-1 h-px bg-navy/25" />
+              <span className="text-navy/50 text-[10px] tracking-[0.25em] uppercase">Or</span>
+              <div className="flex-1 h-px bg-navy/10" />
+            </motion.div>
+
+            {/* Request access CTA */}
+            <motion.div variants={fadeUp}>
+              <Link
+                to="/signup"
+                className="w-full inline-flex items-center justify-center gap-3 bg-white border-2 border-navy/40 text-navy font-bold py-4 text-xs tracking-[0.3em] uppercase hover:border-navy hover:bg-navy/5 transition-all duration-300 group"
+              >
+                Request Private Account
+                <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+              </Link>
+            </motion.div>
+
+            {/* Trust footer */}
+            <motion.div
+              variants={fadeUp}
+              className="flex flex-col items-center gap-2 mt-12 pt-8 border-t border-navy/20"
             >
-              {loading ? (
-                <>
-                  <svg className="animate-spin w-4 h-4" viewBox="0 0 24 24" fill="none">
-                    <circle className="opacity-25" cx="12" cy="12" r="10"
-                      stroke="currentColor" strokeWidth="4"/>
-                    <path className="opacity-75" fill="currentColor"
-                      d="M4 12a8 8 0 018-8v8H4z"/>
-                  </svg>
-                  Signing in...
-                </>
-              ) : (
-                <>
-                  Sign In
-                  <ArrowRight className="w-4 h-4" />
-                </>
-              )}
-            </button>
-          </motion.form>
-
-          {/* Divider */}
-          <motion.div variants={fadeUp} className="flex items-center gap-4 my-6">
-            <div className="flex-1 h-px bg-navy/10" />
-            <span className="text-navy/30 text-xs">or</span>
-            <div className="flex-1 h-px bg-navy/10" />
+              <p className="text-navy/70 text-xs font-normal text-center leading-relaxed">
+                Need assistance accessing your account?
+              </p>
+              <a
+                href="mailto:concierge@crownbridgepro.com"
+                className="text-navy font-semibold text-xs tracking-wide hover:text-gold transition-colors border-b border-gold pb-0.5"
+              >
+                Contact our private concierge
+              </a>
+            </motion.div>
           </motion.div>
-
-          {/* Sign up CTA */}
-          <motion.div variants={fadeUp} className="text-center">
-            <Link
-              to="/signup"
-              className="w-full inline-flex items-center justify-center gap-2 border-2 border-navy/15 text-navy font-semibold py-3.5 rounded-xl text-sm hover:border-navy/30 hover:bg-navy/5 transition-all duration-200"
-            >
-              New to CrownBridgePro? Create an account
-            </Link>
-          </motion.div>
-
-          {/* Trust line */}
-          <motion.div
-            variants={fadeUp}
-            className="flex items-center justify-center gap-2 mt-8 text-navy/35 text-xs"
-          >
-            <ShieldCheck className="w-3.5 h-3.5" />
-            <span>Bank-grade 256-bit encryption · FCA regulated · SOC 2 certified</span>
-          </motion.div>
-        </motion.div>
+        </div>
       </div>
     </div>
   );
