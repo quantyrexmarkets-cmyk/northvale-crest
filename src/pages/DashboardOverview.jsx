@@ -4,7 +4,7 @@ import { motion } from 'framer-motion';
 import {
   Grid3x3, Bell, Send, ArrowUpRight, ArrowDownRight,
   ArrowLeftRight, FileText, HandCoins, MoreHorizontal,
-  Eye, EyeOff, Plus, Sparkles, AlertCircle
+  Eye, EyeOff, Plus, Sparkles, AlertCircle, Copy, Check
 } from 'lucide-react';
 import { accounts as accountsApi, transactions as transactionsApi } from '../lib/api';
 
@@ -66,6 +66,7 @@ export default function DashboardOverview() {
   const [transactions, setTransactions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [hideBalance, setHideBalance] = useState(false);
+  const [copied, setCopied] = useState(false);
   const [txFilter, setTxFilter] = useState('all');
 
   useEffect(() => {
@@ -120,6 +121,17 @@ export default function DashboardOverview() {
   const formattedAccountNum = accountNumber.replace(/(.{4})/g, '$1 ').trim();
 
   const kycPending = profile?.kyc_status === 'pending';
+
+  const copyAccount = async () => {
+    if (!accountNumber || accountNumber === '0000 0000 000') return;
+    try {
+      await navigator.clipboard.writeText(accountNumber);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch (err) {
+      console.error('Copy failed:', err);
+    }
+  };
 
   return (
     <div className="max-w-md mx-auto lg:max-w-2xl space-y-5 pb-8">
@@ -198,7 +210,16 @@ export default function DashboardOverview() {
           <div className="flex items-end justify-between">
             <div>
               <p className="text-cream/40 text-[9px] tracking-[0.25em] uppercase font-semibold">Account No.</p>
-              <p className="text-cream font-mono text-sm font-semibold mt-1 tracking-wider">{formattedAccountNum}</p>
+              <div className="flex items-center gap-2 mt-1">
+                <p className="text-cream font-mono text-sm font-semibold tracking-wider">{formattedAccountNum}</p>
+                <button
+                  onClick={copyAccount}
+                  title={copied ? 'Copied!' : 'Copy Account Number'}
+                  className="text-cream/50 hover:text-gold transition-colors active:scale-90"
+                >
+                  {copied ? <Check className="w-3.5 h-3.5 text-gold" /> : <Copy className="w-3.5 h-3.5" />}
+                </button>
+              </div>
             </div>
             <Link
               to="/dashboard/transfers"
