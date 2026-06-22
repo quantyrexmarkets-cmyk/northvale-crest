@@ -212,3 +212,120 @@ export function previewPDF(opts) {
   const url = URL.createObjectURL(blob);
   return { url, filename, doc };
 }
+
+/* ─────────── IMAGE (PNG) Export ─────────── */
+import { toPng } from "html-to-image";
+
+export async function buildImageDataURL({
+  title = "Account Statement",
+  subtitle = "",
+  summary = { income: 0, expense: 0, net: 0 },
+  rows = [],
+  currency = "USD",
+  accountId = "",
+  holderName = "",
+  maxRows = 25,
+}) {
+  const fmt = (n) =>
+    Number(n || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  // Build hidden HTML
+  const container = document.createElement("div");
+  container.style.cssText = `
+    position: fixed; left: -10000px; top: 0;
+    width: 800px; padding: 40px; background: #faf8f3;
+    font-family: 'Helvetica Neue', Arial, sans-serif;
+    color: #0a1226;
+  `;
+
+  container.innerHTML = `
+    <div style="border-bottom: 2px solid #c9a227; padding-bottom: 18px; margin-bottom: 28px; display:flex; justify-content:space-between; align-items:flex-end;">
+      <div>
+        <div style="font-size:22px;font-weight:700;letter-spacing:-0.02em;">
+          CrownBridge<span style="color:#c9a227;">Pro</span>
+        </div>
+        <div style="font-size:8px;letter-spacing:0.25em;text-transform:uppercase;color:#666;margin-top:4px;">
+          Private Banking
+        </div>
+      </div>
+      <div style="text-align:right;font-size:10px;color:#555;line-height:1.6;">
+        ${holderName ? `<div style="font-weight:700;color:#0a1226;">${holderName}</div>` : ""}
+        ${accountId ? `<div>${accountId}</div>` : ""}
+        <div>${currency} Account</div>
+        <div>${new Date().toLocaleString()}</div>
+      </div>
+    </div>
+
+    <h1 style="font-size:26px;font-weight:600;margin:0 0 6px 0;">${title}</h1>
+    ${subtitle ? `<p style="color:#666;font-size:12px;margin:0 0 24px 0;">${subtitle}</p>` : ""}
+
+    <div style="background:#fff;border-left:3px solid #c9a227;padding:18px 22px;margin-bottom:28px;display:grid;grid-template-columns:repeat(3,1fr);gap:18px;">
+      <div>
+        <div style="font-size:9px;text-transform:uppercase;letter-spacing:0.2em;color:#777;font-weight:700;">Income</div>
+        <div style="font-size:16px;font-weight:700;color:#047857;margin-top:6px;">+${fmt(summary.income)} ${currency}</div>
+      </div>
+      <div>
+        <div style="font-size:9px;text-transform:uppercase;letter-spacing:0.2em;color:#777;font-weight:700;">Expenses</div>
+        <div style="font-size:16px;font-weight:700;color:#b91c1c;margin-top:6px;">-${fmt(summary.expense)} ${currency}</div>
+      </div>
+      <div>
+        <div style="font-size:9px;text-transform:uppercase;letter-spacing:0.2em;color:#777;font-weight:700;">Net</div>
+        <div style="font-size:16px;font-weight:700;color:#0a1226;margin-top:6px;">${summary.net >= 0 ? "+" : "-"}${fmt(Math.abs(summary.net))} ${currency}</div>
+      </div>
+    </div>
+
+    <table style="width:100%;border-collapse:collapse;font-size:11px;">
+      <thead>
+        <tr style="background:#0a1226;color:#faf8f3;">
+          <th style="text-align:left;padding:10px 12px;text-transform:uppercase;letter-spacing:0.1em;font-size:9px;">Date</th>
+          <th style="text-align:left;padding:10px 12px;text-transform:uppercase;letter-spacing:0.1em;font-size:9px;">Description</th>
+          <th style="text-align:left;padding:10px 12px;text-transform:uppercase;letter-spacing:0.1em;font-size:9px;">Type</th>
+          <th style="text-align:right;padding:10px 12px;text-transform:uppercase;letter-spacing:0.1em;font-size:9px;">Amount</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${rows.slice(0, maxRows).map((r, i) => `
+          <tr style="background:${i % 2 ? "#fcfbf7" : "#fff"};border-bottom:1px solid #eee;">
+            <td style="padding:9px 12px;vertical-align:top;">${new Date(r.createdAt).toLocaleDateString("en-GB")}</td>
+            <td style="padding:9px 12px;vertical-align:top;">
+              <div style="font-weight:600;">${(r.merchant || "Transaction").replace(/</g, "&lt;")}</div>
+              ${r.note && r.note !== r.merchant ? `<div style="color:#888;font-size:10px;margin-top:2px;">${r.note.replace(/</g, "&lt;")}</div>` : ""}
+            </td>
+            <td style="padding:9px 12px;text-transform:capitalize;vertical-align:top;">${r.category || r.type || ""}</td>
+            <td style="padding:9px 12px;text-align:right;font-weight:700;vertical-align:top;color:${r.type === "credit" ? "#047857" : "#b91c1c"};font-variant-numeric:tabular-nums;">
+              ${r.type === "credit" ? "+" : "-"}${fmt(r.amount)} ${r.currency || currency}
+            </td>
+          </tr>
+        `).join("")}
+        ${rows.length > maxRows ? `
+          <tr><td colspan="4" style="padding:14px;text-align:center;color:#999;font-size:10px;font-style:italic;">
+            + ${rows.length - maxRows} more transactions (download PDF for full statement)
+          </td></tr>
+        ` : ""}
+      </tbody>
+    </table>
+
+    <div style="margin-top:28px;padding-top:16px;border-top:1px solid #eee;font-size:9px;color:#999;text-align:center;">
+      CrownBridgePro Private Banking · Generated electronically · Valid without signature
+    </div>
+  `;
+
+  document.body.appendChild(container);
+
+  try {
+    const dataUrl = await toPng(container, {
+      pixelRatio: 2, // 2x resolution
+      backgroundColor: "#faf8f3",
+    });
+    return dataUrl;
+  } finally {
+    document.body.removeChild(container);
+  }
+}
+
+export function downloadImageFromDataURL(dataUrl, filename = "statement.png") {
+  const link = document.createElement("a");
+  link.href = dataUrl;
+  link.download = filename.replace(/[^a-z0-9.\-_]/gi, "-");
+  link.click();
+}
