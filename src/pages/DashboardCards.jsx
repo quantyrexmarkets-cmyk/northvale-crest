@@ -316,7 +316,7 @@ export default function DashboardCards() {
         <div className="grid grid-cols-3 gap-3">
           <button
             onClick={() => setShowDetails(!showDetails)}
-            className="group flex flex-col items-center gap-2.5 p-5 bg-white border border-navy/10 hover:border-gold/50 hover:bg-gold/[0.02] transition-all"
+            className="group flex flex-col items-center gap-2.5 p-5 rounded-xl bg-white border border-navy/10 hover:border-gold/50 hover:bg-gold/[0.02] transition-all"
           >
             <div className="w-11 h-11 rounded-full bg-navy/[0.04] group-hover:bg-gold/10 flex items-center justify-center transition-colors">
               {showDetails ? <EyeOff className="w-4 h-4 text-navy" /> : <Eye className="w-4 h-4 text-navy" />}
@@ -329,7 +329,7 @@ export default function DashboardCards() {
           <button
             onClick={() => { setShowFreezeModal(true); setConfirmText(''); }}
             className={`group flex flex-col items-center gap-2.5 p-5 border transition-all ${
-              frozen ? 'bg-blue-50 border-blue-300' : 'bg-white border-navy/10 hover:border-gold/50 hover:bg-gold/[0.02]'
+              frozen ? 'bg-blue-50 border-blue-300 rounded-xl' : 'bg-white border-navy/10 hover:border-gold/50 hover:bg-gold/[0.02] rounded-xl'
             }`}
           >
             <div className={`w-11 h-11 rounded-full flex items-center justify-center transition-colors ${
@@ -344,7 +344,7 @@ export default function DashboardCards() {
 
           <button
             onClick={copyCardNumber}
-            className="group flex flex-col items-center gap-2.5 p-5 bg-white border border-navy/10 hover:border-gold/50 hover:bg-gold/[0.02] transition-all"
+            className="group flex flex-col items-center gap-2.5 p-5 rounded-xl bg-white border border-navy/10 hover:border-gold/50 hover:bg-gold/[0.02] transition-all"
           >
             <div className="w-11 h-11 rounded-full bg-navy/[0.04] group-hover:bg-gold/10 flex items-center justify-center transition-colors">
               {copied ? <Check className="w-4 h-4 text-green-600" /> : <Copy className="w-4 h-4 text-navy" />}
