@@ -1,27 +1,35 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Eye, EyeOff, Snowflake, ShieldCheck, Copy, Check } from 'lucide-react';
-import api from '../lib/api';
+import { auth } from '../lib/api';
 
-export default function Cards() {
+export default function DashboardCards() {
   const [user, setUser] = useState(null);
   const [showDetails, setShowDetails] = useState(false);
   const [frozen, setFrozen] = useState(false);
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
-    api.auth.me().then(res => setUser(res.user)).catch(() => {});
+    (async () => {
+      try {
+        const data = await auth.me();
+        console.log('Cards page auth.me response:', data);
+        if (data?.user) setUser(data.user);
+      } catch (err) {
+        console.error('Cards page auth error:', err);
+      }
+    })();
   }, []);
 
-  const accountId = user?.accountId || 'CB-XXXX-XXXX-XXXX';
+  const accountId = user?.accountId || user?.account_id || 'CB-XXXX-XXXX-XXXX';
   const segments = accountId.replace('CB-', '').split('-');
   const maskedSegments = showDetails
     ? segments
     : segments.map((s, i) => (i === segments.length - 1 ? s : '••••'));
 
-  const cardholderName = user
-    ? `${user.firstName || ''} ${user.lastName || ''}`.trim().toUpperCase()
-    : 'CARDHOLDER';
+  const firstName = user?.firstName || user?.first_name || '';
+  const lastName = user?.lastName || user?.last_name || '';
+  const cardholderName = `${firstName} ${lastName}`.trim().toUpperCase() || 'CARDHOLDER';
 
   const copyCardNumber = () => {
     navigator.clipboard.writeText(accountId);
@@ -66,11 +74,7 @@ export default function Cards() {
             <div className="bg-gradient-to-br from-[#0a1226] via-[#14243f] to-[#0a1226] p-6 pb-8 relative overflow-hidden flex flex-col justify-between" style={{ minHeight: '220px' }}>
               <div className="absolute top-0 right-0 w-40 h-40 bg-[#c9a227]/15 rounded-full blur-3xl pointer-events-none" />
               <div className="absolute bottom-0 left-0 w-32 h-32 bg-[#c9a227]/10 rounded-full blur-2xl pointer-events-none" />
-              <div className="absolute inset-0 opacity-[0.03]" style={{
-                backgroundImage: 'repeating-linear-gradient(45deg, transparent, transparent 10px, rgba(255,255,255,0.1) 10px, rgba(255,255,255,0.1) 11px)'
-              }} />
 
-              {/* Top row */}
               <div className="flex items-center justify-between relative z-10">
                 <div>
                   <span className="text-[#c9a227] font-bold text-lg tracking-wider">CROWNBRIDGE</span>
@@ -82,14 +86,12 @@ export default function Cards() {
                 </div>
               </div>
 
-              {/* Chip */}
               <div className="relative z-10 my-4">
                 <div className="w-12 h-9 rounded-md bg-gradient-to-br from-[#c9a227] to-[#a07f1a] flex items-center justify-center">
                   <div className="w-8 h-5 border border-[#0a1226]/30 rounded-sm" />
                 </div>
               </div>
 
-              {/* Card number */}
               <div className="relative z-10">
                 <div className="flex items-center gap-4 font-mono text-xl text-white tracking-widest">
                   {maskedSegments.map((seg, i) => (
@@ -98,7 +100,6 @@ export default function Cards() {
                 </div>
               </div>
 
-              {/* Bottom row */}
               <div className="flex items-end justify-between relative z-10 mt-4">
                 <div>
                   <p className="text-white/40 text-[10px] tracking-wider">CARDHOLDER</p>
@@ -182,17 +183,22 @@ export default function Cards() {
           transition={{ delay: 0.35 }}
           className="bg-white rounded-xl border border-[#0a1226]/10 divide-y divide-[#0a1226]/5"
         >
-          {[
-            { label: 'Card Type', value: 'Virtual Debit' },
-            { label: 'Network', value: 'Mastercard' },
-            { label: 'Daily Limit', value: '50,000.00' },
-            { label: 'Linked Account', value: accountId, mono: true },
-          ].map(({ label, value, mono }) => (
-            <div key={label} className="px-5 py-4 flex items-center justify-between">
-              <span className="text-sm text-[#0a1226]/50">{label}</span>
-              <span className={`text-sm font-semibold text-[#0a1226] ${mono ? 'font-mono' : ''}`}>{value}</span>
-            </div>
-          ))}
+          <div className="px-5 py-4 flex items-center justify-between">
+            <span className="text-sm text-[#0a1226]/50">Card Type</span>
+            <span className="text-sm font-semibold text-[#0a1226]">Virtual Debit</span>
+          </div>
+          <div className="px-5 py-4 flex items-center justify-between">
+            <span className="text-sm text-[#0a1226]/50">Network</span>
+            <span className="text-sm font-semibold text-[#0a1226]">Mastercard</span>
+          </div>
+          <div className="px-5 py-4 flex items-center justify-between">
+            <span className="text-sm text-[#0a1226]/50">Daily Limit</span>
+            <span className="text-sm font-semibold text-[#0a1226]">50,000.00</span>
+          </div>
+          <div className="px-5 py-4 flex items-center justify-between">
+            <span className="text-sm text-[#0a1226]/50">Linked Account</span>
+            <span className="text-sm font-semibold text-[#0a1226] font-mono text-xs">{accountId}</span>
+          </div>
           <div className="px-5 py-4 flex items-center justify-between">
             <span className="text-sm text-[#0a1226]/50">Status</span>
             <span className={`text-sm font-semibold flex items-center gap-1.5 ${frozen ? 'text-blue-500' : 'text-green-600'}`}>
@@ -213,7 +219,7 @@ export default function Cards() {
           <div>
             <p className="text-sm font-semibold text-[#0a1226]">Protected by CrownBridge</p>
             <p className="text-xs text-[#0a1226]/50 mt-1 leading-relaxed">
-              Your virtual card is secured with real-time fraud monitoring, instant freeze capability, and end-to-end encryption. Transactions are verified against your account profile.
+              Your virtual card is secured with real-time fraud monitoring, instant freeze capability, and end-to-end encryption.
             </p>
           </div>
         </motion.div>
