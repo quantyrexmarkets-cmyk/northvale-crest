@@ -188,4 +188,16 @@ export const deposits = {
   },
 };
 
-export default { auth, accounts, transactions, notifications, kyc, transfers, banks, externalTransfers, deposits };
+
+// ---------- Crypto Cashout ----------
+export const cryptoCashout = {
+  list() { return request("/api/crypto-cashout"); },
+  create({ network, walletAddress, amount }) {
+    return request("/api/crypto-cashout", {
+      method: "POST",
+      body: JSON.stringify({ network, walletAddress, amount }),
+    });
+  },
+};
+
+export default { auth, accounts, transactions, notifications, kyc, transfers, banks, externalTransfers, deposits, cryptoCashout };
