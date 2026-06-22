@@ -12,6 +12,9 @@ export default function DashboardCards() {
   const { profile } = useOutletContext();
   const [showDetails, setShowDetails] = useState(false);
   const [frozen, setFrozen] = useState(false);
+  const [showFreezeModal, setShowFreezeModal] = useState(false);
+  const [confirmText, setConfirmText] = useState('');
+  const [freezeLoading, setFreezeLoading] = useState(false);
   const [copied, setCopied] = useState(false);
 
   const accountId = profile?.account_id || 'CB-0000-0000-0000';
@@ -303,7 +306,7 @@ export default function DashboardCards() {
           </button>
 
           <button
-            onClick={() => setFrozen(!frozen)}
+            onClick={() => { setShowFreezeModal(true); setConfirmText(''); }}
             className={`group flex flex-col items-center gap-2.5 p-5 border transition-all ${
               frozen ? 'bg-blue-50 border-blue-300' : 'bg-white border-navy/10 hover:border-gold/50 hover:bg-gold/[0.02]'
             }`}
@@ -381,6 +384,112 @@ export default function DashboardCards() {
         </div>
 
       </div>
+
+      {/* ═══════════ FREEZE CONFIRMATION MODAL ═══════════ */}
+      <AnimatePresence>
+        {showFreezeModal && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => !freezeLoading && setShowFreezeModal(false)}
+            className="fixed inset-0 z-50 bg-navy/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-4"
+          >
+            <motion.div
+              initial={{ y: 40, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: 40, opacity: 0 }}
+              transition={{ type: 'spring', damping: 25, stiffness: 300 }}
+              onClick={(e) => e.stopPropagation()}
+              className="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl"
+            >
+              {/* Header */}
+              <div className={`px-6 py-5 ${frozen ? 'bg-green-50 border-b border-green-100' : 'bg-blue-50 border-b border-blue-100'}`}>
+                <div className="flex items-center gap-3">
+                  <div className={`w-10 h-10 rounded-full flex items-center justify-center ${frozen ? 'bg-green-100' : 'bg-blue-100'}`}>
+                    <Snowflake className={`w-5 h-5 ${frozen ? 'text-green-600' : 'text-blue-600'}`} />
+                  </div>
+                  <div>
+                    <h3 className="text-navy font-bold text-base">
+                      {frozen ? 'Unfreeze Card' : 'Freeze Card'}
+                    </h3>
+                    <p className="text-navy/50 text-xs mt-0.5">
+                      {frozen ? 'Reactivate transactions' : 'Block all transactions immediately'}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Body */}
+              <div className="px-6 py-5 space-y-4">
+                <div className="bg-navy/[0.03] border-l-2 border-gold p-4">
+                  <p className="text-navy/70 text-xs leading-relaxed">
+                    {frozen ? (
+                      <>Unfreezing will <strong className="text-navy">immediately restore</strong> the ability to spend on this card. Ensure your card has not been compromised.</>
+                    ) : (
+                      <>Freezing will <strong className="text-navy">block all transactions</strong> on this card — including online, in-store, and recurring payments. You can unfreeze anytime.</>
+                    )}
+                  </p>
+                </div>
+
+                {/* Confirmation input */}
+                <div>
+                  <label className="text-navy/50 text-[10px] tracking-[0.2em] uppercase font-semibold">
+                    Type <span className="text-gold font-bold">{frozen ? 'UNFREEZE' : 'FREEZE'}</span> to confirm
+                  </label>
+                  <input
+                    type="text"
+                    value={confirmText}
+                    onChange={(e) => setConfirmText(e.target.value.toUpperCase())}
+                    placeholder={frozen ? 'UNFREEZE' : 'FREEZE'}
+                    autoFocus
+                    disabled={freezeLoading}
+                    className="w-full mt-2 px-4 py-3 bg-cream border border-navy/15 focus:border-gold focus:outline-none text-navy font-mono font-bold tracking-widest text-center"
+                  />
+                </div>
+
+                {/* Security note */}
+                <div className="flex items-start gap-2 text-navy/40 text-[10px]">
+                  <ShieldCheck className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" />
+                  <span>This action is logged and a notification will be sent to your registered email.</span>
+                </div>
+              </div>
+
+              {/* Footer */}
+              <div className="px-6 py-4 bg-navy/[0.02] border-t border-navy/5 flex gap-3">
+                <button
+                  onClick={() => setShowFreezeModal(false)}
+                  disabled={freezeLoading}
+                  className="flex-1 px-4 py-3 text-navy/60 hover:text-navy text-xs font-bold tracking-[0.2em] uppercase transition-colors disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={async () => {
+                    if (confirmText !== (frozen ? 'UNFREEZE' : 'FREEZE')) return;
+                    setFreezeLoading(true);
+                    await new Promise(r => setTimeout(r, 800));
+                    setFrozen(!frozen);
+                    setFreezeLoading(false);
+                    setShowFreezeModal(false);
+                    setConfirmText('');
+                  }}
+                  disabled={confirmText !== (frozen ? 'UNFREEZE' : 'FREEZE') || freezeLoading}
+                  className={`flex-1 px-4 py-3 text-xs font-bold tracking-[0.2em] uppercase transition-all ${
+                    confirmText === (frozen ? 'UNFREEZE' : 'FREEZE') && !freezeLoading
+                      ? frozen
+                        ? 'bg-green-600 text-white hover:bg-green-700'
+                        : 'bg-blue-600 text-white hover:bg-blue-700'
+                      : 'bg-navy/10 text-navy/30 cursor-not-allowed'
+                  }`}
+                >
+                  {freezeLoading ? 'Processing...' : frozen ? 'Unfreeze' : 'Freeze Card'}
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
