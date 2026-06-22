@@ -213,8 +213,7 @@ export function previewPDF(opts) {
   return { url, filename, doc };
 }
 
-/* ─────────── IMAGE (PNG) Export ─────────── */
-import { toPng } from "html-to-image";
+
 
 export async function buildImageDataURL({
   title = "Account Statement",

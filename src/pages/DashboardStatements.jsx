@@ -2,11 +2,11 @@ import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  Search, Filter, Download, FileText, Loader2, X, Image as ImageIcon,
+  Search, Filter, Download, FileText, Loader2, X,
   ArrowDownLeft, ArrowUpRight, Calendar, ChevronDown, Sparkles
 } from 'lucide-react';
 import { transactions as txApi } from '../lib/api';
-import { downloadCSV, previewPDF, buildImageDataURL, downloadImageFromDataURL } from '../lib/exportUtils';
+import { downloadCSV, previewPDF } from '../lib/exportUtils';
 
 const CURRENCY_SYMBOLS = {
   USD: '$', EUR: '€', GBP: '£', INR: '₹', JPY: '¥',
@@ -86,8 +86,6 @@ export default function DashboardStatements() {
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [pdfPreview, setPdfPreview] = useState(null); // { url, filename, doc }
-  const [imagePreview, setImagePreview] = useState(null); // { dataUrl, filename }
-  const [generatingImage, setGeneratingImage] = useState(false);
 
   // Debounce search input
   useEffect(() => {
@@ -145,7 +143,6 @@ export default function DashboardStatements() {
 
   // Export — fetch ALL filtered rows (no pagination)
   const handleExport = async (kind) => {
-    if (kind === 'image') setGeneratingImage(true);
     try {
       const res = await txApi.list({
         limit: 1000,
@@ -180,18 +177,9 @@ export default function DashboardStatements() {
       } else if (kind === 'pdf') {
         const result = previewPDF(baseOpts);
         setPdfPreview(result);
-      } else if (kind === 'image') {
-        setGeneratingImage(true);
-        const dataUrl = await buildImageDataURL(baseOpts);
-        setImagePreview({
-          dataUrl,
-          filename: `crownbridge-statement-${new Date().toISOString().slice(0, 10)}.png`,
-        });
       }
     } catch (err) {
       alert(err.message || 'Export failed');
-    } finally {
-      setGeneratingImage(false);
     }
   };
 
@@ -243,22 +231,14 @@ export default function DashboardStatements() {
           <div className="flex gap-2">
             <button
               onClick={() => handleExport('csv')}
-              className="flex-1 sm:flex-none px-4 py-2.5 bg-white border border-navy/15 rounded-md text-navy text-[11px] tracking-[0.2em] uppercase font-bold hover:border-gold hover:bg-gold/5 transition-all flex items-center justify-center gap-2"
+              className="flex-1 sm:flex-none px-5 py-2.5 bg-white border border-navy/15 rounded-md text-navy text-[11px] tracking-[0.2em] uppercase font-bold hover:border-gold hover:bg-gold/5 transition-all flex items-center justify-center gap-2"
               title="Download CSV"
             >
               <Download className="w-3.5 h-3.5" /> CSV
             </button>
             <button
-              onClick={() => handleExport('image')}
-              disabled={generatingImage}
-              className="flex-1 sm:flex-none px-4 py-2.5 bg-white border border-navy/15 rounded-md text-navy text-[11px] tracking-[0.2em] uppercase font-bold hover:border-gold hover:bg-gold/5 transition-all flex items-center justify-center gap-2 disabled:opacity-60"
-              title="Save as Image"
-            >
-              {generatingImage ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ImageIcon className="w-3.5 h-3.5" />} IMG
-            </button>
-            <button
               onClick={() => handleExport('pdf')}
-              className="flex-1 sm:flex-none px-4 py-2.5 bg-navy text-cream rounded-md text-[11px] tracking-[0.2em] uppercase font-bold hover:bg-[#0d1830] transition-all flex items-center justify-center gap-2"
+              className="flex-1 sm:flex-none px-5 py-2.5 bg-navy text-cream rounded-md text-[11px] tracking-[0.2em] uppercase font-bold hover:bg-[#0d1830] transition-all flex items-center justify-center gap-2"
               title="Download PDF"
             >
               <FileText className="w-3.5 h-3.5" /> PDF
@@ -360,14 +340,6 @@ export default function DashboardStatements() {
               setPdfPreview(null);
             }}
             onDownload={() => pdfPreview.doc.save(pdfPreview.filename)}
-          />
-        )}
-        {imagePreview && (
-          <ImagePreviewModal
-            dataUrl={imagePreview.dataUrl}
-            filename={imagePreview.filename}
-            onClose={() => setImagePreview(null)}
-            onDownload={() => downloadImageFromDataURL(imagePreview.dataUrl, imagePreview.filename)}
           />
         )}
       </AnimatePresence>
@@ -516,70 +488,6 @@ function PDFPreviewModal({ url, filename, onClose, onDownload }) {
           </button>
           <button onClick={onDownload} className="flex-1 px-5 py-2.5 bg-gold rounded-md text-navy text-[11px] tracking-[0.2em] uppercase font-bold hover:bg-[#d4ae2f] shadow-lg shadow-gold/20 transition-all flex items-center justify-center gap-2">
             <Download className="w-3.5 h-3.5" /> Download PDF
-          </button>
-        </div>
-      </motion.div>
-    </motion.div>
-  );
-}
-
-/* ═════════════ IMAGE PREVIEW MODAL ═════════════ */
-function ImagePreviewModal({ dataUrl, filename, onClose, onDownload }) {
-  return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      className="fixed inset-0 z-50 bg-navy/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6"
-      onClick={onClose}
-    >
-      <motion.div
-        initial={{ opacity: 0, scale: 0.95, y: 20 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        exit={{ opacity: 0, scale: 0.95 }}
-        transition={{ duration: 0.25, ease: [0.25, 0.1, 0.25, 1] }}
-        onClick={(e) => e.stopPropagation()}
-        className="bg-cream w-full max-w-2xl h-[90vh] flex flex-col rounded-md overflow-hidden shadow-2xl"
-      >
-        {/* Top bar */}
-        <div className="flex items-center justify-between px-4 sm:px-6 py-3 bg-navy text-cream border-b border-cream/10 flex-shrink-0">
-          <div className="flex items-center gap-3 min-w-0">
-            <ImageIcon className="w-4 h-4 text-gold flex-shrink-0" />
-            <div className="min-w-0">
-              <p className="text-cream text-xs sm:text-sm font-bold truncate">{filename}</p>
-              <p className="text-cream/50 text-[9px] tracking-[0.2em] uppercase mt-0.5">Image Preview</p>
-            </div>
-          </div>
-          <button
-            onClick={onClose}
-            className="text-cream/60 hover:text-gold transition-colors p-1.5 -mr-1.5 flex-shrink-0"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
-        {/* Image */}
-        <div className="flex-1 bg-navy/5 overflow-auto p-4 flex items-start justify-center">
-          <img
-            src={dataUrl}
-            alt="Statement preview"
-            className="max-w-full h-auto shadow-lg"
-          />
-        </div>
-
-        {/* Bottom bar */}
-        <div className="flex items-center gap-3 px-4 sm:px-6 py-3.5 bg-white border-t border-navy/10 flex-shrink-0">
-          <button
-            onClick={onClose}
-            className="flex-1 sm:flex-none px-5 py-2.5 bg-white border border-navy/20 rounded-md text-navy text-[11px] tracking-[0.2em] uppercase font-bold hover:border-navy hover:bg-navy/5 transition-all"
-          >
-            Cancel
-          </button>
-          <button
-            onClick={onDownload}
-            className="flex-1 px-5 py-2.5 bg-gold rounded-md text-navy text-[11px] tracking-[0.2em] uppercase font-bold hover:bg-[#d4ae2f] shadow-lg shadow-gold/20 transition-all flex items-center justify-center gap-2"
-          >
-            <Download className="w-3.5 h-3.5" /> Save Image
           </button>
         </div>
       </motion.div>
