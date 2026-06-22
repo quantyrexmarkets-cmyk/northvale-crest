@@ -80,13 +80,13 @@ export default function DashboardDeposits() {
   };
 
   return (
-    <div className="max-w-2xl mx-auto px-1 pb-12">
+    <div className="max-w-2xl mx-auto pb-12 overflow-x-hidden">
 
       {/* ═════ HERO: Dark navy "Fund Account" ═════ */}
       <motion.div
         initial={{ opacity: 0, y: -10 }}
         animate={{ opacity: 1, y: 0 }}
-        className="relative bg-gradient-to-br from-navy via-[#0d1830] to-[#050a18] text-cream overflow-hidden mb-10 -mx-1"
+        className="relative bg-gradient-to-br from-navy via-[#0d1830] to-[#050a18] text-cream overflow-hidden mb-10"
       >
         {/* Decorative */}
         <div className="absolute -top-20 -right-20 w-72 h-72 rounded-full bg-gold/10 blur-3xl pointer-events-none" />
@@ -94,12 +94,12 @@ export default function DashboardDeposits() {
         <div className="absolute top-6 right-6 w-16 h-16 border-t border-r border-gold/30 pointer-events-none" />
         <div className="absolute bottom-6 left-6 w-16 h-16 border-b border-l border-gold/30 pointer-events-none" />
 
-        <div className="relative z-10 px-6 py-10 sm:px-10 sm:py-12">
+        <div className="relative z-10 px-5 py-8 sm:px-10 sm:py-12">
           <div className="flex items-center gap-3 mb-4">
             <div className="w-8 h-px bg-gold" />
             <p className="text-gold text-[10px] tracking-[0.3em] uppercase font-semibold">Treasury Desk</p>
           </div>
-          <h1 className="text-cream font-semibold text-3xl sm:text-4xl leading-tight tracking-tight mb-3">
+          <h1 className="text-cream font-semibold text-[28px] sm:text-4xl leading-tight tracking-tight mb-3">
             Fund your<br />
             <span className="text-gold">account.</span>
           </h1>
@@ -151,7 +151,7 @@ export default function DashboardDeposits() {
               active={method === 'crypto'}
               onClick={() => setMethod('crypto')}
               icon={Bitcoin}
-              label="Cryptocurrency"
+              label="Crypto"
               sub="1–6 hrs"
             />
           </div>
@@ -250,9 +250,9 @@ export default function DashboardDeposits() {
           <motion.button
             variants={fadeUp}
             onClick={() => setShowForm(true)}
-            className="w-full bg-gold text-navy font-bold py-4 text-xs tracking-[0.3em] uppercase hover:bg-[#d4ae2f] shadow-lg shadow-gold/20 transition-all flex items-center justify-center gap-3"
+            className="w-full bg-gold text-navy font-bold py-4 text-[11px] sm:text-xs tracking-[0.2em] sm:tracking-[0.3em] uppercase hover:bg-[#d4ae2f] shadow-lg shadow-gold/20 transition-all flex items-center justify-center gap-2 sm:gap-3"
           >
-            I've Sent It — Notify Compliance
+            <span className="sm:hidden">I've Sent It</span><span className="hidden sm:inline">I've Sent It — Notify Compliance</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </motion.button>
         ) : (
@@ -324,18 +324,18 @@ function MethodChip({ active, onClick, icon: Icon, label, sub }) {
     <button
       type="button"
       onClick={onClick}
-      className={`px-4 py-4 border-2 text-left flex items-center gap-3 transition-all ${
+      className={`px-3 py-3.5 sm:px-4 sm:py-4 border-2 text-left flex items-center gap-2.5 sm:gap-3 transition-all min-w-0 ${
         active
           ? 'border-gold bg-gold/[0.06] shadow-lg shadow-gold/10'
           : 'border-navy/15 bg-white hover:border-navy/40'
       }`}
     >
-      <div className={`w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 ${active ? 'bg-gold' : 'bg-navy/[0.04]'}`}>
+      <div className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center flex-shrink-0 ${active ? 'bg-gold' : 'bg-navy/[0.04]'}`}>
         <Icon className={`w-4 h-4 ${active ? 'text-navy' : 'text-navy/60'}`} />
       </div>
-      <div className="min-w-0">
-        <p className="text-navy font-bold text-sm">{label}</p>
-        <p className="text-navy/50 text-[10px] tracking-wider uppercase font-semibold mt-0.5">{sub}</p>
+      <div className="min-w-0 flex-1">
+        <p className="text-navy font-bold text-[13px] sm:text-sm truncate">{label}</p>
+        <p className="text-navy/50 text-[9px] sm:text-[10px] tracking-wider uppercase font-semibold mt-0.5">{sub}</p>
       </div>
     </button>
   );
@@ -351,14 +351,14 @@ function DetailRow({ label, value, mono, copyable, small }) {
     } catch {}
   };
   return (
-    <div className="px-5 py-3 flex items-start justify-between gap-3">
-      <span className="text-navy/50 text-[10px] tracking-[0.25em] uppercase font-semibold mt-1 flex-shrink-0">{label}</span>
-      <div className="text-right flex items-center gap-2 min-w-0">
-        <span className={`text-navy ${mono ? 'font-mono text-xs tracking-wider' : small ? 'text-xs font-light' : 'text-sm font-semibold'} break-all`}>
+    <div className="px-4 py-3 sm:px-5 grid grid-cols-[90px,1fr] sm:grid-cols-[110px,1fr] gap-3 items-start">
+      <span className="text-navy/50 text-[10px] tracking-[0.2em] uppercase font-semibold pt-0.5">{label}</span>
+      <div className="flex items-start justify-end gap-2 min-w-0">
+        <span className={`text-navy text-right break-words ${mono ? 'font-mono text-[11px] tracking-wider' : small ? 'text-xs font-light' : 'text-sm font-semibold'}`}>
           {value}
         </span>
         {copyable && (
-          <button onClick={copy} type="button" className="text-navy/40 hover:text-gold flex-shrink-0">
+          <button onClick={copy} type="button" className="text-navy/40 hover:text-gold flex-shrink-0 mt-0.5">
             {copied ? <Check className="w-3.5 h-3.5 text-gold" /> : <Copy className="w-3.5 h-3.5" />}
           </button>
         )}
