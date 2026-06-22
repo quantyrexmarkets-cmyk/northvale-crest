@@ -1,0 +1,360 @@
+import { useState, useEffect } from 'react';
+import { useOutletContext, useNavigate, Link } from 'react-router-dom';
+import { motion } from 'framer-motion';
+import {
+  ArrowRight, CheckCircle2, AlertCircle, Building2,
+  Loader2, Send, Clock, Plus
+} from 'lucide-react';
+import { banks, externalTransfers } from '../lib/api';
+
+const CURRENCY_SYMBOLS = {
+  USD: '$', EUR: '€', GBP: '£', INR: '₹', JPY: '¥',
+  CAD: 'C$', AUD: 'A$', CHF: 'CHF', CNY: '¥',
+};
+
+const fadeUp = {
+  hidden: { opacity: 0, y: 24 },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.7, ease: [0.25, 0.1, 0.25, 1] } }
+};
+const stagger = { hidden: {}, visible: { transition: { staggerChildren: 0.1 } } };
+
+const EMPTY_MANUAL = {
+  holderName: '', bankName: '', accountNumber: '',
+  ifsc: '', routingNumber: '', swift: '',
+  branchName: '', bankAddress: '', country: '',
+};
+
+export default function DashboardSendToBank() {
+  const { profile } = useOutletContext();
+  const navigate = useNavigate();
+  const currency = profile?.currency || 'USD';
+  const symbol = CURRENCY_SYMBOLS[currency] || currency;
+
+  const [step, setStep] = useState(1); // 1: select, 2: amount, 3: confirm, 4: success
+  const [mode, setMode] = useState('linked'); // 'linked' | 'manual'
+  const [linkedBanks, setLinkedBanks] = useState([]);
+  const [selectedBankId, setSelectedBankId] = useState('');
+  const [manual, setManual] = useState(EMPTY_MANUAL);
+  const [amount, setAmount] = useState('');
+  const [reason, setReason] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [loadingBanks, setLoadingBanks] = useState(true);
+  const [error, setError] = useState('');
+  const [result, setResult] = useState(null);
+
+  useEffect(() => {
+    banks.list()
+      .then(({ banks: data }) => setLinkedBanks(data || []))
+      .catch(() => {})
+      .finally(() => setLoadingBanks(false));
+  }, []);
+
+  const selectedBank = linkedBanks.find((b) => b.id === selectedBankId);
+  const activeDetails = mode === 'linked' ? selectedBank : manual;
+
+  const updateManual = (k, v) => setManual({ ...manual, [k]: v });
+
+  const handleContinueFromSelect = () => {
+    setError('');
+    if (mode === 'linked' && !selectedBankId) return setError('Select a linked bank');
+    if (mode === 'manual' && (!manual.holderName || !manual.bankName || !manual.accountNumber)) {
+      return setError('Holder name, bank name and account number are required');
+    }
+    setStep(2);
+  };
+
+  const handleContinueFromAmount = () => {
+    setError('');
+    if (!amount || Number(amount) <= 0) return setError('Enter a valid amount');
+    setStep(3);
+  };
+
+  const handleSubmit = async () => {
+    setError('');
+    setLoading(true);
+    try {
+      const payload = {
+        amount: Number(amount),
+        reason,
+        ...(mode === 'linked' ? { linkedBankId: selectedBankId } : manual),
+      };
+      const res = await externalTransfers.send(payload);
+      setResult(res);
+      setStep(4);
+    } catch (err) {
+      setError(err.message || 'Transfer failed');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const reset = () => {
+    setStep(1); setMode('linked'); setSelectedBankId(''); setManual(EMPTY_MANUAL);
+    setAmount(''); setReason(''); setError(''); setResult(null);
+  };
+
+  const STEP_LABELS = ['Bank', 'Amount', 'Review', 'Submitted'];
+  const currentLabel = STEP_LABELS[step - 1];
+
+  return (
+    <div className="max-w-xl mx-auto px-1 pb-12 relative">
+      <div className="absolute -top-20 right-0 w-72 h-72 rounded-full bg-gold/[0.04] blur-3xl pointer-events-none" />
+
+      <div className="flex items-end justify-between mb-3 mt-2">
+        <p className="text-navy/60 text-[10px] tracking-[0.3em] uppercase font-semibold">Step {step} of 4</p>
+        <p className="text-gold text-xs font-bold tracking-wide">{currentLabel}</p>
+      </div>
+      <div className="h-[3px] bg-navy/10 rounded-full overflow-hidden mb-10">
+        <motion.div className="h-full bg-gold" initial={{ width: 0 }} animate={{ width: `${(step / 4) * 100}%` }} transition={{ duration: 0.5 }} />
+      </div>
+
+      <motion.div initial="hidden" animate="visible" variants={stagger} className="relative z-10">
+        <motion.div variants={fadeUp} className="flex items-center gap-4 mb-6">
+          <div className="w-10 h-px bg-gold" />
+          <p className="text-gold font-semibold tracking-[0.3em] text-[10px] uppercase">Step {step} · {currentLabel}</p>
+        </motion.div>
+
+        {/* ── STEP 1: SELECT BANK ── */}
+        {step === 1 && (
+          <>
+            <motion.h2 variants={fadeUp} className="text-navy font-semibold text-3xl sm:text-4xl leading-tight tracking-tight mb-3">
+              Send to a<br />
+              <span className="text-gold">bank account.</span>
+            </motion.h2>
+            <motion.p variants={fadeUp} className="text-navy/60 text-sm font-light mb-8 leading-relaxed">
+              External transfers are reviewed within 24 hours.
+            </motion.p>
+
+            {/* Mode toggle */}
+            <motion.div variants={fadeUp} className="grid grid-cols-2 gap-0 border-b border-navy/15 mb-8">
+              {[
+                { value: 'linked', label: 'Linked Banks' },
+                { value: 'manual', label: 'Enter Manually' },
+              ].map((m) => (
+                <button
+                  key={m.value}
+                  onClick={() => { setMode(m.value); setError(''); }}
+                  className={`py-3 text-xs tracking-[0.2em] uppercase font-semibold border-b-2 transition-colors ${
+                    mode === m.value ? 'text-gold border-gold' : 'text-navy/50 border-transparent hover:text-navy'
+                  }`}
+                >
+                  {m.label}
+                </button>
+              ))}
+            </motion.div>
+
+            {/* Linked banks list */}
+            {mode === 'linked' && (
+              <motion.div variants={fadeUp} className="space-y-3 mb-6">
+                {loadingBanks ? (
+                  <p className="text-navy/40 text-xs tracking-[0.2em] uppercase font-semibold text-center py-12">Loading…</p>
+                ) : linkedBanks.length === 0 ? (
+                  <div className="text-center py-10 border border-dashed border-navy/20">
+                    <Building2 className="w-7 h-7 text-navy/30 mx-auto mb-3" />
+                    <p className="text-navy/60 text-sm font-light mb-4">No linked banks yet</p>
+                    <Link to="/dashboard/banks" className="inline-flex items-center gap-2 text-gold text-xs tracking-[0.2em] uppercase font-bold border-b border-gold pb-0.5">
+                      <Plus className="w-3.5 h-3.5" /> Add a Bank
+                    </Link>
+                  </div>
+                ) : linkedBanks.map((b) => (
+                  <button
+                    key={b.id}
+                    type="button"
+                    onClick={() => setSelectedBankId(b.id)}
+                    className={`w-full text-left bg-white border p-4 flex items-center gap-3 transition-all ${
+                      selectedBankId === b.id ? 'border-gold shadow-lg shadow-gold/10' : 'border-navy/15 hover:border-navy/40'
+                    }`}
+                  >
+                    <div className={`w-10 h-10 rounded-full flex items-center justify-center ${selectedBankId === b.id ? 'bg-gold' : 'bg-gold/15'}`}>
+                      <Building2 className={`w-4 h-4 ${selectedBankId === b.id ? 'text-navy' : 'text-gold'}`} />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-navy font-semibold text-sm truncate">{b.nickname || b.bankName}</p>
+                      <p className="text-navy/60 text-xs font-light truncate">{b.holderName}</p>
+                      <p className="text-navy/50 font-mono text-[11px] mt-0.5 tracking-wider">••••{b.accountNumber.slice(-4)}</p>
+                    </div>
+                  </button>
+                ))}
+              </motion.div>
+            )}
+
+            {/* Manual form */}
+            {mode === 'manual' && (
+              <motion.div variants={fadeUp} className="space-y-7 mb-6">
+                <Field label="Account Holder Name" value={manual.holderName} onChange={(v) => updateManual('holderName', v)} required />
+                <Field label="Bank Name" value={manual.bankName} onChange={(v) => updateManual('bankName', v)} required />
+                <Field label="Account Number / IBAN" value={manual.accountNumber} onChange={(v) => updateManual('accountNumber', v)} required mono />
+                <div className="grid grid-cols-2 gap-5">
+                  <Field label="IFSC" value={manual.ifsc} onChange={(v) => updateManual('ifsc', v.toUpperCase())} mono />
+                  <Field label="Routing #" value={manual.routingNumber} onChange={(v) => updateManual('routingNumber', v)} mono />
+                </div>
+                <Field label="SWIFT / BIC" value={manual.swift} onChange={(v) => updateManual('swift', v.toUpperCase())} mono />
+                <Field label="Country" value={manual.country} onChange={(v) => updateManual('country', v)} />
+              </motion.div>
+            )}
+
+            {error && <ErrorBox text={error} />}
+
+            <button
+              type="button"
+              onClick={handleContinueFromSelect}
+              className="group relative w-full bg-gold text-navy font-bold py-4 text-xs tracking-[0.3em] uppercase hover:bg-[#d4ae2f] shadow-lg shadow-gold/20 transition-all"
+            >
+              <span className="flex items-center justify-center gap-3">
+                Continue <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+              </span>
+            </button>
+          </>
+        )}
+
+        {/* ── STEP 2: AMOUNT ── */}
+        {step === 2 && (
+          <>
+            <motion.h2 variants={fadeUp} className="text-navy font-semibold text-3xl sm:text-4xl leading-tight tracking-tight mb-10">
+              How much<br />
+              <span className="text-gold">to send?</span>
+            </motion.h2>
+
+            <motion.div variants={fadeUp} className="space-y-8 mb-8">
+              <Field label={`Amount (${currency})`} type="number" value={amount} onChange={setAmount} required big />
+              <Field label="Reason" value={reason} onChange={setReason} hint="Brief description for compliance" />
+            </motion.div>
+
+            {error && <ErrorBox text={error} />}
+
+            <div className="grid grid-cols-2 gap-3">
+              <button onClick={() => setStep(1)} className="bg-white border-2 border-navy/40 text-navy font-bold py-4 text-xs tracking-[0.3em] uppercase hover:border-navy hover:bg-navy/5 transition-all">← Back</button>
+              <button onClick={handleContinueFromAmount} className="bg-gold text-navy font-bold py-4 text-xs tracking-[0.3em] uppercase hover:bg-[#d4ae2f] shadow-lg shadow-gold/20 transition-all flex items-center justify-center gap-2">
+                Continue <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </>
+        )}
+
+        {/* ── STEP 3: CONFIRM ── */}
+        {step === 3 && (
+          <>
+            <motion.h2 variants={fadeUp} className="text-navy font-semibold text-3xl sm:text-4xl leading-tight tracking-tight mb-3">
+              Review<br />
+              <span className="text-gold">your transfer.</span>
+            </motion.h2>
+            <motion.p variants={fadeUp} className="text-navy/60 text-sm font-light mb-10 leading-relaxed">
+              Funds are held until compliance approves. Approval within 24 hours.
+            </motion.p>
+
+            <motion.div variants={fadeUp} className="border-l-2 border-gold pl-6 mb-10">
+              <p className="text-navy/60 text-[10px] tracking-[0.25em] uppercase font-semibold mb-2">Amount</p>
+              <p className="text-navy font-semibold text-5xl tracking-tight">
+                {symbol}&#8239;{Number(amount).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+              </p>
+              <p className="text-navy/50 text-[10px] tracking-[0.25em] uppercase font-semibold mt-2">{currency}</p>
+            </motion.div>
+
+            <motion.div variants={fadeUp} className="space-y-5 mb-8">
+              <Row label="Recipient" value={activeDetails.holderName} />
+              <Row label="Bank" value={activeDetails.bankName} />
+              <Row label="Account" value={activeDetails.accountNumber} mono />
+              {activeDetails.ifsc && <Row label="IFSC" value={activeDetails.ifsc} mono />}
+              {activeDetails.routingNumber && <Row label="Routing" value={activeDetails.routingNumber} mono />}
+              {activeDetails.swift && <Row label="SWIFT" value={activeDetails.swift} mono />}
+              {activeDetails.country && <Row label="Country" value={activeDetails.country} />}
+              {reason && <Row label="Reason" value={reason} />}
+            </motion.div>
+
+            {error && <ErrorBox text={error} />}
+
+            <div className="grid grid-cols-2 gap-3">
+              <button onClick={() => setStep(2)} disabled={loading} className="bg-white border-2 border-navy/40 text-navy font-bold py-4 text-xs tracking-[0.3em] uppercase hover:border-navy hover:bg-navy/5 transition-all">← Back</button>
+              <button onClick={handleSubmit} disabled={loading} className="bg-gold text-navy font-bold py-4 text-xs tracking-[0.3em] uppercase hover:bg-[#d4ae2f] shadow-lg shadow-gold/20 transition-all flex items-center justify-center gap-2 disabled:opacity-60">
+                {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Send className="w-3.5 h-3.5" /> Submit</>}
+              </button>
+            </div>
+          </>
+        )}
+
+        {/* ── STEP 4: SUCCESS ── */}
+        {step === 4 && result && (
+          <>
+            <motion.div variants={fadeUp} className="flex flex-col items-center text-center mb-10">
+              <motion.div
+                initial={{ scale: 0, rotate: -90 }}
+                animate={{ scale: 1, rotate: 0 }}
+                transition={{ delay: 0.2, type: 'spring', damping: 12 }}
+                className="w-20 h-20 mb-6 bg-gradient-to-br from-gold to-[#a68420] rounded-full flex items-center justify-center shadow-2xl shadow-gold/30"
+              >
+                <Clock className="w-9 h-9 text-navy" strokeWidth={2.5} />
+              </motion.div>
+
+              <h2 className="text-navy font-semibold text-3xl sm:text-4xl leading-tight tracking-tight mb-3">
+                Transfer<br />
+                <span className="text-gold">submitted.</span>
+              </h2>
+              <p className="text-navy/60 text-sm font-light leading-relaxed max-w-sm">
+                Your wire transfer is pending compliance review. You'll be notified upon approval.
+              </p>
+            </motion.div>
+
+            <motion.div variants={fadeUp} className="space-y-5 mb-10">
+              <Row label="Amount" value={`${symbol}\u202F${Number(result.amount).toLocaleString('en-US', { minimumFractionDigits: 2 })}`} bold />
+              <Row label="Status" value="Pending Review" badge />
+              <Row label="Bank" value={result.bankDetails.bankName} />
+              <Row label="Recipient" value={result.bankDetails.holderName} />
+              <div className="flex justify-between items-baseline pt-2 border-t border-navy/15">
+                <span className="text-gold text-[10px] tracking-[0.25em] uppercase font-semibold">Available Balance</span>
+                <span className="text-gold font-bold text-lg tracking-tight">{symbol}&#8239;{Number(result.newBalance).toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
+              </div>
+            </motion.div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <button onClick={reset} className="bg-white border-2 border-navy/40 text-navy font-bold py-4 text-xs tracking-[0.3em] uppercase hover:border-navy hover:bg-navy/5 transition-all">New Transfer</button>
+              <button onClick={() => navigate('/dashboard')} className="group bg-gold text-navy font-bold py-4 text-xs tracking-[0.3em] uppercase hover:bg-[#d4ae2f] shadow-lg shadow-gold/20 transition-all flex items-center justify-center gap-2">
+                Done <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+              </button>
+            </div>
+          </>
+        )}
+      </motion.div>
+    </div>
+  );
+}
+
+function Field({ label, value, onChange, required, hint, mono, type = 'text', big }) {
+  const id = label.replace(/\s|\(|\)/g, '-').toLowerCase();
+  return (
+    <div className="relative">
+      <input
+        id={id}
+        type={type}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder=" "
+        required={required}
+        step={type === 'number' ? '0.01' : undefined}
+        className={`peer w-full bg-transparent border-0 border-b-2 border-navy/40 px-0 py-3 text-navy placeholder-transparent focus:outline-none focus:border-gold transition-colors ${big ? 'text-2xl font-bold tracking-tight' : 'text-base'} ${mono ? 'font-mono tracking-wider' : ''}`}
+      />
+      <label htmlFor={id} className="absolute left-0 -top-2 text-xs text-navy/80 tracking-[0.15em] uppercase font-semibold transition-all duration-300 peer-placeholder-shown:top-3 peer-placeholder-shown:text-base peer-placeholder-shown:text-navy/50 peer-placeholder-shown:tracking-normal peer-placeholder-shown:normal-case peer-placeholder-shown:font-normal peer-focus:-top-2 peer-focus:text-xs peer-focus:text-gold peer-focus:tracking-[0.15em] peer-focus:uppercase peer-focus:font-semibold">{label}</label>
+      {hint && <p className="mt-2 text-[10px] text-navy/50 tracking-wide font-light">{hint}</p>}
+    </div>
+  );
+}
+
+function Row({ label, value, mono, bold, badge }) {
+  return (
+    <div className="flex justify-between items-center pb-4 border-b border-navy/15">
+      <span className="text-navy/50 text-[10px] tracking-[0.25em] uppercase font-semibold">{label}</span>
+      {badge ? (
+        <span className="px-3 py-1 bg-gold/15 border border-gold/30 text-gold text-[10px] tracking-[0.2em] uppercase font-bold">{value}</span>
+      ) : (
+        <span className={`text-navy text-right ml-4 ${mono ? 'font-mono text-xs tracking-wider' : 'text-sm'} ${bold ? 'font-bold' : 'font-semibold'}`}>{value}</span>
+      )}
+    </div>
+  );
+}
+
+function ErrorBox({ text }) {
+  return (
+    <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} className="mb-6 bg-red-50/80 border-l-2 border-red-500 px-4 py-3 text-sm text-red-800 font-light flex items-start gap-2.5">
+      <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" /> {text}
+    </motion.div>
+  );
+}

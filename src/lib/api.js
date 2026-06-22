@@ -138,4 +138,33 @@ export const transfers = {
   },
 };
 
-export default { auth, accounts, transactions, notifications, kyc, transfers };
+
+// ---------- Linked Banks ----------
+export const banks = {
+  list() { return request("/api/banks"); },
+  add(payload) {
+    return request("/api/banks/add", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+  remove(bankId) {
+    return request("/api/banks/delete", {
+      method: "POST",
+      body: JSON.stringify({ bankId }),
+    });
+  },
+};
+
+// ---------- External Transfers ----------
+export const externalTransfers = {
+  list() { return request("/api/external-transfers"); },
+  send(payload) {
+    return request("/api/external-transfers/send", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+};
+
+export default { auth, accounts, transactions, notifications, kyc, transfers, banks, externalTransfers };

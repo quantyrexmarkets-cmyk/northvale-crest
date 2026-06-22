@@ -195,7 +195,7 @@ export default function DashboardOverview() {
               <p className="text-cream font-semibold text-4xl tracking-tight">••••••</p>
             ) : (
               <p className="text-cream font-semibold text-4xl tracking-tight">
-                {bal.symbol}{bal.whole}<span className="text-gold font-normal">.{bal.decimal}</span>
+                {bal.symbol} {bal.whole}<span className="text-gold font-normal">.{bal.decimal}</span>
               </p>
             )}
             <button

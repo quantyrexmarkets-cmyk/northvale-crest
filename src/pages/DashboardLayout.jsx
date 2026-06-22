@@ -4,13 +4,15 @@ import { motion } from 'framer-motion';
 import {
   LayoutDashboard, ArrowLeftRight, Wallet, Banknote,
   CreditCard, FileText, User, Bell, Search, LogOut,
-  Menu, X, ChevronDown, Copy, Check
+  Menu, X, ChevronDown, Copy, Check, Building2, Globe2
 } from 'lucide-react';
 import { auth, notifications } from '../lib/api';
 
 const NAV_ITEMS = [
   { path: '/dashboard', label: 'Overview', icon: LayoutDashboard },
   { path: '/dashboard/transfers', label: 'Transfers', icon: ArrowLeftRight },
+  { path: '/dashboard/send-to-bank', label: 'Send to Bank', icon: Globe2 },
+  { path: '/dashboard/banks', label: 'Bank Accounts', icon: Building2 },
   { path: '/dashboard/deposits', label: 'Deposits', icon: Wallet },
   { path: '/dashboard/withdrawals', label: 'Withdrawals', icon: Banknote },
   { path: '/dashboard/cards', label: 'Cards', icon: CreditCard },
