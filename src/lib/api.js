@@ -125,13 +125,13 @@ function fileToBase64(file) {
 // ---------- Transfers ----------
 export const transfers = {
   lookup(accountId) {
-    return request("/api/transfers/lookup", {
+    return request("/api/transfers?action=lookup", {
       method: "POST",
       body: JSON.stringify({ accountId }),
     });
   },
   send(toAccountId, amount, note) {
-    return request("/api/transfers/send", {
+    return request("/api/transfers?action=send", {
       method: "POST",
       body: JSON.stringify({ toAccountId, amount, note }),
     });
@@ -143,13 +143,13 @@ export const transfers = {
 export const banks = {
   list() { return request("/api/banks"); },
   add(payload) {
-    return request("/api/banks/add", {
+    return request("/api/banks?action=add", {
       method: "POST",
       body: JSON.stringify(payload),
     });
   },
   remove(bankId) {
-    return request("/api/banks/delete", {
+    return request("/api/banks?action=delete", {
       method: "POST",
       body: JSON.stringify({ bankId }),
     });
@@ -160,7 +160,7 @@ export const banks = {
 export const externalTransfers = {
   list() { return request("/api/external-transfers"); },
   send(payload) {
-    return request("/api/external-transfers/send", {
+    return request("/api/external-transfers", {
       method: "POST",
       body: JSON.stringify(payload),
     });
