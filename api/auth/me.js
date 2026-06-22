@@ -1,51 +1,154 @@
 import { getDb } from "../_lib/mongodb.js";
-import { requireAuth } from "../_lib/auth.js";
+import { requireAuth, hashPassword, verifyPassword } from "../_lib/auth.js";
+import { uploadToCloudinary } from "../_lib/cloudinary.js";
 import { ObjectId } from "mongodb";
+
+export const config = {
+  api: { bodyParser: { sizeLimit: "8mb" } },
+};
+
+const EDITABLE_FIELDS = [
+  "firstName", "lastName", "phone", "country",
+  "addressLine1", "city", "postalCode",
+  "language", "hideBalanceDefault",
+];
 
 export default async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Methods", "GET, OPTIONS");
+  res.setHeader("Access-Control-Allow-Methods", "GET, PATCH, POST, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
   if (req.method === "OPTIONS") return res.status(200).end();
-
-  if (req.method !== "GET") {
-    return res.status(405).json({ error: "Method not allowed" });
-  }
 
   const auth = requireAuth(req, res);
   if (!auth) return;
 
+  const db = await getDb();
+  const users = db.collection("users");
+  const accounts = db.collection("accounts");
+  const userId = new ObjectId(auth.userId);
+
   try {
-    const db = await getDb();
-    const user = await db.collection("users").findOne(
-      { _id: new ObjectId(auth.userId) },
-      { projection: { passwordHash: 0 } }
-    );
+    /* ───── GET: current profile ───── */
+    if (req.method === "GET") {
+      const user = await users.findOne(
+        { _id: userId },
+        { projection: { passwordHash: 0 } }
+      );
+      if (!user) return res.status(404).json({ error: "User not found" });
 
-    if (!user) return res.status(404).json({ error: "User not found" });
+      const account = await accounts.findOne({ userId: user._id });
 
-    const account = await db.collection("accounts").findOne({ userId: user._id });
+      return res.status(200).json({
+        user: {
+          id: user._id.toString(),
+          email: user.email,
+          firstName: user.firstName,
+          lastName: user.lastName,
+          phone: user.phone,
+          country: user.country,
+          dob: user.dob,
+          nationality: user.nationality,
+          addressLine1: user.addressLine1,
+          city: user.city,
+          postalCode: user.postalCode,
+          role: user.role,
+          kycStatus: user.kycStatus,
+          verified: user.verified,
+          language: user.language || "en",
+          hideBalanceDefault: user.hideBalanceDefault || false,
+          avatarUrl: user.avatarUrl || null,
+          createdAt: user.createdAt,
+          lastSignIn: user.lastSignIn || null,
+        },
+        account: account
+          ? {
+              accountId: account.accountId,
+              currency: account.currency,
+              balance: account.balance,
+            }
+          : null,
+      });
+    }
 
-    return res.status(200).json({
-      user: {
-        id: user._id.toString(),
-        email: user.email,
-        firstName: user.firstName,
-        lastName: user.lastName,
-        phone: user.phone,
-        country: user.country,
-        role: user.role,
-        kycStatus: user.kycStatus,
-        verified: user.verified,
-      },
-      account: account
-        ? {
-            accountId: account.accountId,
-            currency: account.currency,
-            balance: account.balance,
-          }
-        : null,
-    });
+    /* ───── PATCH: update profile fields ───── */
+    if (req.method === "PATCH") {
+      const body = req.body || {};
+      const update = {};
+      for (const key of EDITABLE_FIELDS) {
+        if (key in body) {
+          update[key] = typeof body[key] === "string" ? body[key].trim() : body[key];
+        }
+      }
+      if (Object.keys(update).length === 0) {
+        return res.status(400).json({ error: "No editable fields provided" });
+      }
+      update.updatedAt = new Date();
+      await users.updateOne({ _id: userId }, { $set: update });
+      return res.status(200).json({ success: true, updated: update });
+    }
+
+    /* ───── POST routes via ?action= ───── */
+    if (req.method === "POST") {
+      const action = req.query.action;
+
+      // ── Change password ──
+      if (action === "change-password") {
+        const { currentPassword, newPassword } = req.body || {};
+        if (!currentPassword || !newPassword) {
+          return res.status(400).json({ error: "Both passwords required" });
+        }
+        if (newPassword.length < 8) {
+          return res.status(400).json({ error: "New password must be at least 8 characters" });
+        }
+
+        const user = await users.findOne({ _id: userId });
+        if (!user) return res.status(404).json({ error: "User not found" });
+
+        const ok = await verifyPassword(currentPassword, user.passwordHash);
+        if (!ok) return res.status(401).json({ error: "Current password is incorrect" });
+
+        const same = await verifyPassword(newPassword, user.passwordHash);
+        if (same) return res.status(400).json({ error: "New password must be different" });
+
+        const newHash = await hashPassword(newPassword);
+        await users.updateOne(
+          { _id: userId },
+          { $set: { passwordHash: newHash, updatedAt: new Date() } }
+        );
+
+        await db.collection("notifications").insertOne({
+          userId,
+          type: "password_changed",
+          title: "Password updated",
+          message: "Your password was changed successfully",
+          read: false,
+          createdAt: new Date(),
+        });
+
+        return res.status(200).json({ success: true });
+      }
+
+      // ── Upload avatar ──
+      if (action === "upload-avatar") {
+        const { fileBase64 } = req.body || {};
+        if (!fileBase64) return res.status(400).json({ error: "Missing file" });
+
+        const base64 = fileBase64.replace(/^data:.*;base64,/, "");
+        const buffer = Buffer.from(base64, "base64");
+        const upload = await uploadToCloudinary(buffer, `crownbridge/avatars/${auth.userId}`);
+
+        await users.updateOne(
+          { _id: userId },
+          { $set: { avatarUrl: upload.secure_url, updatedAt: new Date() } }
+        );
+
+        return res.status(200).json({ success: true, avatarUrl: upload.secure_url });
+      }
+
+      return res.status(400).json({ error: "Unknown action" });
+    }
+
+    return res.status(405).json({ error: "Method not allowed" });
   } catch (err) {
     console.error("Me error:", err);
     return res.status(500).json({ error: "Internal server error" });

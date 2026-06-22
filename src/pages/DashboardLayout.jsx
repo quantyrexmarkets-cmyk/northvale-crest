@@ -53,6 +53,7 @@ export default function DashboardLayout() {
             kyc_status: data.user.kycStatus,
             account_id: data.account?.accountId,
             balance: data.account?.balance ?? 0,
+            avatar_url: data.user.avatarUrl || null,
             currency: data.account?.currency,
           });
         }

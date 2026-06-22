@@ -10,6 +10,7 @@ import DashboardSendToBank from './pages/DashboardSendToBank';
 import DashboardDeposits from './pages/DashboardDeposits';
 import DashboardCryptoCashout from './pages/DashboardCryptoCashout';
 import DashboardStatements from './pages/DashboardStatements';
+import DashboardProfile from './pages/DashboardProfile';
 import PromoBar from './components/PromoBar';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
@@ -59,7 +60,7 @@ function App() {
             <Route path="crypto-cashout" element={<DashboardCryptoCashout />} />
             <Route path="cards" element={<div className="p-8 text-navy/60 italic">Cards — coming soon</div>} />
             <Route path="statements" element={<DashboardStatements />} />
-            <Route path="profile" element={<div className="p-8 text-navy/60 italic">Profile — coming soon</div>} />
+            <Route path="profile" element={<DashboardProfile />} />
           </Route>
           <Route path="/admin" element={<div className="min-h-screen flex items-center justify-center bg-cream text-navy font-bold">Admin — coming soon</div>} />
         </Routes>

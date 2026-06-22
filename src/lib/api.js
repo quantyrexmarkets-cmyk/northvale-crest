@@ -71,6 +71,34 @@ export const auth = {
     return request("/api/auth/me");
   },
 
+  async update(fields) {
+    const data = await request("/api/auth/me", {
+      method: "PATCH",
+      body: JSON.stringify(fields),
+    });
+    return data;
+  },
+
+  async changePassword(currentPassword, newPassword) {
+    return request("/api/auth/me?action=change-password", {
+      method: "POST",
+      body: JSON.stringify({ currentPassword, newPassword }),
+    });
+  },
+
+  async uploadAvatar(file) {
+    const fileBase64 = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+    return request("/api/auth/me?action=upload-avatar", {
+      method: "POST",
+      body: JSON.stringify({ fileBase64 }),
+    });
+  },
+
   logout() {
     clearToken();
   },
