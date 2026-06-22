@@ -190,11 +190,6 @@ export default function DashboardStatements() {
       <motion.div initial="hidden" animate="visible" variants={stagger} className="px-1">
 
         {/* Section marker */}
-        <motion.div variants={fadeUp} className="flex items-center gap-3 mt-2 mb-6">
-          <p className="text-gold font-bold text-xs tracking-[0.35em]">03</p>
-          <div className="w-6 h-px bg-gold/60" />
-          <p className="text-navy/70 text-[10px] tracking-[0.35em] uppercase font-semibold">Records</p>
-        </motion.div>
 
         <motion.h1 variants={fadeUp} className="text-navy font-semibold text-3xl sm:text-4xl leading-tight tracking-tight mb-2">
           Statement

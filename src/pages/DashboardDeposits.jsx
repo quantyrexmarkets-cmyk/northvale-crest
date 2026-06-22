@@ -95,11 +95,6 @@ export default function DashboardDeposits() {
         <div className="relative z-10 px-6 py-9 sm:px-10 sm:py-12">
 
           {/* Section marker: "01 / TREASURY" */}
-          <div className="flex items-center gap-3 mb-8">
-            <p className="text-gold font-bold text-xs tracking-[0.35em]">01</p>
-            <div className="w-6 h-px bg-gold/60" />
-            <p className="text-cream/70 text-[10px] tracking-[0.35em] uppercase font-semibold">Treasury</p>
-          </div>
 
           {/* Headline */}
           <h1 className="text-cream font-semibold text-[32px] sm:text-5xl leading-[1.05] tracking-tight mb-4">

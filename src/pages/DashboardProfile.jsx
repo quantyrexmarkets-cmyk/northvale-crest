@@ -90,12 +90,6 @@ export default function DashboardProfile() {
       {/* ═════ HEADER (compact, no hero) ═════ */}
       <motion.div initial="hidden" animate="visible" variants={stagger} className="px-1">
 
-        <motion.div variants={fadeUp} className="flex items-center gap-3 mt-2 mb-6">
-          <p className="text-gold font-bold text-xs tracking-[0.35em]">04</p>
-          <div className="w-6 h-px bg-gold/60" />
-          <p className="text-navy/70 text-[10px] tracking-[0.35em] uppercase font-semibold">Profile</p>
-        </motion.div>
-
         {/* ═════ AVATAR + IDENTITY ═════ */}
         <motion.div variants={fadeUp} className="flex items-center gap-5 mb-10 pb-8 border-b border-navy/15">
           <div className="relative flex-shrink-0">
