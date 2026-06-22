@@ -221,8 +221,12 @@ export default function DashboardLayout() {
                   onClick={() => setProfileMenuOpen(!profileMenuOpen)}
                   className="flex items-center gap-2 px-2 py-1.5 hover:bg-navy/5 rounded transition-colors"
                 >
-                  <div className="w-8 h-8 bg-gradient-to-br from-navy to-[#0d1830] rounded-full flex items-center justify-center">
-                    <span className="text-cream font-bold text-[10px] tracking-wide">{getInitials()}</span>
+                  <div className="w-8 h-8 rounded-full overflow-hidden flex items-center justify-center bg-gradient-to-br from-navy to-[#0d1830] flex-shrink-0">
+                    {profile?.avatar_url ? (
+                      <img src={profile.avatar_url} alt="" className="w-full h-full object-cover" />
+                    ) : (
+                      <span className="text-cream font-bold text-[10px] tracking-wide">{getInitials()}</span>
+                    )}
                   </div>
                   <ChevronDown className="w-3 h-3 text-navy/50" />
                 </button>

@@ -146,10 +146,14 @@ export default function DashboardOverview() {
           <p className="text-navy/60 text-xs font-light">Hi {profile?.first_name || 'Member'}</p>
           <p className="text-navy font-bold text-2xl tracking-tight mt-0.5">Welcome Back</p>
         </div>
-        <div className="w-12 h-12 bg-gradient-to-br from-gold to-[#a68420] rounded-full flex items-center justify-center shadow-lg shadow-gold/30">
-          <span className="text-navy font-black text-sm tracking-tight">
-            {getInitials((profile?.first_name || '') + ' ' + (profile?.last_name || ''))}
-          </span>
+        <div className="w-12 h-12 rounded-full overflow-hidden flex items-center justify-center bg-gradient-to-br from-gold to-[#a68420] shadow-lg shadow-gold/30 flex-shrink-0">
+          {profile?.avatar_url ? (
+            <img src={profile.avatar_url} alt="" className="w-full h-full object-cover" />
+          ) : (
+            <span className="text-navy font-black text-sm tracking-tight">
+              {getInitials((profile?.first_name || '') + ' ' + (profile?.last_name || ''))}
+            </span>
+          )}
         </div>
       </motion.div>
 
