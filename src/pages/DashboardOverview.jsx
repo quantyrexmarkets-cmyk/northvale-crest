@@ -75,7 +75,7 @@ export default function DashboardOverview() {
       try {
         const [accRes, txRes] = await Promise.all([
           accountsApi.list(),
-          transactionsApi.list(5),
+          transactionsApi.list({ limit: 5 }),
         ]);
 
         // Map backend → frontend field names

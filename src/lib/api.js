@@ -89,8 +89,16 @@ export const accounts = {
 
 // ---------- Transactions ----------
 export const transactions = {
-  list(limit = 20) {
-    return request(`/api/transactions?limit=${limit}`);
+  list(params = {}) {
+    const qs = new URLSearchParams();
+    if (params.limit) qs.set("limit", params.limit);
+    if (params.skip) qs.set("skip", params.skip);
+    if (params.from) qs.set("from", params.from);
+    if (params.to) qs.set("to", params.to);
+    if (params.type) qs.set("type", params.type);
+    if (params.category) qs.set("category", params.category);
+    if (params.search) qs.set("search", params.search);
+    return request(`/api/transactions?${qs.toString()}`);
   },
 };
 

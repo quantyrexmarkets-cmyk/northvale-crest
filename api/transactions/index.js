@@ -14,14 +14,94 @@ export default async function handler(req, res) {
 
   try {
     const db = await getDb();
-    const limit = Math.min(parseInt(req.query.limit) || 20, 100);
+    const userId = new ObjectId(auth.userId);
 
-    const list = await db
-      .collection("transactions")
-      .find({ userId: new ObjectId(auth.userId) })
-      .sort({ createdAt: -1 })
-      .limit(limit)
-      .toArray();
+    const limit = Math.min(parseInt(req.query.limit) || 20, 200);
+    const skip = Math.max(parseInt(req.query.skip) || 0, 0);
+    const { from, to, type, category, search } = req.query;
+
+    const filter = { userId };
+
+    // Date range
+    if (from || to) {
+      filter.createdAt = {};
+      if (from) filter.createdAt.$gte = new Date(from);
+      if (to) {
+        const toDate = new Date(to);
+        toDate.setHours(23, 59, 59, 999);
+        filter.createdAt.$lte = toDate;
+      }
+    }
+
+    // Type: credit | debit
+    if (type && ["credit", "debit"].includes(type)) {
+      filter.type = type;
+    }
+
+    // Status filter (pending shows pending)
+    if (category === "pending") {
+      filter.status = "pending";
+    }
+
+    // Category — by source
+    // credit/debit done above; specific source types:
+    if (category === "transfer") {
+      filter.transferId = { $exists: true };
+    }
+    if (category === "wire") {
+      filter.externalTransferId = { $exists: true };
+    }
+    if (category === "crypto") {
+      filter.cryptoCashoutId = { $exists: true };
+    }
+    if (category === "deposit") {
+      // Deposits live in their own collection but transactions of type=credit with merchant "Treasury" indicate deposit credits
+      filter.merchant = { $regex: /treasury|deposit/i };
+    }
+
+    // Search across merchant, note, accountId
+    if (search) {
+      const safe = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      filter.$or = [
+        { merchant: { $regex: safe, $options: "i" } },
+        { note: { $regex: safe, $options: "i" } },
+        { accountId: { $regex: safe, $options: "i" } },
+      ];
+    }
+
+    const [list, total] = await Promise.all([
+      db.collection("transactions")
+        .find(filter)
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit)
+        .toArray(),
+      db.collection("transactions").countDocuments(filter),
+    ]);
+
+    // Running totals over filtered set (not paginated)
+    const totals = await db.collection("transactions").aggregate([
+      { $match: filter },
+      {
+        $group: {
+          _id: "$type",
+          sum: { $sum: "$amount" },
+          count: { $sum: 1 },
+        },
+      },
+    ]).toArray();
+
+    const summary = {
+      income: 0,
+      expense: 0,
+      net: 0,
+      count: total,
+    };
+    totals.forEach((t) => {
+      if (t._id === "credit") summary.income = t.sum;
+      if (t._id === "debit") summary.expense = t.sum;
+    });
+    summary.net = summary.income - summary.expense;
 
     return res.status(200).json({
       transactions: list.map((t) => ({
@@ -32,8 +112,18 @@ export default async function handler(req, res) {
         merchant: t.merchant,
         note: t.note,
         status: t.status,
+        accountId: t.accountId,
+        category:
+          t.transferId ? "transfer" :
+          t.externalTransferId ? "wire" :
+          t.cryptoCashoutId ? "crypto" :
+          (t.type === "credit" && /treasury|deposit/i.test(t.merchant || "")) ? "deposit" :
+          "other",
         createdAt: t.createdAt,
       })),
+      total,
+      summary,
+      hasMore: skip + list.length < total,
     });
   } catch (err) {
     console.error("Transactions error:", err);
