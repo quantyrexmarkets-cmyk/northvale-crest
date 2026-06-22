@@ -612,14 +612,11 @@ export default function DashboardCards() {
 
                   {/* No full address on file — force user to enter */}
                   <div className="mt-2 space-y-3">
-                    <div className="bg-amber-50 border border-amber-200 p-3 flex items-start gap-2">
-                      <AlertCircle className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
-                      <div>
-                        <p className="text-amber-900 text-xs font-semibold">Complete shipping address required</p>
-                        <p className="text-amber-800/70 text-[10px] mt-1 leading-relaxed">
-                          We only have your country on file ({COUNTRY_NAMES[profile?.country] || profile?.country || 'Unknown'}). Please enter the full delivery address below.
-                        </p>
-                      </div>
+                    <div className="bg-navy/[0.03] border-l-2 border-gold p-4">
+                      <p className="text-navy text-xs font-bold tracking-wide">Shipping to {COUNTRY_NAMES[profile?.country] || profile?.country || 'your country'}</p>
+                      <p className="text-navy/50 text-[11px] mt-1 leading-relaxed">
+                        Provide your delivery details below. All fields are encrypted and used only for card dispatch.
+                      </p>
                     </div>
 
                     {/* Recipient (auto from profile) */}
