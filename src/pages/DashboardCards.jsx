@@ -1,11 +1,24 @@
 import { useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Eye, EyeOff, Snowflake, ShieldCheck, Copy, Check, Wifi, CreditCard, ArrowRight } from 'lucide-react';
+import { Eye, EyeOff, Snowflake, ShieldCheck, Copy, Check, Wifi, CreditCard, ArrowRight, AlertCircle } from 'lucide-react';
 
 const CURRENCY_SYMBOLS = {
   USD: '$', EUR: '€', GBP: '£', JPY: '¥', INR: '₹', CNY: '¥', HKD: 'HK$',
   SGD: 'S$', AUD: 'A$', CAD: 'C$', AED: 'د.إ', SAR: '﷼', NGN: '₦', ZAR: 'R',
+};
+
+const COUNTRY_NAMES = {
+  NG: 'Nigeria', IN: 'India', US: 'United States', GB: 'United Kingdom',
+  CA: 'Canada', AU: 'Australia', DE: 'Germany', FR: 'France', ES: 'Spain',
+  IT: 'Italy', JP: 'Japan', CN: 'China', BR: 'Brazil', MX: 'Mexico',
+  ZA: 'South Africa', KE: 'Kenya', GH: 'Ghana', AE: 'United Arab Emirates',
+  SA: 'Saudi Arabia', SG: 'Singapore', MY: 'Malaysia', ID: 'Indonesia',
+  PH: 'Philippines', TH: 'Thailand', VN: 'Vietnam', PK: 'Pakistan',
+  BD: 'Bangladesh', EG: 'Egypt', TR: 'Turkey', RU: 'Russia', UA: 'Ukraine',
+  PL: 'Poland', NL: 'Netherlands', BE: 'Belgium', CH: 'Switzerland',
+  SE: 'Sweden', NO: 'Norway', DK: 'Denmark', FI: 'Finland', IE: 'Ireland',
+  PT: 'Portugal', GR: 'Greece', AT: 'Austria', NZ: 'New Zealand',
 };
 
 export default function DashboardCards() {
@@ -17,8 +30,12 @@ export default function DashboardCards() {
   const [freezeLoading, setFreezeLoading] = useState(false);
   const [showPhysicalModal, setShowPhysicalModal] = useState(false);
   const [physicalRequested, setPhysicalRequested] = useState(false);
-  const [useCustomAddress, setUseCustomAddress] = useState(false);
-  const [customAddress, setCustomAddress] = useState('');
+  const [addressLine1, setAddressLine1] = useState('');
+  const [addressLine2, setAddressLine2] = useState('');
+  const [city, setCity] = useState('');
+  const [state, setState] = useState('');
+  const [postalCode, setPostalCode] = useState('');
+  const [deliveryPhone, setDeliveryPhone] = useState('');
   const [copied, setCopied] = useState(false);
 
   const accountId = profile?.account_id || 'CB-0000-0000-0000';
@@ -593,36 +610,106 @@ export default function DashboardCards() {
                     Delivery Address
                   </label>
 
-                  {!useCustomAddress ? (
-                    <div className="mt-2 bg-cream border border-navy/15 p-4">
-                      <p className="text-navy font-semibold text-sm">{cardholderName}</p>
-                      <p className="text-navy/60 text-xs mt-1 leading-relaxed">
-                        {profile?.address || profile?.country || 'Address on file from your account profile'}
-                      </p>
-                      <button
-                        onClick={() => setUseCustomAddress(true)}
-                        className="text-gold text-[10px] font-bold tracking-[0.2em] uppercase mt-3 hover:underline"
-                      >
-                        Use different address
-                      </button>
+                  {/* No full address on file — force user to enter */}
+                  <div className="mt-2 space-y-3">
+                    <div className="bg-amber-50 border border-amber-200 p-3 flex items-start gap-2">
+                      <AlertCircle className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
+                      <div>
+                        <p className="text-amber-900 text-xs font-semibold">Complete shipping address required</p>
+                        <p className="text-amber-800/70 text-[10px] mt-1 leading-relaxed">
+                          We only have your country on file ({COUNTRY_NAMES[profile?.country] || profile?.country || 'Unknown'}). Please enter the full delivery address below.
+                        </p>
+                      </div>
                     </div>
-                  ) : (
-                    <div className="mt-2 space-y-2">
-                      <textarea
-                        value={customAddress}
-                        onChange={(e) => setCustomAddress(e.target.value)}
-                        placeholder="Enter full delivery address including postal code"
-                        rows={3}
-                        className="w-full px-3 py-2.5 bg-cream border border-navy/15 focus:border-gold focus:outline-none text-navy text-sm resize-none"
+
+                    {/* Recipient (auto from profile) */}
+                    <div>
+                      <label className="text-navy/40 text-[9px] tracking-[0.2em] uppercase font-semibold">Recipient</label>
+                      <div className="mt-1 px-3 py-2.5 bg-navy/[0.03] border border-navy/10 text-navy text-sm font-semibold">
+                        {cardholderName}
+                      </div>
+                    </div>
+
+                    {/* Street address */}
+                    <div>
+                      <label className="text-navy/40 text-[9px] tracking-[0.2em] uppercase font-semibold">Street Address</label>
+                      <input
+                        type="text"
+                        value={addressLine1}
+                        onChange={(e) => setAddressLine1(e.target.value)}
+                        placeholder="House no, street name"
+                        className="w-full mt-1 px-3 py-2.5 bg-cream border border-navy/15 focus:border-gold focus:outline-none text-navy text-sm"
                       />
-                      <button
-                        onClick={() => { setUseCustomAddress(false); setCustomAddress(''); }}
-                        className="text-navy/50 text-[10px] font-bold tracking-[0.2em] uppercase hover:text-navy"
-                      >
-                        Use address on file
-                      </button>
                     </div>
-                  )}
+
+                    {/* Apartment (optional) */}
+                    <div>
+                      <label className="text-navy/40 text-[9px] tracking-[0.2em] uppercase font-semibold">Apartment, suite, etc. <span className="text-navy/30 normal-case">(optional)</span></label>
+                      <input
+                        type="text"
+                        value={addressLine2}
+                        onChange={(e) => setAddressLine2(e.target.value)}
+                        placeholder="Apt, suite, floor"
+                        className="w-full mt-1 px-3 py-2.5 bg-cream border border-navy/15 focus:border-gold focus:outline-none text-navy text-sm"
+                      />
+                    </div>
+
+                    {/* City + Postal */}
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label className="text-navy/40 text-[9px] tracking-[0.2em] uppercase font-semibold">City</label>
+                        <input
+                          type="text"
+                          value={city}
+                          onChange={(e) => setCity(e.target.value)}
+                          placeholder="City"
+                          className="w-full mt-1 px-3 py-2.5 bg-cream border border-navy/15 focus:border-gold focus:outline-none text-navy text-sm"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-navy/40 text-[9px] tracking-[0.2em] uppercase font-semibold">Postal Code</label>
+                        <input
+                          type="text"
+                          value={postalCode}
+                          onChange={(e) => setPostalCode(e.target.value)}
+                          placeholder="Postal / ZIP"
+                          className="w-full mt-1 px-3 py-2.5 bg-cream border border-navy/15 focus:border-gold focus:outline-none text-navy text-sm"
+                        />
+                      </div>
+                    </div>
+
+                    {/* State + Country */}
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label className="text-navy/40 text-[9px] tracking-[0.2em] uppercase font-semibold">State / Region</label>
+                        <input
+                          type="text"
+                          value={state}
+                          onChange={(e) => setState(e.target.value)}
+                          placeholder="State"
+                          className="w-full mt-1 px-3 py-2.5 bg-cream border border-navy/15 focus:border-gold focus:outline-none text-navy text-sm"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-navy/40 text-[9px] tracking-[0.2em] uppercase font-semibold">Country</label>
+                        <div className="mt-1 px-3 py-2.5 bg-navy/[0.03] border border-navy/10 text-navy text-sm font-semibold">
+                          {COUNTRY_NAMES[profile?.country] || profile?.country || '—'}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Phone */}
+                    <div>
+                      <label className="text-navy/40 text-[9px] tracking-[0.2em] uppercase font-semibold">Phone (for delivery)</label>
+                      <input
+                        type="tel"
+                        value={deliveryPhone}
+                        onChange={(e) => setDeliveryPhone(e.target.value)}
+                        placeholder={profile?.phone || 'Phone number'}
+                        className="w-full mt-1 px-3 py-2.5 bg-cream border border-navy/15 focus:border-gold focus:outline-none text-navy text-sm"
+                      />
+                    </div>
+                  </div>
                 </div>
 
                 <p className="text-navy/40 text-[10px] leading-relaxed flex items-start gap-2">
@@ -643,9 +730,9 @@ export default function DashboardCards() {
                     setPhysicalRequested(true);
                     setShowPhysicalModal(false);
                   }}
-                  disabled={useCustomAddress && customAddress.trim().length < 10}
+                  disabled={!addressLine1.trim() || !city.trim() || !postalCode.trim() || !deliveryPhone.trim()}
                   className={`flex-1 px-4 py-3 text-xs font-bold tracking-[0.2em] uppercase transition-colors ${
-                    useCustomAddress && customAddress.trim().length < 10
+                    !addressLine1.trim() || !city.trim() || !postalCode.trim() || !deliveryPhone.trim()
                       ? 'bg-navy/10 text-navy/30 cursor-not-allowed'
                       : 'bg-gold text-navy hover:bg-gold/90'
                   }`}
