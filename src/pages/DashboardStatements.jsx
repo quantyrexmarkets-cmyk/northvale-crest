@@ -169,7 +169,7 @@ export default function DashboardStatements() {
           subtitle: `${cat.label} · ${PERIODS.find(p => p.id === period)?.label || ''}`,
           summary: res.summary,
           rows,
-          symbol, currency,
+          currency,
           accountId: profile?.account_id,
           holderName: `${profile?.first_name || ''} ${profile?.last_name || ''}`.trim(),
         });
