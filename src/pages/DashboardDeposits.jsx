@@ -82,30 +82,53 @@ export default function DashboardDeposits() {
   return (
     <div className="max-w-2xl mx-auto pb-12 overflow-x-hidden">
 
-      {/* ═════ HERO: Dark navy "Fund Account" ═════ */}
+      {/* ═════ HERO: Treasury Desk ═════ */}
       <motion.div
         initial={{ opacity: 0, y: -10 }}
         animate={{ opacity: 1, y: 0 }}
         className="relative bg-gradient-to-br from-navy via-[#0d1830] to-[#050a18] text-cream overflow-hidden mb-10"
       >
-        {/* Decorative */}
-        <div className="absolute -top-20 -right-20 w-72 h-72 rounded-full bg-gold/10 blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-20 -left-20 w-60 h-60 rounded-full bg-gold/5 blur-3xl pointer-events-none" />
-        <div className="absolute top-6 right-6 w-16 h-16 border-t border-r border-gold/30 pointer-events-none" />
-        <div className="absolute bottom-6 left-6 w-16 h-16 border-b border-l border-gold/30 pointer-events-none" />
+        {/* Subtle radial glows only — no decorative corners */}
+        <div className="absolute -top-32 -right-32 w-80 h-80 rounded-full bg-gold/[0.08] blur-3xl pointer-events-none" />
+        <div className="absolute -bottom-20 -left-10 w-60 h-60 rounded-full bg-gold/[0.04] blur-3xl pointer-events-none" />
 
-        <div className="relative z-10 px-5 py-8 sm:px-10 sm:py-12">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="w-8 h-px bg-gold" />
-            <p className="text-gold text-[10px] tracking-[0.3em] uppercase font-semibold">Treasury Desk</p>
+        <div className="relative z-10 px-6 py-9 sm:px-10 sm:py-12">
+
+          {/* Section marker: "01 / TREASURY" */}
+          <div className="flex items-center gap-3 mb-8">
+            <p className="text-gold font-bold text-xs tracking-[0.35em]">01</p>
+            <div className="w-6 h-px bg-gold/60" />
+            <p className="text-cream/70 text-[10px] tracking-[0.35em] uppercase font-semibold">Treasury</p>
           </div>
-          <h1 className="text-cream font-semibold text-[28px] sm:text-4xl leading-tight tracking-tight mb-3">
-            Fund your<br />
-            <span className="text-gold">account.</span>
+
+          {/* Headline */}
+          <h1 className="text-cream font-semibold text-[32px] sm:text-5xl leading-[1.05] tracking-tight mb-4">
+            Fund<br />
+            your <span className="text-gold">account.</span>
           </h1>
-          <p className="text-cream/60 text-sm font-light leading-relaxed max-w-md">
-            Wire from any bank or send cryptocurrency. Funds typically credited within 1–6 hours of confirmation.
+
+          {/* Subtitle */}
+          <p className="text-cream/55 text-sm sm:text-base font-light leading-relaxed max-w-md mb-9">
+            Wire from any bank or send cryptocurrency.<br className="hidden sm:block" />
+            Funds typically credited within 1–6 hours.
           </p>
+
+          {/* Stat strip */}
+          <div className="border-t border-cream/15 pt-6 grid grid-cols-3 gap-4 sm:gap-8">
+            <StatItem
+              label="Available"
+              value={`${symbol}${Number(profile?.balance || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}`}
+              big
+            />
+            <StatItem
+              label="Currency"
+              value={`${currency} ${symbol}`}
+            />
+            <StatItem
+              label="Last Deposit"
+              value={history[0] ? new Date(history[0].createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }) : '—'}
+            />
+          </div>
         </div>
       </motion.div>
 
@@ -424,6 +447,18 @@ function FileField({ label, file, setFile }) {
           className="hidden"
         />
       </label>
+    </div>
+  );
+}
+
+
+function StatItem({ label, value, big }) {
+  return (
+    <div className="min-w-0">
+      <p className="text-cream/40 text-[9px] sm:text-[10px] tracking-[0.25em] uppercase font-semibold mb-1.5 truncate">{label}</p>
+      <p className={`text-cream tabular-nums tracking-tight truncate ${big ? 'font-bold text-base sm:text-xl' : 'font-semibold text-sm sm:text-base'}`}>
+        {value}
+      </p>
     </div>
   );
 }
