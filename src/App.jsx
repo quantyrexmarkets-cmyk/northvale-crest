@@ -60,6 +60,7 @@ function App() {
             <Route path="crypto-cashout" element={<DashboardCryptoCashout />} />
             <Route path="cards" element={<div className="p-8 text-navy/60 italic">Cards — coming soon</div>} />
             <Route path="statements" element={<DashboardStatements />} />
+              <Route path="cards" element={<Cards />} />
             <Route path="profile" element={<DashboardProfile />} />
           </Route>
           <Route path="/admin" element={<div className="min-h-screen flex items-center justify-center bg-cream text-navy font-bold">Admin — coming soon</div>} />
