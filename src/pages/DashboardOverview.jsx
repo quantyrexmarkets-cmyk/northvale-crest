@@ -192,10 +192,10 @@ export default function DashboardOverview() {
           {/* Big balance */}
           <div className="flex items-end gap-2 mb-6">
             {hideBalance ? (
-              <p className="text-cream font-bold text-4xl tracking-tight">••••••</p>
+              <p className="text-cream font-semibold text-4xl tracking-tight">••••••</p>
             ) : (
-              <p className="text-cream font-bold text-4xl tracking-tight">
-                {bal.symbol}{bal.whole}<span className="text-gold">.{bal.decimal}</span>
+              <p className="text-cream font-semibold text-4xl tracking-tight">
+                {bal.symbol}{bal.whole}<span className="text-gold font-normal">.{bal.decimal}</span>
               </p>
             )}
             <button
