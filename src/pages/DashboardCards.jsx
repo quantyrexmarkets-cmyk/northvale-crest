@@ -17,6 +17,8 @@ export default function DashboardCards() {
   const [freezeLoading, setFreezeLoading] = useState(false);
   const [showPhysicalModal, setShowPhysicalModal] = useState(false);
   const [physicalRequested, setPhysicalRequested] = useState(false);
+  const [useCustomAddress, setUseCustomAddress] = useState(false);
+  const [customAddress, setCustomAddress] = useState('');
   const [copied, setCopied] = useState(false);
 
   const accountId = profile?.account_id || 'CB-0000-0000-0000';
@@ -396,7 +398,7 @@ export default function DashboardCards() {
                 <p className="text-white/50 text-xs mt-1.5 leading-relaxed">
                   {physicalRequested
                     ? 'Your Mastercard World metal card will arrive in 5–7 business days at your registered address.'
-                    : 'Get a premium metal Mastercard delivered to your address — free for Private Banking members.'}
+                    : 'Premium metal Mastercard delivered to your registered address. One-time issuance fee applies.'}
                 </p>
               </div>
 
@@ -568,7 +570,8 @@ export default function DashboardCards() {
                 </div>
               </div>
 
-              <div className="px-6 py-5 space-y-4">
+              <div className="px-6 py-5 space-y-5 max-h-[60vh] overflow-y-auto">
+                {/* Order summary */}
                 <div className="bg-navy/[0.03] border-l-2 border-gold p-4 space-y-2">
                   <div className="flex justify-between text-xs">
                     <span className="text-navy/50">Card Type</span>
@@ -578,14 +581,53 @@ export default function DashboardCards() {
                     <span className="text-navy/50">Delivery</span>
                     <span className="text-navy font-bold">5–7 business days</span>
                   </div>
-                  <div className="flex justify-between text-xs">
-                    <span className="text-navy/50">Fee</span>
-                    <span className="text-green-600 font-bold">FREE</span>
+                  <div className="flex justify-between text-xs pt-2 border-t border-navy/10">
+                    <span className="text-navy/50 font-semibold">Issuance Fee</span>
+                    <span className="text-navy font-bold">{currencySymbol}2,500.00</span>
                   </div>
                 </div>
 
-                <p className="text-navy/60 text-xs leading-relaxed">
-                  Card will be shipped to the address on file. Ensure your delivery address is up to date in your profile.
+                {/* Delivery address */}
+                <div>
+                  <label className="text-navy/50 text-[10px] tracking-[0.2em] uppercase font-semibold">
+                    Delivery Address
+                  </label>
+
+                  {!useCustomAddress ? (
+                    <div className="mt-2 bg-cream border border-navy/15 p-4">
+                      <p className="text-navy font-semibold text-sm">{cardholderName}</p>
+                      <p className="text-navy/60 text-xs mt-1 leading-relaxed">
+                        {profile?.address || profile?.country || 'Address on file from your account profile'}
+                      </p>
+                      <button
+                        onClick={() => setUseCustomAddress(true)}
+                        className="text-gold text-[10px] font-bold tracking-[0.2em] uppercase mt-3 hover:underline"
+                      >
+                        Use different address
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="mt-2 space-y-2">
+                      <textarea
+                        value={customAddress}
+                        onChange={(e) => setCustomAddress(e.target.value)}
+                        placeholder="Enter full delivery address including postal code"
+                        rows={3}
+                        className="w-full px-3 py-2.5 bg-cream border border-navy/15 focus:border-gold focus:outline-none text-navy text-sm resize-none"
+                      />
+                      <button
+                        onClick={() => { setUseCustomAddress(false); setCustomAddress(''); }}
+                        className="text-navy/50 text-[10px] font-bold tracking-[0.2em] uppercase hover:text-navy"
+                      >
+                        Use address on file
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                <p className="text-navy/40 text-[10px] leading-relaxed flex items-start gap-2">
+                  <ShieldCheck className="w-3.5 h-3.5 flex-shrink-0 mt-0.5 text-gold" />
+                  <span>Fee will be debited from your CrownBridge account upon confirmation. Card production begins within 24 hours.</span>
                 </p>
               </div>
 
@@ -601,9 +643,14 @@ export default function DashboardCards() {
                     setPhysicalRequested(true);
                     setShowPhysicalModal(false);
                   }}
-                  className="flex-1 px-4 py-3 bg-gold text-navy text-xs font-bold tracking-[0.2em] uppercase hover:bg-gold/90 transition-colors"
+                  disabled={useCustomAddress && customAddress.trim().length < 10}
+                  className={`flex-1 px-4 py-3 text-xs font-bold tracking-[0.2em] uppercase transition-colors ${
+                    useCustomAddress && customAddress.trim().length < 10
+                      ? 'bg-navy/10 text-navy/30 cursor-not-allowed'
+                      : 'bg-gold text-navy hover:bg-gold/90'
+                  }`}
                 >
-                  Confirm Order
+                  Pay {currencySymbol}2,500 & Order
                 </button>
               </div>
             </motion.div>
