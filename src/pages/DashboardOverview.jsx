@@ -118,7 +118,7 @@ export default function DashboardOverview() {
   const expense = transactions.filter(t => t.type === 'debit' || t.type === 'withdrawal' || t.type === 'transfer').reduce((s, t) => s + Number(t.amount || 0), 0);
 
   const accountNumber = primaryAccount?.account_number || '0000 0000 000';
-  const formattedAccountNum = accountNumber.replace(/(.{4})/g, '$1 ').trim();
+  const formattedAccountNum = accountNumber.startsWith('CB-') ? accountNumber : accountNumber.replace(/(.{4})/g, '$1 ').trim();
 
   const kycPending = profile?.kyc_status === 'pending';
 
