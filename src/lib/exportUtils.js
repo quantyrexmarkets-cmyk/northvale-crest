@@ -24,7 +24,8 @@ export function downloadCSV(rows, filename = "statement.csv") {
 }
 
 /* ─────────── PDF (real downloadable file) ─────────── */
-export function exportToPDF({
+// Build the jsPDF doc (returns it — use .save() to download or .output() for preview)
+export function buildPDF({
   title = "Account Statement",
   subtitle = "",
   summary = { income: 0, expense: 0, net: 0 },
@@ -194,5 +195,20 @@ export function exportToPDF({
   const safeName = (
     filename || "crownbridge-statement-" + new Date().toISOString().slice(0, 10) + ".pdf"
   ).replace(/[^a-z0-9.\-_]/gi, "-");
-  doc.save(safeName);
+
+  return { doc, filename: safeName };
+}
+
+// Direct download
+export function exportToPDF(opts) {
+  const { doc, filename } = buildPDF(opts);
+  doc.save(filename);
+}
+
+// Generate blob URL for preview iframe
+export function previewPDF(opts) {
+  const { doc, filename } = buildPDF(opts);
+  const blob = doc.output("blob");
+  const url = URL.createObjectURL(blob);
+  return { url, filename, doc };
 }
