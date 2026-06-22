@@ -7,6 +7,7 @@ import DashboardOverview from './pages/DashboardOverview';
 import DashboardTransfers from './pages/DashboardTransfers';
 import DashboardBanks from './pages/DashboardBanks';
 import DashboardSendToBank from './pages/DashboardSendToBank';
+import DashboardDeposits from './pages/DashboardDeposits';
 import PromoBar from './components/PromoBar';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
@@ -52,7 +53,7 @@ function App() {
             <Route path="transfers" element={<DashboardTransfers />} />
             <Route path="send-to-bank" element={<DashboardSendToBank />} />
             <Route path="banks" element={<DashboardBanks />} />
-            <Route path="deposits" element={<div className="p-8 text-navy/60 italic">Deposits — coming soon</div>} />
+            <Route path="deposits" element={<DashboardDeposits />} />
             <Route path="withdrawals" element={<div className="p-8 text-navy/60 italic">Withdrawals — coming soon</div>} />
             <Route path="cards" element={<div className="p-8 text-navy/60 italic">Cards — coming soon</div>} />
             <Route path="statements" element={<div className="p-8 text-navy/60 italic">Statements — coming soon</div>} />

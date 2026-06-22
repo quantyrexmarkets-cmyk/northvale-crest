@@ -167,4 +167,25 @@ export const externalTransfers = {
   },
 };
 
-export default { auth, accounts, transactions, notifications, kyc, transfers, banks, externalTransfers };
+
+// ---------- Deposits ----------
+export const deposits = {
+  list() { return request("/api/deposits"); },
+  async create({ method, amount, reference, proofFile }) {
+    let proofBase64 = null;
+    if (proofFile) {
+      proofBase64 = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(proofFile);
+      });
+    }
+    return request("/api/deposits", {
+      method: "POST",
+      body: JSON.stringify({ method, amount, reference, proofBase64 }),
+    });
+  },
+};
+
+export default { auth, accounts, transactions, notifications, kyc, transfers, banks, externalTransfers, deposits };
