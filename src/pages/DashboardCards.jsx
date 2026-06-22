@@ -1,40 +1,38 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
+import { useOutletContext } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Eye, EyeOff, Snowflake, ShieldCheck, Copy, Check, Wifi } from 'lucide-react';
-import { auth } from '../lib/api';
+
+const CURRENCY_SYMBOLS = {
+  USD: '$', EUR: '€', GBP: '£', JPY: '¥', INR: '₹', CNY: '¥', HKD: 'HK$',
+  SGD: 'S$', AUD: 'A$', CAD: 'C$', AED: 'د.إ', SAR: '﷼', NGN: '₦', ZAR: 'R',
+};
 
 export default function DashboardCards() {
-  const [user, setUser] = useState(null);
-  const [account, setAccount] = useState(null);
+  const { profile } = useOutletContext();
   const [showDetails, setShowDetails] = useState(false);
   const [frozen, setFrozen] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  useEffect(() => {
-    (async () => {
-      try {
-        const data = await auth.me();
-        if (data?.user) setUser(data.user);
-        if (data?.account) setAccount(data.account);
-      } catch (err) {
-        console.error(err);
-      }
-    })();
-  }, []);
-
-  const accountId = user?.accountId || 'CB-0000-0000-0000';
+  const accountId = profile?.account_id || 'CB-0000-0000-0000';
   const segments = accountId.replace('CB-', '').split('-');
-  const cardNumber = `4532 ${segments[0] || '0000'} ${segments[1] || '0000'} ${segments[2] || '0000'}`;
+
+  // Build card number from account ID
+  // e.g. CB-1234-5678-9012 → 5432 1234 5678 9012
+  const cardNumber = `5432 ${segments[0] || '0000'} ${segments[1] || '0000'} ${segments[2] || '0000'}`;
   const maskedNumber = showDetails
     ? cardNumber
     : `•••• •••• •••• ${segments[2] || '0000'}`;
 
-  const firstName = user?.firstName || '';
-  const lastName = user?.lastName || '';
-  const cardholderName = `${firstName} ${lastName}`.trim().toUpperCase() || 'CARDHOLDER NAME';
+  const firstName = profile?.first_name || '';
+  const lastName = profile?.last_name || '';
+  const cardholderName = `${firstName} ${lastName}`.trim().toUpperCase() || 'CARDHOLDER';
 
-  const account_currency = account?.currency || 'INR';
-  const currencySymbol = account_currency === 'INR' ? '₹' : account_currency === 'USD' ? '$' : account_currency === 'EUR' ? '€' : account_currency === 'GBP' ? '£' : '';
+  const currency = profile?.currency || 'USD';
+  const currencySymbol = CURRENCY_SYMBOLS[currency] || currency + ' ';
+
+  // Generate a deterministic CVV from account ID
+  const cvv = segments[2] ? String((parseInt(segments[2]) % 900 + 100)) : '•••';
 
   const copyCardNumber = () => {
     navigator.clipboard.writeText(cardNumber.replace(/\s/g, ''));
@@ -52,102 +50,229 @@ export default function DashboardCards() {
           <p className="text-gold text-[10px] tracking-[0.3em] uppercase font-semibold">Virtual Card</p>
         </div>
 
-        {/* ═══════════ THE CARD ═══════════ */}
+        {/* ═══════════ THE CARD — PHOTOREALISTIC ═══════════ */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
           className="relative"
+          style={{ perspective: '1500px' }}
         >
           <div
-            className={`relative rounded-2xl overflow-hidden shadow-2xl shadow-navy/40 transition-all duration-500 ${
-              frozen ? 'opacity-70' : ''
+            className={`relative rounded-[20px] overflow-hidden transition-all duration-500 ${
+              frozen ? 'opacity-75' : ''
             }`}
             style={{
               aspectRatio: '1.586 / 1',
-              background: 'linear-gradient(135deg, #0a1226 0%, #1a2849 30%, #0d1730 60%, #14243f 100%)',
+              background: `
+                radial-gradient(circle at 20% 0%, #2d3f6b 0%, transparent 50%),
+                radial-gradient(circle at 80% 100%, #1a2440 0%, transparent 50%),
+                linear-gradient(135deg, #0a1226 0%, #14223f 50%, #0d1730 100%)
+              `,
+              boxShadow: `
+                0 30px 60px -15px rgba(10, 18, 38, 0.6),
+                0 18px 36px -18px rgba(10, 18, 38, 0.4),
+                inset 0 1px 0 rgba(255, 255, 255, 0.1),
+                inset 0 -1px 0 rgba(0, 0, 0, 0.3)
+              `,
             }}
           >
-            {/* Holographic shine */}
+            {/* Brushed metal texture */}
             <div
-              className="absolute inset-0 opacity-30 pointer-events-none"
+              className="absolute inset-0 opacity-[0.15] pointer-events-none mix-blend-overlay"
               style={{
-                background: 'linear-gradient(105deg, transparent 30%, rgba(255,255,255,0.08) 40%, transparent 50%, rgba(201,162,39,0.05) 60%, transparent 70%)',
-              }}
-            />
-            <div className="absolute -top-20 -right-20 w-60 h-60 bg-gold/20 rounded-full blur-3xl pointer-events-none" />
-            <div className="absolute -bottom-20 -left-20 w-60 h-60 bg-gold/10 rounded-full blur-3xl pointer-events-none" />
-            <div
-              className="absolute inset-0 opacity-[0.04] pointer-events-none"
-              style={{
-                backgroundImage: 'repeating-linear-gradient(45deg, #fff 0, #fff 1px, transparent 1px, transparent 6px)',
+                backgroundImage: `repeating-linear-gradient(
+                  90deg,
+                  transparent 0px,
+                  rgba(255,255,255,0.03) 1px,
+                  transparent 2px,
+                  rgba(255,255,255,0.02) 3px
+                )`,
               }}
             />
 
-            <div className="relative h-full p-6 lg:p-7 flex flex-col justify-between">
+            {/* Diagonal highlight */}
+            <div
+              className="absolute inset-0 pointer-events-none"
+              style={{
+                background: 'linear-gradient(115deg, transparent 35%, rgba(255,255,255,0.06) 50%, transparent 65%)',
+              }}
+            />
 
-              {/* Top */}
+            {/* Gold glow corners */}
+            <div className="absolute -top-32 -right-32 w-80 h-80 bg-gold/15 rounded-full blur-3xl pointer-events-none" />
+            <div className="absolute -bottom-32 -left-32 w-80 h-80 bg-gold/8 rounded-full blur-3xl pointer-events-none" />
+
+            {/* Embossed pattern (subtle world map / wave) */}
+            <svg
+              className="absolute inset-0 w-full h-full opacity-[0.05] pointer-events-none"
+              viewBox="0 0 400 250"
+              preserveAspectRatio="xMidYMid slice"
+            >
+              <defs>
+                <pattern id="dots" x="0" y="0" width="8" height="8" patternUnits="userSpaceOnUse">
+                  <circle cx="2" cy="2" r="0.5" fill="white" />
+                </pattern>
+              </defs>
+              <rect width="400" height="250" fill="url(#dots)" />
+            </svg>
+
+            {/* Curved decorative line */}
+            <svg
+              className="absolute bottom-0 right-0 w-1/2 h-full opacity-10 pointer-events-none"
+              viewBox="0 0 200 250"
+              preserveAspectRatio="none"
+            >
+              <path
+                d="M 200 0 Q 50 125, 200 250"
+                stroke="url(#gold-gradient)"
+                strokeWidth="1"
+                fill="none"
+              />
+              <defs>
+                <linearGradient id="gold-gradient" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stopColor="#c9a227" />
+                  <stop offset="100%" stopColor="transparent" />
+                </linearGradient>
+              </defs>
+            </svg>
+
+            {/* Card content */}
+            <div className="relative h-full p-5 sm:p-6 lg:p-7 flex flex-col justify-between">
+
+              {/* TOP ROW */}
               <div className="flex items-start justify-between">
                 <div>
-                  <p className="text-gold font-bold text-base lg:text-lg tracking-[0.15em]">CROWNBRIDGE</p>
-                  <p className="text-white/50 text-[8px] lg:text-[9px] tracking-[0.3em] uppercase font-medium mt-0.5">Private Banking</p>
+                  <p
+                    className="text-gold font-bold text-sm sm:text-base lg:text-lg tracking-[0.18em]"
+                    style={{ textShadow: '0 1px 2px rgba(0,0,0,0.4)' }}
+                  >
+                    CROWNBRIDGE
+                  </p>
+                  <p className="text-white/40 text-[7px] sm:text-[8px] lg:text-[9px] tracking-[0.35em] uppercase font-medium mt-0.5">
+                    Private Banking
+                  </p>
                 </div>
-                <Wifi className="w-5 h-5 lg:w-6 lg:h-6 text-white/60 rotate-90" strokeWidth={2} />
+                <Wifi className="w-4 h-4 sm:w-5 sm:h-5 lg:w-6 lg:h-6 text-white/50 rotate-90" strokeWidth={2} />
               </div>
 
-              {/* Middle */}
-              <div className="space-y-4 lg:space-y-5">
-                <div
-                  className="w-11 h-9 lg:w-12 lg:h-10 rounded-md overflow-hidden"
-                  style={{
-                    background: 'linear-gradient(135deg, #d4af37 0%, #f4d775 25%, #b8941f 50%, #f4d775 75%, #a07f1a 100%)',
-                  }}
-                >
-                  <div className="w-full h-full grid grid-cols-3 grid-rows-3 gap-[1px] p-1">
-                    {[...Array(9)].map((_, i) => (
-                      <div key={i} className="bg-navy/40 rounded-[1px]" />
-                    ))}
+              {/* CHIP + NUMBER */}
+              <div className="space-y-4 sm:space-y-5">
+                {/* Realistic EMV chip */}
+                <div className="relative">
+                  <div
+                    className="w-10 h-8 sm:w-11 sm:h-9 lg:w-[52px] lg:h-[42px] rounded-[5px] relative overflow-hidden"
+                    style={{
+                      background: `
+                        linear-gradient(135deg,
+                          #b8941f 0%,
+                          #f4d775 15%,
+                          #d4af37 30%,
+                          #b8941f 45%,
+                          #f4d775 60%,
+                          #a07f1a 80%,
+                          #8a6d15 100%
+                        )
+                      `,
+                      boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.4), inset 0 -1px 0 rgba(0,0,0,0.3)',
+                    }}
+                  >
+                    {/* Chip contacts pattern */}
+                    <div className="absolute inset-1 grid grid-cols-3 grid-rows-3 gap-[1.5px]">
+                      <div className="bg-[#8a6d15]/60 rounded-[1px] col-span-3 row-span-1" />
+                      <div className="bg-[#8a6d15]/60 rounded-[1px]" />
+                      <div className="bg-[#8a6d15]/60 rounded-[1px]" />
+                      <div className="bg-[#8a6d15]/60 rounded-[1px]" />
+                      <div className="bg-[#8a6d15]/60 rounded-[1px] col-span-3 row-span-1" />
+                    </div>
                   </div>
                 </div>
 
-                <div className="font-mono text-white text-lg lg:text-2xl tracking-[0.15em] font-medium" style={{ textShadow: '0 1px 2px rgba(0,0,0,0.5)' }}>
+                {/* Card number */}
+                <div
+                  className="font-mono text-white text-base sm:text-lg lg:text-2xl tracking-[0.12em] font-medium"
+                  style={{
+                    textShadow: '0 1px 3px rgba(0,0,0,0.6), 0 0 1px rgba(255,255,255,0.2)',
+                    fontFamily: '"Courier New", monospace',
+                    letterSpacing: '0.1em',
+                  }}
+                >
                   {maskedNumber}
                 </div>
               </div>
 
-              {/* Bottom */}
+              {/* BOTTOM ROW */}
               <div className="flex items-end justify-between">
-                <div>
-                  <p className="text-white/40 text-[8px] lg:text-[9px] tracking-[0.25em] uppercase font-semibold">Card Holder</p>
-                  <p className="text-white font-semibold text-xs lg:text-sm tracking-wider mt-1" style={{ textShadow: '0 1px 2px rgba(0,0,0,0.5)' }}>
-                    {cardholderName}
-                  </p>
+                <div className="flex items-end gap-4 sm:gap-6">
+                  <div>
+                    <p className="text-white/40 text-[7px] sm:text-[8px] lg:text-[9px] tracking-[0.25em] uppercase font-semibold">
+                      Card Holder
+                    </p>
+                    <p
+                      className="text-white font-semibold text-[11px] sm:text-xs lg:text-sm tracking-wider mt-1"
+                      style={{ textShadow: '0 1px 2px rgba(0,0,0,0.5)' }}
+                    >
+                      {cardholderName}
+                    </p>
+                  </div>
+
+                  <div>
+                    <p className="text-white/40 text-[7px] sm:text-[8px] lg:text-[9px] tracking-[0.25em] uppercase font-semibold">
+                      Expires
+                    </p>
+                    <p
+                      className="text-white font-semibold text-[11px] sm:text-xs lg:text-sm tracking-wider mt-1"
+                      style={{ textShadow: '0 1px 2px rgba(0,0,0,0.5)' }}
+                    >
+                      12/28
+                    </p>
+                  </div>
+
+                  <div>
+                    <p className="text-white/40 text-[7px] sm:text-[8px] lg:text-[9px] tracking-[0.25em] uppercase font-semibold">
+                      CVV
+                    </p>
+                    <p
+                      className="text-white font-semibold text-[11px] sm:text-xs lg:text-sm tracking-wider mt-1 font-mono"
+                      style={{ textShadow: '0 1px 2px rgba(0,0,0,0.5)' }}
+                    >
+                      {showDetails ? cvv : '•••'}
+                    </p>
+                  </div>
                 </div>
 
-                <div className="flex items-end gap-5 lg:gap-6">
-                  <div>
-                    <p className="text-white/40 text-[8px] lg:text-[9px] tracking-[0.25em] uppercase font-semibold">Expires</p>
-                    <p className="text-white font-semibold text-xs lg:text-sm tracking-wider mt-1">12/28</p>
-                  </div>
-
-                  <div className="flex items-center">
-                    <div className="w-7 h-7 lg:w-9 lg:h-9 rounded-full bg-[#eb001b] opacity-90" />
-                    <div className="w-7 h-7 lg:w-9 lg:h-9 rounded-full bg-[#f79e1b] opacity-90 -ml-3 lg:-ml-4 mix-blend-screen" />
-                  </div>
+                {/* Mastercard logo */}
+                <div className="flex items-center">
+                  <div
+                    className="w-7 h-7 sm:w-8 sm:h-8 lg:w-10 lg:h-10 rounded-full"
+                    style={{
+                      background: 'radial-gradient(circle at 30% 30%, #ff5050, #eb001b)',
+                      boxShadow: '0 2px 4px rgba(0,0,0,0.3)',
+                    }}
+                  />
+                  <div
+                    className="w-7 h-7 sm:w-8 sm:h-8 lg:w-10 lg:h-10 rounded-full -ml-3 sm:-ml-3.5 lg:-ml-4"
+                    style={{
+                      background: 'radial-gradient(circle at 30% 30%, #ffb74d, #f79e1b)',
+                      mixBlendMode: 'multiply',
+                      boxShadow: '0 2px 4px rgba(0,0,0,0.3)',
+                    }}
+                  />
                 </div>
               </div>
             </div>
           </div>
 
+          {/* Frozen overlay */}
           <AnimatePresence>
             {frozen && (
               <motion.div
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                className="absolute inset-0 flex items-center justify-center rounded-2xl bg-blue-900/30 backdrop-blur-[2px]"
+                className="absolute inset-0 flex items-center justify-center rounded-[20px] bg-blue-900/40 backdrop-blur-[3px]"
               >
-                <div className="text-center bg-white/95 px-6 py-4 rounded-xl">
+                <div className="text-center bg-white/95 px-6 py-4 rounded-xl shadow-2xl">
                   <Snowflake className="w-8 h-8 text-blue-500 mx-auto mb-2" />
                   <p className="text-navy font-bold text-sm tracking-wider">CARD FROZEN</p>
                   <p className="text-navy/50 text-[10px] mt-1 tracking-wider uppercase">Tap unfreeze to reactivate</p>
@@ -174,9 +299,7 @@ export default function DashboardCards() {
           <button
             onClick={() => setFrozen(!frozen)}
             className={`group flex flex-col items-center gap-2.5 p-5 border transition-all ${
-              frozen
-                ? 'bg-blue-50 border-blue-300'
-                : 'bg-white border-navy/10 hover:border-gold/50 hover:bg-gold/[0.02]'
+              frozen ? 'bg-blue-50 border-blue-300' : 'bg-white border-navy/10 hover:border-gold/50 hover:bg-gold/[0.02]'
             }`}
           >
             <div className={`w-11 h-11 rounded-full flex items-center justify-center transition-colors ${
