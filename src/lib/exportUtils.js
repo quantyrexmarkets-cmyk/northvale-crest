@@ -40,10 +40,12 @@ export function exportToPDF({
   const marginX = 40;
 
   const fmt = (n) =>
-    `${symbol}${Number(n || 0).toLocaleString("en-US", {
+    Number(n || 0).toLocaleString("en-US", {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
-    })}`;
+    });
+  const cur = currency || "";
+
 
   /* ── HEADER BAND ── */
   // Brand
@@ -110,21 +112,21 @@ export function exportToPDF({
   doc.text("EXPENSES", col2, colY);
   doc.text("NET", col3, colY);
 
-  doc.setFontSize(14);
+  doc.setFontSize(13);
   doc.setFont("helvetica", "bold");
   doc.setTextColor(4, 120, 87); // emerald
-  doc.text(`+${fmt(summary.income)}`, col1, colY + 22);
+  doc.text(`+${fmt(summary.income)} ${cur}`, col1, colY + 22);
   doc.setTextColor(185, 28, 28); // red
-  doc.text(`-${fmt(summary.expense)}`, col2, colY + 22);
+  doc.text(`-${fmt(summary.expense)} ${cur}`, col2, colY + 22);
   doc.setTextColor(10, 18, 38);
-  doc.text(`${summary.net >= 0 ? "+" : "-"}${fmt(Math.abs(summary.net))}`, col3, colY + 22);
+  doc.text(`${summary.net >= 0 ? "+" : "-"}${fmt(Math.abs(summary.net))} ${cur}`, col3, colY + 22);
 
   /* ── TRANSACTIONS TABLE ── */
   const tableBody = rows.map((r) => [
     new Date(r.createdAt).toLocaleDateString("en-GB"),
     (r.merchant || "Transaction") + (r.note && r.note !== r.merchant ? `\n${r.note}` : ""),
     (r.category || r.type || "").toString(),
-    `${r.type === "credit" ? "+" : "-"}${fmt(r.amount)}`,
+    `${r.type === "credit" ? "+" : "-"}${fmt(r.amount)} ${r.currency || cur}`,
   ]);
 
   autoTable(doc, {

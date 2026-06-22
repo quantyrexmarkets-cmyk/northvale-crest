@@ -221,20 +221,20 @@ export default function DashboardStatements() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search description, note, account…"
-              className="w-full pl-10 pr-3 py-2.5 bg-white border border-navy/15 rounded-full focus:border-gold focus:outline-none text-sm text-navy placeholder-navy/40 transition-colors"
+              className="w-full pl-10 pr-3 py-2.5 bg-white border border-navy/15 rounded-md focus:border-gold focus:outline-none text-sm text-navy placeholder-navy/40 transition-colors"
             />
           </div>
           <div className="flex gap-2">
             <button
               onClick={() => handleExport('csv')}
-              className="flex-1 sm:flex-none px-5 py-2.5 bg-white border border-navy/15 rounded-full text-navy text-[11px] tracking-[0.2em] uppercase font-bold hover:border-gold hover:bg-gold/5 transition-all flex items-center justify-center gap-2"
+              className="flex-1 sm:flex-none px-5 py-2.5 bg-white border border-navy/15 rounded-md text-navy text-[11px] tracking-[0.2em] uppercase font-bold hover:border-gold hover:bg-gold/5 transition-all flex items-center justify-center gap-2"
               title="Download CSV"
             >
               <Download className="w-3.5 h-3.5" /> CSV
             </button>
             <button
               onClick={() => handleExport('pdf')}
-              className="flex-1 sm:flex-none px-5 py-2.5 bg-navy text-cream rounded-full text-[11px] tracking-[0.2em] uppercase font-bold hover:bg-[#0d1830] transition-all flex items-center justify-center gap-2"
+              className="flex-1 sm:flex-none px-5 py-2.5 bg-navy text-cream rounded-md text-[11px] tracking-[0.2em] uppercase font-bold hover:bg-[#0d1830] transition-all flex items-center justify-center gap-2"
               title="Download PDF"
             >
               <FileText className="w-3.5 h-3.5" /> PDF
@@ -313,7 +313,7 @@ export default function DashboardStatements() {
               <button
                 onClick={loadMore}
                 disabled={loadingMore}
-                className="w-full py-4 bg-white border border-navy/20 rounded-full text-navy text-[11px] tracking-[0.3em] uppercase font-bold hover:border-gold hover:bg-gold/5 transition-all flex items-center justify-center gap-2 disabled:opacity-60"
+                className="w-full py-4 bg-white border border-navy/20 rounded-md text-navy text-[11px] tracking-[0.3em] uppercase font-bold hover:border-gold hover:bg-gold/5 transition-all flex items-center justify-center gap-2 disabled:opacity-60"
               >
                 {loadingMore ? <><Loader2 className="w-3.5 h-3.5 animate-spin" /> Loading</> : <>Load More <ChevronDown className="w-3.5 h-3.5" /></>}
               </button>
@@ -347,7 +347,7 @@ function Chip({ active, onClick, label }) {
     <button
       type="button"
       onClick={onClick}
-      className={`px-3.5 py-1.5 text-[10px] tracking-wider uppercase font-bold border rounded-full transition-all ${
+      className={`px-3.5 py-1.5 text-[10px] tracking-wider uppercase font-bold border rounded-md transition-all ${
         active
           ? 'bg-navy text-cream border-navy shadow-sm'
           : 'bg-white text-navy/60 border-navy/20 hover:border-gold hover:text-navy'

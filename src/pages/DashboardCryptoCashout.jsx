@@ -267,7 +267,7 @@ export default function DashboardCryptoCashout() {
           variants={fadeUp}
           onClick={handleSubmit}
           disabled={loading}
-          className="w-full bg-navy text-cream font-bold py-4 text-[11px] sm:text-xs tracking-[0.2em] sm:tracking-[0.3em] uppercase hover:bg-[#0d1830] transition-all flex items-center justify-center gap-2 sm:gap-3 disabled:opacity-60"
+          className="w-full bg-navy text-cream rounded-md font-bold py-4 text-[11px] sm:text-xs tracking-[0.2em] sm:tracking-[0.3em] uppercase hover:bg-[#0d1830] transition-all flex items-center justify-center gap-2 sm:gap-3 disabled:opacity-60"
         >
           {loading ? (
             <><Loader2 className="w-4 h-4 animate-spin" /> Submitting</>
@@ -319,7 +319,7 @@ function NetworkChip({ active, onClick, label, sub }) {
     <button
       type="button"
       onClick={onClick}
-      className={`px-3 py-3 sm:px-4 sm:py-3.5 border-2 text-left transition-all min-w-0 ${
+      className={`px-3 py-3 sm:px-4 sm:py-3.5 border-2 rounded-md text-left transition-all min-w-0 ${
         active
           ? 'border-gold bg-gold/[0.06] shadow-lg shadow-gold/10'
           : 'border-navy/15 bg-white hover:border-navy/40'

@@ -239,7 +239,7 @@ export default function DashboardDeposits() {
                         key={k}
                         type="button"
                         onClick={() => setCryptoNetwork(k)}
-                        className={`px-3 py-1.5 text-[10px] tracking-wider uppercase font-bold border transition-all ${
+                        className={`px-3 py-1.5 text-[10px] tracking-wider uppercase font-bold border rounded-md transition-all ${
                           cryptoNetwork === k
                             ? 'bg-gold text-navy border-gold'
                             : 'bg-white text-navy/60 border-navy/20 hover:border-navy/40'
@@ -273,7 +273,7 @@ export default function DashboardDeposits() {
           <motion.button
             variants={fadeUp}
             onClick={() => setShowForm(true)}
-            className="w-full bg-gold text-navy font-bold py-4 text-[11px] sm:text-xs tracking-[0.2em] sm:tracking-[0.3em] uppercase hover:bg-[#d4ae2f] shadow-lg shadow-gold/20 transition-all flex items-center justify-center gap-2 sm:gap-3"
+            className="w-full bg-gold text-navy rounded-md font-bold py-4 text-[11px] sm:text-xs tracking-[0.2em] sm:tracking-[0.3em] uppercase hover:bg-[#d4ae2f] shadow-lg shadow-gold/20 transition-all flex items-center justify-center gap-2 sm:gap-3"
           >
             <span className="sm:hidden">I've Sent It</span><span className="hidden sm:inline">I've Sent It — Notify Compliance</span>
             <ArrowRight className="w-3.5 h-3.5" />
@@ -308,7 +308,7 @@ export default function DashboardDeposits() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full bg-navy text-cream font-bold py-4 text-xs tracking-[0.3em] uppercase hover:bg-[#0d1830] transition-all flex items-center justify-center gap-3 disabled:opacity-60"
+              className="w-full bg-navy text-cream rounded-md font-bold py-4 text-xs tracking-[0.3em] uppercase hover:bg-[#0d1830] transition-all flex items-center justify-center gap-3 disabled:opacity-60"
             >
               {loading ? <><Loader2 className="w-4 h-4 animate-spin" /> Submitting</> : <>Submit for Review <ArrowRight className="w-3.5 h-3.5" /></>}
             </button>
@@ -347,7 +347,7 @@ function MethodChip({ active, onClick, icon: Icon, label, sub }) {
     <button
       type="button"
       onClick={onClick}
-      className={`px-3 py-3.5 sm:px-4 sm:py-4 border-2 text-left flex items-center gap-2.5 sm:gap-3 transition-all min-w-0 ${
+      className={`px-3 py-3.5 sm:px-4 sm:py-4 border-2 rounded-md text-left flex items-center gap-2.5 sm:gap-3 transition-all min-w-0 ${
         active
           ? 'border-gold bg-gold/[0.06] shadow-lg shadow-gold/10'
           : 'border-navy/15 bg-white hover:border-navy/40'
