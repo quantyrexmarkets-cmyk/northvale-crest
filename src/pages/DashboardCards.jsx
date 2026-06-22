@@ -442,7 +442,7 @@ export default function DashboardCards() {
         <div className="bg-navy/[0.03] border-l-2 border-gold p-6 flex items-start gap-4">
           <ShieldCheck className="w-5 h-5 text-gold flex-shrink-0 mt-0.5" />
           <div>
-            <p className="text-navy font-bold text-sm tracking-wide">Bank-grade protection</p>
+            <p className="text-navy font-bold text-sm tracking-wide">Your card, secured.</p>
             <p className="text-navy/60 text-xs mt-2 leading-relaxed">
               Every transaction is verified through 3D Secure authentication and monitored in real time. Card credentials remain encrypted on our servers — never shared with merchants.
             </p>
