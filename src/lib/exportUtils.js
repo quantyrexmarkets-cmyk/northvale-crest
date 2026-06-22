@@ -86,7 +86,7 @@ export function buildPDF({
   doc.line(marginX, 80, pageW - marginX, 80);
 
   /* ── TITLE ── */
-  doc.setFont("helvetica", "bold");
+  doc.setFont("helvetica", "normal");
   doc.setFontSize(22);
   doc.setTextColor(10, 18, 38);
   doc.text(title, marginX, 115);
@@ -114,13 +114,13 @@ export function buildPDF({
 
   doc.setFontSize(8);
   doc.setTextColor(120);
-  doc.setFont("helvetica", "bold");
+  doc.setFont("helvetica", "normal");
   doc.text("INCOME", col1, labelY);
   doc.text("EXPENSES", col2, labelY);
   doc.text("NET", col3, labelY);
 
-  doc.setFontSize(12);
-  doc.setFont("helvetica", "bold");
+  doc.setFontSize(13);
+  doc.setFont("helvetica", "normal");
   doc.setTextColor(4, 120, 87);
   doc.text("+" + fmt(summary.income) + " " + cur, col1, valY);
   doc.setTextColor(185, 28, 28);
@@ -162,7 +162,7 @@ export function buildPDF({
       0: { cellWidth: 70 },
       1: { cellWidth: "auto" },
       2: { cellWidth: 70, halign: "left" },
-      3: { cellWidth: 110, halign: "right", fontStyle: "bold" },
+      3: { cellWidth: 110, halign: "right", fontStyle: "normal" },
     },
     alternateRowStyles: { fillColor: [252, 251, 247] },
     didParseCell: (data) => {
