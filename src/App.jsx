@@ -2,6 +2,8 @@ import React from 'react';
 import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
 import SignIn from './pages/SignIn';
 import SignUp from './pages/SignUp';
+import DashboardLayout from './pages/DashboardLayout';
+import DashboardOverview from './pages/DashboardOverview';
 import PromoBar from './components/PromoBar';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
@@ -42,7 +44,15 @@ function App() {
           <Route path="/signin" element={<SignIn />} />
           <Route path="/signup" element={<SignUp />} />
           <Route path="/forgot-password" element={<div className="min-h-screen flex items-center justify-center bg-cream text-navy font-bold">Forgot Password — coming next</div>} />
-          <Route path="/dashboard" element={<div className="min-h-screen flex items-center justify-center bg-cream text-navy font-bold">Dashboard — coming soon</div>} />
+          <Route path="/dashboard" element={<DashboardLayout />}>
+            <Route index element={<DashboardOverview />} />
+            <Route path="transfers" element={<div className="p-8 text-navy/60 italic">Transfers — coming soon</div>} />
+            <Route path="deposits" element={<div className="p-8 text-navy/60 italic">Deposits — coming soon</div>} />
+            <Route path="withdrawals" element={<div className="p-8 text-navy/60 italic">Withdrawals — coming soon</div>} />
+            <Route path="cards" element={<div className="p-8 text-navy/60 italic">Cards — coming soon</div>} />
+            <Route path="statements" element={<div className="p-8 text-navy/60 italic">Statements — coming soon</div>} />
+            <Route path="profile" element={<div className="p-8 text-navy/60 italic">Profile — coming soon</div>} />
+          </Route>
           <Route path="/admin" element={<div className="min-h-screen flex items-center justify-center bg-cream text-navy font-bold">Admin — coming soon</div>} />
         </Routes>
       </Layout>

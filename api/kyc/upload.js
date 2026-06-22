@@ -1,0 +1,57 @@
+import { getDb } from "../_lib/mongodb.js";
+import { requireAuth } from "../_lib/auth.js";
+import { uploadToCloudinary } from "../_lib/cloudinary.js";
+import { ObjectId } from "mongodb";
+
+// Allow larger payloads for document uploads
+export const config = {
+  api: { bodyParser: { sizeLimit: "10mb" } },
+};
+
+export default async function handler(req, res) {
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
+  if (req.method === "OPTIONS") return res.status(200).end();
+  if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
+
+  const auth = requireAuth(req, res);
+  if (!auth) return;
+
+  try {
+    const { fileBase64, documentType } = req.body || {};
+    if (!fileBase64 || !documentType) {
+      return res.status(400).json({ error: "Missing file or document type" });
+    }
+
+    // Strip data URL prefix if present
+    const base64Data = fileBase64.replace(/^data:.*;base64,/, "");
+    const buffer = Buffer.from(base64Data, "base64");
+
+    const uploadResult = await uploadToCloudinary(buffer, `crownbridge/kyc/${auth.userId}`);
+
+    const db = await getDb();
+    await db.collection("kyc_submissions").insertOne({
+      userId: new ObjectId(auth.userId),
+      documentType,
+      documentUrl: uploadResult.secure_url,
+      cloudinaryId: uploadResult.public_id,
+      status: "pending",
+      submittedAt: new Date(),
+    });
+
+    // Mark user KYC as submitted
+    await db.collection("users").updateOne(
+      { _id: new ObjectId(auth.userId) },
+      { $set: { kycStatus: "submitted", updatedAt: new Date() } }
+    );
+
+    return res.status(200).json({
+      success: true,
+      documentUrl: uploadResult.secure_url,
+    });
+  } catch (err) {
+    console.error("KYC upload error:", err);
+    return res.status(500).json({ error: "Upload failed" });
+  }
+}

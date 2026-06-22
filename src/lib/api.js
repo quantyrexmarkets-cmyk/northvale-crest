@@ -1,0 +1,124 @@
+// CrownBridgePro API Client
+
+const API_BASE = import.meta.env.VITE_API_URL || "";
+const TOKEN_KEY = "cb_token";
+const USER_KEY = "cb_user";
+
+// ---------- Token Storage ----------
+export function getToken() {
+  return localStorage.getItem(TOKEN_KEY);
+}
+export function setToken(token) {
+  localStorage.setItem(TOKEN_KEY, token);
+}
+export function clearToken() {
+  localStorage.removeItem(TOKEN_KEY);
+  localStorage.removeItem(USER_KEY);
+}
+export function getStoredUser() {
+  const raw = localStorage.getItem(USER_KEY);
+  return raw ? JSON.parse(raw) : null;
+}
+export function setStoredUser(user) {
+  localStorage.setItem(USER_KEY, JSON.stringify(user));
+}
+
+// ---------- Core Request ----------
+async function request(path, options = {}) {
+  const token = getToken();
+  const headers = {
+    "Content-Type": "application/json",
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...options.headers,
+  };
+
+  const res = await fetch(`${API_BASE}${path}`, { ...options, headers });
+  const data = await res.json().catch(() => ({}));
+
+  if (!res.ok) {
+    throw new Error(data.error || `Request failed (${res.status})`);
+  }
+  return data;
+}
+
+// ---------- Auth ----------
+export const auth = {
+  async signup(payload) {
+    const data = await request("/api/auth/signup", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+    if (data.token) {
+      setToken(data.token);
+      setStoredUser(data.user);
+    }
+    return data;
+  },
+
+  async login(identifier, password) {
+    const data = await request("/api/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ identifier, password }),
+    });
+    if (data.token) {
+      setToken(data.token);
+      setStoredUser(data.user);
+    }
+    return data;
+  },
+
+  async me() {
+    return request("/api/auth/me");
+  },
+
+  logout() {
+    clearToken();
+  },
+
+  isLoggedIn() {
+    return !!getToken();
+  },
+};
+
+// ---------- Accounts ----------
+export const accounts = {
+  list() {
+    return request("/api/accounts");
+  },
+};
+
+// ---------- Transactions ----------
+export const transactions = {
+  list(limit = 20) {
+    return request(`/api/transactions?limit=${limit}`);
+  },
+};
+
+// ---------- Notifications ----------
+export const notifications = {
+  unreadCount() {
+    return request("/api/notifications/unread-count");
+  },
+};
+
+// ---------- KYC ----------
+export const kyc = {
+  async upload(file, documentType) {
+    const fileBase64 = await fileToBase64(file);
+    return request("/api/kyc/upload", {
+      method: "POST",
+      body: JSON.stringify({ fileBase64, documentType }),
+    });
+  },
+};
+
+function fileToBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+export default { auth, accounts, transactions, notifications, kyc };

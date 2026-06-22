@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowRight, ArrowLeft, Check, Lock, Eye, EyeOff, Copy } from 'lucide-react';
-import { supabase } from '../lib/supabase';
+import { auth, kyc } from '../lib/api';
 
 const TOTAL_STEPS = 6;
 
@@ -359,94 +359,37 @@ export default function SignUp() {
     setLoading(true);
 
     try {
-      // ── 1. Create auth user ──
-      const { data: authData, error: authError } = await supabase.auth.signUp({
+      // 1. Create user + account via backend
+      const signupData = await auth.signup({
         email: form.email.trim().toLowerCase(),
         password: form.password,
-        options: {
-          data: {
-            first_name: form.first_name,
-            last_name: form.last_name,
-          },
-        },
+        firstName: form.first_name,
+        lastName: form.last_name,
+        phone: form.phone,
+        dob: form.dob,
+        nationality: form.nationality,
+        country: form.country,
+        addressLine1: form.address_line1,
+        city: form.city,
+        postalCode: form.postal_code,
+        employmentStatus: form.employment_status,
+        accountTier: form.account_tier,
+        currency: form.currency,
       });
 
-      if (authError) throw authError;
-      if (!authData?.user) throw new Error('Account creation failed. Please try again.');
+      const newAccountId = signupData?.account?.accountId;
+      if (!newAccountId) throw new Error('Account creation failed.');
 
-      const userId = authData.user.id;
-
-      // ── 2. Upload KYC document to storage ──
-      let documentUrl = null;
+      // 2. Upload KYC document (optional, non-blocking)
       if (form.id_document) {
-        const fileExt = form.id_document.name.split('.').pop();
-        const fileName = userId + '_' + Date.now() + '.' + fileExt;
-        const filePath = 'kyc/' + fileName;
-
-        const { error: uploadError } = await supabase.storage
-          .from('kyc_documents')
-          .upload(filePath, form.id_document, {
-            cacheControl: '3600',
-            upsert: false,
-          });
-
-        if (uploadError) {
-          console.warn('Document upload failed:', uploadError.message);
-          // Continue anyway — user can re-upload later
-        } else {
-          documentUrl = filePath;
+        try {
+          await kyc.upload(form.id_document, form.id_type);
+        } catch (uploadErr) {
+          console.warn('Document upload failed:', uploadErr.message);
         }
       }
 
-      // ── 3. Create profile with auto-generated Account ID ──
-      // Retry up to 3 times because auth.users may not be committed yet
-      let newAccountId = null;
-      let profileError = null;
-      const profileParams = {
-        p_user_id: userId,
-        p_first_name: form.first_name,
-        p_last_name: form.last_name,
-        p_email: form.email.trim().toLowerCase(),
-        p_phone: form.phone,
-        p_dob: form.dob,
-        p_nationality: form.nationality,
-        p_country: form.country,
-        p_address_line1: form.address_line1,
-        p_city: form.city,
-        p_postal_code: form.postal_code,
-        p_employment_status: form.employment_status,
-        p_account_tier: form.account_tier,
-        p_currency: form.currency,
-        p_language: 'en',
-      };
-
-      for (let attempt = 1; attempt <= 3; attempt++) {
-        // Wait for auth user to be fully committed (longer each retry)
-        await new Promise((resolve) => setTimeout(resolve, attempt * 800));
-
-        const result = await supabase.rpc('create_profile_with_account_id', profileParams);
-        newAccountId = result.data;
-        profileError = result.error;
-
-        if (!profileError && newAccountId) break;
-        console.warn('Profile creation attempt ' + attempt + ' failed:', profileError?.message);
-      }
-
-      if (profileError) throw profileError;
-      if (!newAccountId) throw new Error('Account ID generation failed after retries.');
-
-      // ── 4. Create KYC submission record ──
-      if (documentUrl) {
-        await supabase.from('kyc_submissions').insert({
-          user_id: userId,
-          document_type: form.id_type,
-          document_url: documentUrl,
-          status: 'pending',
-          submitted_at: new Date().toISOString(),
-        });
-      }
-
-      // ── 5. Success! Show Account ID ──
+      // 3. Success — show Account ID
       setAccountId(newAccountId);
       setStep(6);
     } catch (err) {

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Eye, EyeOff, ShieldCheck, ArrowRight, Lock } from 'lucide-react';
-import { supabase } from '../lib/supabase';
+import { auth } from '../lib/api';
 
 const fadeUp = {
   hidden: { opacity: 0, y: 24 },
@@ -32,36 +32,17 @@ export default function SignIn() {
 
     try {
       const credential = email.trim();
-      let loginEmail = credential.toLowerCase();
-
-      // If input looks like Account ID (CB-YYYY-NNNNNN format), look up email
-      const isAccountId = /^cb-[a-z0-9]{4}-[a-z0-9]{4}-[a-z0-9]{4}$/i.test(credential);
-
-      if (isAccountId) {
-        const { data: lookupEmail, error: lookupError } = await supabase
-          .rpc('get_email_by_account_id', { p_account_id: credential });
-
-        if (lookupError || !lookupEmail) {
-          throw new Error('Account ID not found. Please check and try again.');
-        }
-        loginEmail = lookupEmail;
-      } else if (!credential.includes('@')) {
+      if (!credential.includes('@') && !/^cb-/i.test(credential)) {
         throw new Error('Please enter a valid Account ID (e.g., CB-X7K9-P2M4-N8RT) or email address.');
       }
 
-      const { data, error: authError } = await supabase.auth.signInWithPassword({
-        email: loginEmail,
-        password,
-      });
-
-      if (authError) throw authError;
-
+      const data = await auth.login(credential, password);
       if (data?.user) {
-        navigate(data.user.email === ADMIN_EMAIL ? '/admin' : '/dashboard');
+        navigate(data.user.role === 'admin' ? '/admin' : '/dashboard');
       }
     } catch (err) {
       setError(
-        err.message === 'Invalid login credentials'
+        err.message?.includes('Invalid credentials')
           ? 'Incorrect Account ID or password. Please try again.'
           : err.message || 'Something went wrong. Please try again.'
       );
