@@ -452,7 +452,7 @@ export default function SignUp() {
           </div>
 
           <h1 className="text-cream font-light text-4xl xl:text-5xl leading-[1.1] tracking-tight mb-12"
-            style={{ fontFamily: '"Playfair Display", Georgia, serif' }}>
+            >
             Begin your<br />
             <span className="italic text-gold">private banking</span><br />
             journey.

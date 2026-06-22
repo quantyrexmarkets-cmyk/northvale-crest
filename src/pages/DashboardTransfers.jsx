@@ -128,7 +128,7 @@ export default function DashboardTransfers() {
               className="text-navy font-semibold text-3xl sm:text-4xl leading-tight tracking-tight mb-3"
             >
               Send funds<br />
-              <span className="text-gold italic font-normal" style={{ fontFamily: '"Playfair Display", Georgia, serif' }}>
+              <span className="text-gold italic font-display font-normal">
                 privately.
               </span>
             </motion.h2>
@@ -242,7 +242,7 @@ export default function DashboardTransfers() {
               className="text-navy font-semibold text-3xl sm:text-4xl leading-tight tracking-tight mb-3"
             >
               Review<br />
-              <span className="text-gold italic font-normal" style={{ fontFamily: '"Playfair Display", Georgia, serif' }}>
+              <span className="text-gold italic font-display font-normal">
                 your transfer.
               </span>
             </motion.h2>
@@ -253,8 +253,7 @@ export default function DashboardTransfers() {
             {/* Amount hero */}
             <motion.div variants={fadeUp} className="border-l-2 border-gold pl-6 mb-10">
               <p className="text-navy/60 text-[10px] tracking-[0.25em] uppercase font-semibold mb-2">Amount</p>
-              <p className="text-navy font-light text-5xl tracking-tight"
-                 style={{ fontFamily: '"Playfair Display", Georgia, serif' }}>
+              <p className="text-navy font-display text-5xl tracking-tight">
                 {symbol}{Number(amount).toLocaleString('en-US', { minimumFractionDigits: 2 })}
               </p>
               <p className="text-navy/50 text-[10px] tracking-[0.25em] uppercase font-semibold mt-2">{currency}</p>
@@ -342,7 +341,7 @@ export default function DashboardTransfers() {
 
               <h2 className="text-navy font-semibold text-3xl sm:text-4xl leading-tight tracking-tight mb-3">
                 Transfer<br />
-                <span className="text-gold italic font-normal" style={{ fontFamily: '"Playfair Display", Georgia, serif' }}>
+                <span className="text-gold italic font-display font-normal">
                   complete.
                 </span>
               </h2>
@@ -354,8 +353,7 @@ export default function DashboardTransfers() {
             <motion.div variants={fadeUp} className="space-y-5 mb-10">
               <div className="flex justify-between items-baseline pb-4 border-b border-navy/15">
                 <span className="text-navy/50 text-[10px] tracking-[0.25em] uppercase font-semibold">Sent</span>
-                <span className="text-navy font-light text-2xl tracking-tight"
-                      style={{ fontFamily: '"Playfair Display", Georgia, serif' }}>
+                <span className="text-navy font-display text-2xl tracking-tight">
                   {symbol}{Number(result.amount).toLocaleString('en-US', { minimumFractionDigits: 2 })}
                 </span>
               </div>

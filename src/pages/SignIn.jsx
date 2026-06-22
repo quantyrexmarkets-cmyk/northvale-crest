@@ -119,11 +119,11 @@ export default function SignIn() {
 
           <motion.h1
             variants={fadeUp}
-            className="text-cream font-light text-5xl xl:text-6xl leading-[1.05] tracking-tight mb-8"
-            style={{ fontFamily: '"Playfair Display", Georgia, serif' }}
+            className="text-cream font-display text-5xl xl:text-6xl leading-[1.05] tracking-tight mb-8"
+            
           >
             Welcome to <br />
-            <span className="italic text-gold font-normal">your private</span><br />
+            <span className="italic text-gold font-normal font-display">your private</span><br />
             wealth sanctuary.
           </motion.h1>
 
@@ -136,8 +136,8 @@ export default function SignIn() {
 
           {/* Refined testimonial — editorial style */}
           <motion.div variants={fadeUp} className="border-l-2 border-gold/40 pl-6 max-w-md">
-            <p className="text-cream/75 text-sm leading-relaxed italic font-light mb-5"
-              style={{ fontFamily: '"Playfair Display", Georgia, serif' }}>
+            <p className="text-cream/75 text-base leading-relaxed italic font-display font-normal mb-5"
+              >
               "In thirty years of private banking, I have not encountered a platform that balances elegance with engineering quite like CrownBridge."
             </p>
             <div className="flex items-center gap-3">
@@ -171,8 +171,8 @@ export default function SignIn() {
               { value: '99.99%', label: 'Uptime SLA' },
             ].map((stat) => (
               <div key={stat.label}>
-                <p className="text-gold font-light text-2xl xl:text-3xl tracking-tight"
-                  style={{ fontFamily: '"Playfair Display", Georgia, serif' }}>
+                <p className="text-gold font-display text-3xl xl:text-4xl tracking-tight"
+                  >
                   {stat.value}
                 </p>
                 <p className="text-cream/40 text-[10px] tracking-[0.2em] uppercase mt-2">{stat.label}</p>
