@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Eye, EyeOff, Snowflake, ShieldCheck, Copy, Check, Wifi } from 'lucide-react';
+import { Eye, EyeOff, Snowflake, ShieldCheck, Copy, Check, Wifi, CreditCard, ArrowRight } from 'lucide-react';
 
 const CURRENCY_SYMBOLS = {
   USD: '$', EUR: '€', GBP: '£', JPY: '¥', INR: '₹', CNY: '¥', HKD: 'HK$',
@@ -15,6 +15,8 @@ export default function DashboardCards() {
   const [showFreezeModal, setShowFreezeModal] = useState(false);
   const [confirmText, setConfirmText] = useState('');
   const [freezeLoading, setFreezeLoading] = useState(false);
+  const [showPhysicalModal, setShowPhysicalModal] = useState(false);
+  const [physicalRequested, setPhysicalRequested] = useState(false);
   const [copied, setCopied] = useState(false);
 
   const accountId = profile?.account_id || 'CB-0000-0000-0000';
@@ -359,15 +361,60 @@ export default function DashboardCards() {
             </div>
             <div className="px-6 py-4 flex items-center justify-between">
               <span className="text-navy/50 text-xs tracking-wide uppercase font-semibold">Daily Limit</span>
-              <span className="text-navy text-sm font-bold">{currencySymbol}500,000.00</span>
+              <span className="text-navy text-sm font-bold">{currencySymbol}50,000.00</span>
             </div>
             <div className="px-6 py-4 flex items-center justify-between">
               <span className="text-navy/50 text-xs tracking-wide uppercase font-semibold">Monthly Limit</span>
-              <span className="text-navy text-sm font-bold">{currencySymbol}5,000,000.00</span>
+              <span className="text-navy text-sm font-bold">{currencySymbol}500,000.00</span>
             </div>
             <div className="px-6 py-4 flex items-center justify-between">
               <span className="text-navy/50 text-xs tracking-wide uppercase font-semibold">Linked Account</span>
               <span className="text-navy text-xs font-mono font-bold tracking-wider">{accountId}</span>
+            </div>
+          </div>
+        </div>
+
+        {/* ═══════════ REQUEST PHYSICAL CARD ═══════════ */}
+        <div>
+          <div className="flex items-center gap-3 mb-5">
+            <div className="h-px w-8 bg-gold" />
+            <p className="text-gold text-[10px] tracking-[0.3em] uppercase font-semibold">Physical Card</p>
+          </div>
+
+          <div className="relative bg-gradient-to-br from-navy via-[#101d3a] to-navy rounded-xl overflow-hidden">
+            <div className="absolute -top-20 -right-20 w-60 h-60 bg-gold/15 rounded-full blur-3xl pointer-events-none" />
+
+            <div className="relative p-6 sm:p-7 flex flex-col sm:flex-row items-start sm:items-center gap-5">
+              <div className="w-12 h-12 rounded-full bg-gold/15 border border-gold/30 flex items-center justify-center flex-shrink-0">
+                <CreditCard className="w-5 h-5 text-gold" />
+              </div>
+
+              <div className="flex-1">
+                <h3 className="text-white font-bold text-base">
+                  {physicalRequested ? 'Physical Card On The Way' : 'Order a Physical Card'}
+                </h3>
+                <p className="text-white/50 text-xs mt-1.5 leading-relaxed">
+                  {physicalRequested
+                    ? 'Your Mastercard World metal card will arrive in 5–7 business days at your registered address.'
+                    : 'Get a premium metal Mastercard delivered to your address — free for Private Banking members.'}
+                </p>
+              </div>
+
+              {!physicalRequested && (
+                <button
+                  onClick={() => setShowPhysicalModal(true)}
+                  className="w-full sm:w-auto px-5 py-3 bg-gold text-navy text-[10px] font-bold tracking-[0.2em] uppercase hover:bg-gold/90 transition-colors flex items-center justify-center gap-2"
+                >
+                  Request <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              )}
+
+              {physicalRequested && (
+                <div className="px-4 py-2 bg-green-500/15 border border-green-500/30 rounded text-green-300 text-[10px] font-bold tracking-[0.2em] uppercase flex items-center gap-2">
+                  <Check className="w-3.5 h-3.5" />
+                  Requested
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -484,6 +531,79 @@ export default function DashboardCards() {
                   }`}
                 >
                   {freezeLoading ? 'Processing...' : frozen ? 'Unfreeze' : 'Freeze Card'}
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* ═══════════ PHYSICAL CARD REQUEST MODAL ═══════════ */}
+      <AnimatePresence>
+        {showPhysicalModal && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setShowPhysicalModal(false)}
+            className="fixed inset-0 z-50 bg-navy/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-4"
+          >
+            <motion.div
+              initial={{ y: 40, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: 40, opacity: 0 }}
+              transition={{ type: 'spring', damping: 25, stiffness: 300 }}
+              onClick={(e) => e.stopPropagation()}
+              className="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl"
+            >
+              <div className="px-6 py-5 bg-gold/10 border-b border-gold/20">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full bg-gold/20 flex items-center justify-center">
+                    <CreditCard className="w-5 h-5 text-gold" />
+                  </div>
+                  <div>
+                    <h3 className="text-navy font-bold text-base">Order Physical Card</h3>
+                    <p className="text-navy/50 text-xs mt-0.5">Mastercard World · Metal · Black</p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="px-6 py-5 space-y-4">
+                <div className="bg-navy/[0.03] border-l-2 border-gold p-4 space-y-2">
+                  <div className="flex justify-between text-xs">
+                    <span className="text-navy/50">Card Type</span>
+                    <span className="text-navy font-bold">Mastercard World Metal</span>
+                  </div>
+                  <div className="flex justify-between text-xs">
+                    <span className="text-navy/50">Delivery</span>
+                    <span className="text-navy font-bold">5–7 business days</span>
+                  </div>
+                  <div className="flex justify-between text-xs">
+                    <span className="text-navy/50">Fee</span>
+                    <span className="text-green-600 font-bold">FREE</span>
+                  </div>
+                </div>
+
+                <p className="text-navy/60 text-xs leading-relaxed">
+                  Card will be shipped to the address on file. Ensure your delivery address is up to date in your profile.
+                </p>
+              </div>
+
+              <div className="px-6 py-4 bg-navy/[0.02] border-t border-navy/5 flex gap-3">
+                <button
+                  onClick={() => setShowPhysicalModal(false)}
+                  className="flex-1 px-4 py-3 text-navy/60 hover:text-navy text-xs font-bold tracking-[0.2em] uppercase transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={() => {
+                    setPhysicalRequested(true);
+                    setShowPhysicalModal(false);
+                  }}
+                  className="flex-1 px-4 py-3 bg-gold text-navy text-xs font-bold tracking-[0.2em] uppercase hover:bg-gold/90 transition-colors"
+                >
+                  Confirm Order
                 </button>
               </div>
             </motion.div>
