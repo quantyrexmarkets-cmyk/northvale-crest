@@ -121,4 +121,21 @@ function fileToBase64(file) {
   });
 }
 
-export default { auth, accounts, transactions, notifications, kyc };
+
+// ---------- Transfers ----------
+export const transfers = {
+  lookup(accountId) {
+    return request("/api/transfers/lookup", {
+      method: "POST",
+      body: JSON.stringify({ accountId }),
+    });
+  },
+  send(toAccountId, amount, note) {
+    return request("/api/transfers/send", {
+      method: "POST",
+      body: JSON.stringify({ toAccountId, amount, note }),
+    });
+  },
+};
+
+export default { auth, accounts, transactions, notifications, kyc, transfers };
