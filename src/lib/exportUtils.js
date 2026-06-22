@@ -232,7 +232,8 @@ export async function buildImageDataURL({
   // Build hidden HTML
   const container = document.createElement("div");
   container.style.cssText = `
-    position: fixed; left: -10000px; top: 0;
+    position: fixed; left: 0; top: 0;
+    z-index: -9999; opacity: 0; pointer-events: none;
     width: 800px; padding: 40px; background: #faf8f3;
     font-family: 'Helvetica Neue', Arial, sans-serif;
     color: #0a1226;

@@ -6,7 +6,7 @@ import {
   ArrowDownLeft, ArrowUpRight, Calendar, ChevronDown, Sparkles
 } from 'lucide-react';
 import { transactions as txApi } from '../lib/api';
-import { downloadCSV, buildPDF, buildImageDataURL, downloadImageFromDataURL } from '../lib/exportUtils';
+import { downloadCSV, previewPDF, buildImageDataURL, downloadImageFromDataURL } from '../lib/exportUtils';
 
 const CURRENCY_SYMBOLS = {
   USD: '$', EUR: '€', GBP: '£', INR: '₹', JPY: '¥',
@@ -178,18 +178,10 @@ export default function DashboardStatements() {
           Currency: r.currency,
         })), `crownbridge-statement-${Date.now()}.csv`);
       } else if (kind === 'pdf') {
-        // Generate image for preview + jsPDF doc for download
-        setGeneratingImage(true);
-        const [dataUrl, pdfBuild] = await Promise.all([
-          buildImageDataURL(baseOpts),
-          Promise.resolve(buildPDF(baseOpts)),
-        ]);
-        setPdfPreview({
-          dataUrl,
-          doc: pdfBuild.doc,
-          filename: pdfBuild.filename,
-        });
+        const result = previewPDF(baseOpts);
+        setPdfPreview(result);
       } else if (kind === 'image') {
+        setGeneratingImage(true);
         const dataUrl = await buildImageDataURL(baseOpts);
         setImagePreview({
           dataUrl,
@@ -361,9 +353,12 @@ export default function DashboardStatements() {
       <AnimatePresence>
         {pdfPreview && (
           <PDFPreviewModal
-            dataUrl={pdfPreview.dataUrl}
+            url={pdfPreview.url}
             filename={pdfPreview.filename}
-            onClose={() => setPdfPreview(null)}
+            onClose={() => {
+              URL.revokeObjectURL(pdfPreview.url);
+              setPdfPreview(null);
+            }}
             onDownload={() => pdfPreview.doc.save(pdfPreview.filename)}
           />
         )}
@@ -458,7 +453,8 @@ function LedgerRow({ t, symbol }) {
 }
 
 /* ═════════════ PDF PREVIEW MODAL ═════════════ */
-function PDFPreviewModal({ dataUrl, filename, onClose, onDownload }) {
+function PDFPreviewModal({ url, filename, onClose, onDownload }) {
+  const isMobile = typeof navigator !== "undefined" && /Android|iPhone|iPad/i.test(navigator.userAgent);
   return (
     <motion.div
       initial={{ opacity: 0 }}
@@ -473,7 +469,7 @@ function PDFPreviewModal({ dataUrl, filename, onClose, onDownload }) {
         exit={{ opacity: 0, scale: 0.95 }}
         transition={{ duration: 0.25, ease: [0.25, 0.1, 0.25, 1] }}
         onClick={(e) => e.stopPropagation()}
-        className="bg-cream w-full max-w-2xl h-[90vh] flex flex-col rounded-md overflow-hidden shadow-2xl"
+        className="bg-cream w-full max-w-4xl h-[90vh] flex flex-col rounded-md overflow-hidden shadow-2xl"
       >
         <div className="flex items-center justify-between px-4 sm:px-6 py-3 bg-navy text-cream border-b border-cream/10 flex-shrink-0">
           <div className="flex items-center gap-3 min-w-0">
@@ -483,35 +479,42 @@ function PDFPreviewModal({ dataUrl, filename, onClose, onDownload }) {
               <p className="text-cream/50 text-[9px] tracking-[0.2em] uppercase mt-0.5">PDF Preview</p>
             </div>
           </div>
-          <button
-            onClick={onClose}
-            className="text-cream/60 hover:text-gold transition-colors p-1.5 -mr-1.5 flex-shrink-0"
-          >
+          <button onClick={onClose} className="text-cream/60 hover:text-gold transition-colors p-1.5 -mr-1.5 flex-shrink-0">
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <div className="flex-1 bg-navy/5 overflow-auto p-4 flex items-start justify-center">
-          {dataUrl ? (
-            <img src={dataUrl} alt="PDF preview" className="max-w-full h-auto shadow-lg" />
-          ) : (
-            <div className="flex items-center justify-center h-full">
-              <Loader2 className="w-6 h-6 text-cream/40 animate-spin" />
+        <div className="flex-1 bg-navy/5 overflow-hidden">
+          {isMobile ? (
+            <div className="h-full flex flex-col items-center justify-center px-8 text-center gap-5">
+              <div className="w-16 h-16 bg-gold/15 rounded-full flex items-center justify-center">
+                <FileText className="w-7 h-7 text-gold" />
+              </div>
+              <div>
+                <p className="text-navy font-bold text-base mb-2">PDF Ready</p>
+                <p className="text-navy/60 text-sm font-light leading-relaxed max-w-xs">
+                  Mobile browsers can't preview PDFs inline. Tap below to open in your PDF viewer.
+                </p>
+              </div>
+              <a
+                href={url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-6 py-3 bg-white border border-navy/30 rounded-md text-navy text-[11px] tracking-[0.2em] uppercase font-bold hover:border-gold hover:bg-gold/5 transition-all flex items-center gap-2"
+              >
+                <FileText className="w-3.5 h-3.5" /> Open Preview
+              </a>
             </div>
+          ) : (
+            <iframe src={url} title="PDF Preview" className="w-full h-full border-0" />
           )}
         </div>
 
         <div className="flex items-center gap-3 px-4 sm:px-6 py-3.5 bg-white border-t border-navy/10 flex-shrink-0">
-          <button
-            onClick={onClose}
-            className="flex-1 sm:flex-none px-5 py-2.5 bg-white border border-navy/20 rounded-md text-navy text-[11px] tracking-[0.2em] uppercase font-bold hover:border-navy hover:bg-navy/5 transition-all"
-          >
+          <button onClick={onClose} className="flex-1 sm:flex-none px-5 py-2.5 bg-white border border-navy/20 rounded-md text-navy text-[11px] tracking-[0.2em] uppercase font-bold hover:border-navy hover:bg-navy/5 transition-all">
             Cancel
           </button>
-          <button
-            onClick={onDownload}
-            className="flex-1 px-5 py-2.5 bg-gold rounded-md text-navy text-[11px] tracking-[0.2em] uppercase font-bold hover:bg-[#d4ae2f] shadow-lg shadow-gold/20 transition-all flex items-center justify-center gap-2"
-          >
+          <button onClick={onDownload} className="flex-1 px-5 py-2.5 bg-gold rounded-md text-navy text-[11px] tracking-[0.2em] uppercase font-bold hover:bg-[#d4ae2f] shadow-lg shadow-gold/20 transition-all flex items-center justify-center gap-2">
             <Download className="w-3.5 h-3.5" /> Download PDF
           </button>
         </div>
