@@ -313,9 +313,18 @@ export async function buildImageDataURL({
   document.body.appendChild(container);
 
   try {
+    // Wait two animation frames so browser paints the element fully
+    await new Promise((resolve) => {
+      requestAnimationFrame(() => requestAnimationFrame(resolve));
+    });
+    // Tiny extra delay for font loading
+    await new Promise((r) => setTimeout(r, 100));
+
     const dataUrl = await toPng(container, {
-      pixelRatio: 2, // 2x resolution
+      pixelRatio: 2,
       backgroundColor: "#faf8f3",
+      cacheBust: true,
+      skipFonts: false,
     });
     return dataUrl;
   } finally {

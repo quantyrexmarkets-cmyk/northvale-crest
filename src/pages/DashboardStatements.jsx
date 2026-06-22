@@ -6,7 +6,7 @@ import {
   ArrowDownLeft, ArrowUpRight, Calendar, ChevronDown, Sparkles
 } from 'lucide-react';
 import { transactions as txApi } from '../lib/api';
-import { downloadCSV, previewPDF, buildImageDataURL, downloadImageFromDataURL } from '../lib/exportUtils';
+import { downloadCSV, buildPDF, buildImageDataURL, downloadImageFromDataURL } from '../lib/exportUtils';
 
 const CURRENCY_SYMBOLS = {
   USD: '$', EUR: '€', GBP: '£', INR: '₹', JPY: '¥',
@@ -156,6 +156,16 @@ export default function DashboardStatements() {
         search: debouncedSearch,
       });
       const rows = res.transactions || [];
+      const baseOpts = {
+        title: 'Account Statement',
+        subtitle: `${cat.label} · ${PERIODS.find(p => p.id === period)?.label || ''}`,
+        summary: res.summary,
+        rows,
+        currency,
+        accountId: profile?.account_id,
+        holderName: `${profile?.first_name || ''} ${profile?.last_name || ''}`.trim(),
+      };
+
       if (kind === 'csv') {
         downloadCSV(rows.map((r) => ({
           Date: new Date(r.createdAt).toLocaleDateString(),
@@ -168,26 +178,19 @@ export default function DashboardStatements() {
           Currency: r.currency,
         })), `crownbridge-statement-${Date.now()}.csv`);
       } else if (kind === 'pdf') {
-        const result = previewPDF({
-          title: 'Account Statement',
-          subtitle: `${cat.label} · ${PERIODS.find(p => p.id === period)?.label || ''}`,
-          summary: res.summary,
-          rows,
-          currency,
-          accountId: profile?.account_id,
-          holderName: `${profile?.first_name || ''} ${profile?.last_name || ''}`.trim(),
+        // Generate image for preview + jsPDF doc for download
+        setGeneratingImage(true);
+        const [dataUrl, pdfBuild] = await Promise.all([
+          buildImageDataURL(baseOpts),
+          Promise.resolve(buildPDF(baseOpts)),
+        ]);
+        setPdfPreview({
+          dataUrl,
+          doc: pdfBuild.doc,
+          filename: pdfBuild.filename,
         });
-        setPdfPreview(result);
       } else if (kind === 'image') {
-        const dataUrl = await buildImageDataURL({
-          title: 'Account Statement',
-          subtitle: `${cat.label} · ${PERIODS.find(p => p.id === period)?.label || ''}`,
-          summary: res.summary,
-          rows,
-          currency,
-          accountId: profile?.account_id,
-          holderName: `${profile?.first_name || ''} ${profile?.last_name || ''}`.trim(),
-        });
+        const dataUrl = await buildImageDataURL(baseOpts);
         setImagePreview({
           dataUrl,
           filename: `crownbridge-statement-${new Date().toISOString().slice(0, 10)}.png`,
@@ -358,15 +361,10 @@ export default function DashboardStatements() {
       <AnimatePresence>
         {pdfPreview && (
           <PDFPreviewModal
-            url={pdfPreview.url}
+            dataUrl={pdfPreview.dataUrl}
             filename={pdfPreview.filename}
-            onClose={() => {
-              URL.revokeObjectURL(pdfPreview.url);
-              setPdfPreview(null);
-            }}
-            onDownload={() => {
-              pdfPreview.doc.save(pdfPreview.filename);
-            }}
+            onClose={() => setPdfPreview(null)}
+            onDownload={() => pdfPreview.doc.save(pdfPreview.filename)}
           />
         )}
         {imagePreview && (
@@ -460,7 +458,7 @@ function LedgerRow({ t, symbol }) {
 }
 
 /* ═════════════ PDF PREVIEW MODAL ═════════════ */
-function PDFPreviewModal({ url, filename, onClose, onDownload }) {
+function PDFPreviewModal({ dataUrl, filename, onClose, onDownload }) {
   return (
     <motion.div
       initial={{ opacity: 0 }}
@@ -475,36 +473,34 @@ function PDFPreviewModal({ url, filename, onClose, onDownload }) {
         exit={{ opacity: 0, scale: 0.95 }}
         transition={{ duration: 0.25, ease: [0.25, 0.1, 0.25, 1] }}
         onClick={(e) => e.stopPropagation()}
-        className="bg-cream w-full max-w-4xl h-[90vh] flex flex-col rounded-md overflow-hidden shadow-2xl"
+        className="bg-cream w-full max-w-2xl h-[90vh] flex flex-col rounded-md overflow-hidden shadow-2xl"
       >
-        {/* Top bar */}
         <div className="flex items-center justify-between px-4 sm:px-6 py-3 bg-navy text-cream border-b border-cream/10 flex-shrink-0">
           <div className="flex items-center gap-3 min-w-0">
             <FileText className="w-4 h-4 text-gold flex-shrink-0" />
             <div className="min-w-0">
               <p className="text-cream text-xs sm:text-sm font-bold truncate">{filename}</p>
-              <p className="text-cream/50 text-[9px] tracking-[0.2em] uppercase mt-0.5">Preview</p>
+              <p className="text-cream/50 text-[9px] tracking-[0.2em] uppercase mt-0.5">PDF Preview</p>
             </div>
           </div>
           <button
             onClick={onClose}
             className="text-cream/60 hover:text-gold transition-colors p-1.5 -mr-1.5 flex-shrink-0"
-            title="Close"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        {/* PDF iframe */}
-        <div className="flex-1 bg-navy/5 overflow-hidden">
-          <iframe
-            src={url}
-            title="PDF Preview"
-            className="w-full h-full border-0"
-          />
+        <div className="flex-1 bg-navy/5 overflow-auto p-4 flex items-start justify-center">
+          {dataUrl ? (
+            <img src={dataUrl} alt="PDF preview" className="max-w-full h-auto shadow-lg" />
+          ) : (
+            <div className="flex items-center justify-center h-full">
+              <Loader2 className="w-6 h-6 text-cream/40 animate-spin" />
+            </div>
+          )}
         </div>
 
-        {/* Bottom bar */}
         <div className="flex items-center gap-3 px-4 sm:px-6 py-3.5 bg-white border-t border-navy/10 flex-shrink-0">
           <button
             onClick={onClose}
@@ -516,7 +512,7 @@ function PDFPreviewModal({ url, filename, onClose, onDownload }) {
             onClick={onDownload}
             className="flex-1 px-5 py-2.5 bg-gold rounded-md text-navy text-[11px] tracking-[0.2em] uppercase font-bold hover:bg-[#d4ae2f] shadow-lg shadow-gold/20 transition-all flex items-center justify-center gap-2"
           >
-            <Download className="w-3.5 h-3.5" /> Download
+            <Download className="w-3.5 h-3.5" /> Download PDF
           </button>
         </div>
       </motion.div>
