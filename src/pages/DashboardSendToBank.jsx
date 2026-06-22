@@ -1,46 +1,49 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useOutletContext, useNavigate, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
-  ArrowRight, CheckCircle2, AlertCircle, Building2,
+  ArrowRight, AlertCircle, Building2,
   Loader2, Send, Clock, Plus
 } from 'lucide-react';
 import { banks, externalTransfers } from '../lib/api';
+import { COUNTRIES, getCountryName } from '../lib/countries';
+import { getBankCodeConfig, validateBankCode, SWIFT_CONFIG } from '../lib/bankFields';
 
 const CURRENCY_SYMBOLS = {
   USD: '$', EUR: '€', GBP: '£', INR: '₹', JPY: '¥',
   CAD: 'C$', AUD: 'A$', CHF: 'CHF', CNY: '¥',
 };
 
-const fadeUp = {
-  hidden: { opacity: 0, y: 24 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.7, ease: [0.25, 0.1, 0.25, 1] } }
-};
+const fadeUp = { hidden: { opacity: 0, y: 24 }, visible: { opacity: 1, y: 0, transition: { duration: 0.7, ease: [0.25, 0.1, 0.25, 1] } } };
 const stagger = { hidden: {}, visible: { transition: { staggerChildren: 0.1 } } };
-
-const EMPTY_MANUAL = {
-  holderName: '', bankName: '', accountNumber: '',
-  ifsc: '', routingNumber: '', swift: '',
-  branchName: '', bankAddress: '', country: '',
-};
 
 export default function DashboardSendToBank() {
   const { profile } = useOutletContext();
   const navigate = useNavigate();
   const currency = profile?.currency || 'USD';
   const symbol = CURRENCY_SYMBOLS[currency] || currency;
+  const defaultCountry = profile?.country || 'US';
 
-  const [step, setStep] = useState(1); // 1: select, 2: amount, 3: confirm, 4: success
-  const [mode, setMode] = useState('linked'); // 'linked' | 'manual'
+  const emptyManual = useMemo(() => ({
+    holderName: '', bankName: '', accountNumber: '',
+    country: defaultCountry,
+    bankCode: '', swift: '',
+    branchName: '', bankAddress: '',
+  }), [defaultCountry]);
+
+  const [step, setStep] = useState(1);
+  const [mode, setMode] = useState('linked');
   const [linkedBanks, setLinkedBanks] = useState([]);
   const [selectedBankId, setSelectedBankId] = useState('');
-  const [manual, setManual] = useState(EMPTY_MANUAL);
+  const [manual, setManual] = useState(emptyManual);
   const [amount, setAmount] = useState('');
   const [reason, setReason] = useState('');
   const [loading, setLoading] = useState(false);
   const [loadingBanks, setLoadingBanks] = useState(true);
   const [error, setError] = useState('');
   const [result, setResult] = useState(null);
+
+  const codeCfg = getBankCodeConfig(manual.country);
 
   useEffect(() => {
     banks.list()
@@ -57,8 +60,15 @@ export default function DashboardSendToBank() {
   const handleContinueFromSelect = () => {
     setError('');
     if (mode === 'linked' && !selectedBankId) return setError('Select a linked bank');
-    if (mode === 'manual' && (!manual.holderName || !manual.bankName || !manual.accountNumber)) {
-      return setError('Holder name, bank name and account number are required');
+    if (mode === 'manual') {
+      if (!manual.holderName || !manual.bankName || !manual.accountNumber) {
+        return setError('Holder name, bank name and account number are required');
+      }
+      const cc = validateBankCode(manual.bankCode, manual.country);
+      if (!cc.valid) return setError(`${codeCfg.label}: ${cc.error}`);
+      if (manual.swift && !SWIFT_CONFIG.pattern.test(manual.swift)) {
+        return setError('Invalid SWIFT/BIC format');
+      }
     }
     setStep(2);
   };
@@ -76,20 +86,30 @@ export default function DashboardSendToBank() {
       const payload = {
         amount: Number(amount),
         reason,
-        ...(mode === 'linked' ? { linkedBankId: selectedBankId } : manual),
+        ...(mode === 'linked'
+          ? { linkedBankId: selectedBankId }
+          : {
+              holderName: manual.holderName,
+              bankName: manual.bankName,
+              accountNumber: manual.accountNumber,
+              country: manual.country,
+              bankCode: manual.bankCode,
+              bankCodeType: codeCfg.type,
+              swift: manual.swift || null,
+              branchName: manual.branchName,
+              bankAddress: manual.bankAddress,
+            }),
       };
       const res = await externalTransfers.send(payload);
       setResult(res);
       setStep(4);
     } catch (err) {
       setError(err.message || 'Transfer failed');
-    } finally {
-      setLoading(false);
-    }
+    } finally { setLoading(false); }
   };
 
   const reset = () => {
-    setStep(1); setMode('linked'); setSelectedBankId(''); setManual(EMPTY_MANUAL);
+    setStep(1); setMode('linked'); setSelectedBankId(''); setManual(emptyManual);
     setAmount(''); setReason(''); setError(''); setResult(null);
   };
 
@@ -114,7 +134,7 @@ export default function DashboardSendToBank() {
           <p className="text-gold font-semibold tracking-[0.3em] text-[10px] uppercase">Step {step} · {currentLabel}</p>
         </motion.div>
 
-        {/* ── STEP 1: SELECT BANK ── */}
+        {/* STEP 1: SELECT */}
         {step === 1 && (
           <>
             <motion.h2 variants={fadeUp} className="text-navy font-semibold text-3xl sm:text-4xl leading-tight tracking-tight mb-3">
@@ -125,7 +145,6 @@ export default function DashboardSendToBank() {
               External transfers are reviewed within 24 hours.
             </motion.p>
 
-            {/* Mode toggle */}
             <motion.div variants={fadeUp} className="grid grid-cols-2 gap-0 border-b border-navy/15 mb-8">
               {[
                 { value: 'linked', label: 'Linked Banks' },
@@ -143,7 +162,6 @@ export default function DashboardSendToBank() {
               ))}
             </motion.div>
 
-            {/* Linked banks list */}
             {mode === 'linked' && (
               <motion.div variants={fadeUp} className="space-y-3 mb-6">
                 {loadingBanks ? (
@@ -171,25 +189,45 @@ export default function DashboardSendToBank() {
                     <div className="flex-1 min-w-0">
                       <p className="text-navy font-semibold text-sm truncate">{b.nickname || b.bankName}</p>
                       <p className="text-navy/60 text-xs font-light truncate">{b.holderName}</p>
-                      <p className="text-navy/50 font-mono text-[11px] mt-0.5 tracking-wider">••••{b.accountNumber.slice(-4)}</p>
+                      <p className="text-navy/50 font-mono text-[11px] mt-0.5 tracking-wider">
+                        ••••{b.accountNumber.slice(-4)} · {getCountryName(b.country)}
+                      </p>
                     </div>
                   </button>
                 ))}
               </motion.div>
             )}
 
-            {/* Manual form */}
             {mode === 'manual' && (
               <motion.div variants={fadeUp} className="space-y-7 mb-6">
                 <Field label="Account Holder Name" value={manual.holderName} onChange={(v) => updateManual('holderName', v)} required />
                 <Field label="Bank Name" value={manual.bankName} onChange={(v) => updateManual('bankName', v)} required />
                 <Field label="Account Number / IBAN" value={manual.accountNumber} onChange={(v) => updateManual('accountNumber', v)} required mono />
-                <div className="grid grid-cols-2 gap-5">
-                  <Field label="IFSC" value={manual.ifsc} onChange={(v) => updateManual('ifsc', v.toUpperCase())} mono />
-                  <Field label="Routing #" value={manual.routingNumber} onChange={(v) => updateManual('routingNumber', v)} mono />
-                </div>
-                <Field label="SWIFT / BIC" value={manual.swift} onChange={(v) => updateManual('swift', v.toUpperCase())} mono />
-                <Field label="Country" value={manual.country} onChange={(v) => updateManual('country', v)} />
+
+                <SelectField
+                  label="Bank Country"
+                  value={manual.country}
+                  onChange={(v) => { updateManual('country', v); updateManual('bankCode', ''); }}
+                  options={COUNTRIES.map((c) => ({ value: c.code, label: c.name }))}
+                />
+
+                <Field
+                  label={codeCfg.label}
+                  value={manual.bankCode}
+                  onChange={(v) => updateManual('bankCode', v.toUpperCase())}
+                  hint={codeCfg.hint}
+                  placeholder={codeCfg.placeholder}
+                  mono
+                />
+
+                <Field
+                  label={SWIFT_CONFIG.label}
+                  value={manual.swift}
+                  onChange={(v) => updateManual('swift', v.toUpperCase())}
+                  hint={SWIFT_CONFIG.hint}
+                  placeholder={SWIFT_CONFIG.placeholder}
+                  mono
+                />
               </motion.div>
             )}
 
@@ -207,7 +245,7 @@ export default function DashboardSendToBank() {
           </>
         )}
 
-        {/* ── STEP 2: AMOUNT ── */}
+        {/* STEP 2: AMOUNT */}
         {step === 2 && (
           <>
             <motion.h2 variants={fadeUp} className="text-navy font-semibold text-3xl sm:text-4xl leading-tight tracking-tight mb-10">
@@ -231,7 +269,7 @@ export default function DashboardSendToBank() {
           </>
         )}
 
-        {/* ── STEP 3: CONFIRM ── */}
+        {/* STEP 3: CONFIRM */}
         {step === 3 && (
           <>
             <motion.h2 variants={fadeUp} className="text-navy font-semibold text-3xl sm:text-4xl leading-tight tracking-tight mb-3">
@@ -254,10 +292,9 @@ export default function DashboardSendToBank() {
               <Row label="Recipient" value={activeDetails.holderName} />
               <Row label="Bank" value={activeDetails.bankName} />
               <Row label="Account" value={activeDetails.accountNumber} mono />
-              {activeDetails.ifsc && <Row label="IFSC" value={activeDetails.ifsc} mono />}
-              {activeDetails.routingNumber && <Row label="Routing" value={activeDetails.routingNumber} mono />}
-              {activeDetails.swift && <Row label="SWIFT" value={activeDetails.swift} mono />}
-              {activeDetails.country && <Row label="Country" value={activeDetails.country} />}
+              {activeDetails.bankCode && <Row label={getBankCodeConfig(activeDetails.country || mode === 'linked' ? activeDetails.country : manual.country).label} value={activeDetails.bankCode} mono />}
+              {activeDetails.swift && <Row label="SWIFT/BIC" value={activeDetails.swift} mono />}
+              {activeDetails.country && <Row label="Country" value={getCountryName(activeDetails.country)} />}
               {reason && <Row label="Reason" value={reason} />}
             </motion.div>
 
@@ -272,7 +309,7 @@ export default function DashboardSendToBank() {
           </>
         )}
 
-        {/* ── STEP 4: SUCCESS ── */}
+        {/* STEP 4: SUCCESS */}
         {step === 4 && result && (
           <>
             <motion.div variants={fadeUp} className="flex flex-col items-center text-center mb-10">
@@ -318,8 +355,8 @@ export default function DashboardSendToBank() {
   );
 }
 
-function Field({ label, value, onChange, required, hint, mono, type = 'text', big }) {
-  const id = label.replace(/\s|\(|\)/g, '-').toLowerCase();
+function Field({ label, value, onChange, required, hint, mono, type = 'text', big, placeholder }) {
+  const id = label.replace(/\s|\(|\)|\//g, '-').toLowerCase();
   return (
     <div className="relative">
       <input
@@ -327,13 +364,34 @@ function Field({ label, value, onChange, required, hint, mono, type = 'text', bi
         type={type}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        placeholder=" "
+        placeholder={placeholder || ' '}
         required={required}
         step={type === 'number' ? '0.01' : undefined}
-        className={`peer w-full bg-transparent border-0 border-b-2 border-navy/40 px-0 py-3 text-navy placeholder-transparent focus:outline-none focus:border-gold transition-colors ${big ? 'text-2xl font-bold tracking-tight' : 'text-base'} ${mono ? 'font-mono tracking-wider' : ''}`}
+        className={`peer w-full bg-transparent border-0 border-b-2 border-navy/40 px-0 py-3 text-navy placeholder-navy/30 focus:outline-none focus:border-gold transition-colors ${big ? 'text-2xl font-bold tracking-tight' : 'text-base'} ${mono ? 'font-mono tracking-wider' : ''}`}
       />
-      <label htmlFor={id} className="absolute left-0 -top-2 text-xs text-navy/80 tracking-[0.15em] uppercase font-semibold transition-all duration-300 peer-placeholder-shown:top-3 peer-placeholder-shown:text-base peer-placeholder-shown:text-navy/50 peer-placeholder-shown:tracking-normal peer-placeholder-shown:normal-case peer-placeholder-shown:font-normal peer-focus:-top-2 peer-focus:text-xs peer-focus:text-gold peer-focus:tracking-[0.15em] peer-focus:uppercase peer-focus:font-semibold">{label}</label>
+      <label htmlFor={id} className={`absolute left-0 -top-2 text-xs text-navy/80 tracking-[0.15em] uppercase font-semibold transition-all duration-300 ${placeholder ? '' : 'peer-placeholder-shown:top-3 peer-placeholder-shown:text-base peer-placeholder-shown:text-navy/50 peer-placeholder-shown:tracking-normal peer-placeholder-shown:normal-case peer-placeholder-shown:font-normal'} peer-focus:-top-2 peer-focus:text-xs peer-focus:text-gold peer-focus:tracking-[0.15em] peer-focus:uppercase peer-focus:font-semibold`}>{label}</label>
       {hint && <p className="mt-2 text-[10px] text-navy/50 tracking-wide font-light">{hint}</p>}
+    </div>
+  );
+}
+
+function SelectField({ label, value, onChange, options }) {
+  const id = label.replace(/\s/g, '-').toLowerCase();
+  return (
+    <div className="relative">
+      <label htmlFor={id} className="block text-xs text-navy/80 tracking-[0.15em] uppercase font-semibold mb-2">
+        {label}
+      </label>
+      <select
+        id={id}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="w-full bg-transparent border-0 border-b-2 border-navy/40 px-0 py-3 text-navy text-base focus:outline-none focus:border-gold transition-colors appearance-none cursor-pointer"
+      >
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>{o.label}</option>
+        ))}
+      </select>
     </div>
   );
 }

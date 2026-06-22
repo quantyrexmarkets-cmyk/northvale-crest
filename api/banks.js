@@ -28,12 +28,12 @@ export default async function handler(req, res) {
           holderName: b.holderName,
           bankName: b.bankName,
           accountNumber: b.accountNumber,
-          ifsc: b.ifsc,
-          routingNumber: b.routingNumber,
+          country: b.country,
+          bankCode: b.bankCode || b.ifsc || b.routingNumber || null,
+          bankCodeType: b.bankCodeType || (b.ifsc ? "IFSC" : b.routingNumber ? "Routing" : null),
           swift: b.swift,
           branchName: b.branchName,
           bankAddress: b.bankAddress,
-          country: b.country,
           nickname: b.nickname,
           createdAt: b.createdAt,
         })),
@@ -44,8 +44,8 @@ export default async function handler(req, res) {
     if (req.method === "POST" && action === "add") {
       const {
         holderName, bankName, accountNumber,
-        ifsc, routingNumber, swift,
-        branchName, bankAddress, country, nickname,
+        country, bankCode, bankCodeType, swift,
+        branchName, bankAddress, nickname,
       } = req.body || {};
 
       if (!holderName || !bankName || !accountNumber) {
@@ -57,12 +57,12 @@ export default async function handler(req, res) {
         holderName: holderName.trim(),
         bankName: bankName.trim(),
         accountNumber: accountNumber.trim(),
-        ifsc: ifsc?.trim() || null,
-        routingNumber: routingNumber?.trim() || null,
+        country: country?.trim()?.toUpperCase() || null,
+        bankCode: bankCode?.trim()?.toUpperCase() || null,
+        bankCodeType: bankCodeType?.trim() || null,
         swift: swift?.trim()?.toUpperCase() || null,
         branchName: branchName?.trim() || null,
         bankAddress: bankAddress?.trim() || null,
-        country: country?.trim() || null,
         nickname: nickname?.trim() || null,
         createdAt: new Date(),
       });

@@ -40,8 +40,8 @@ export default async function handler(req, res) {
       const {
         amount, reason, linkedBankId,
         holderName, bankName, accountNumber,
-        ifsc, routingNumber, swift,
-        branchName, bankAddress, country,
+        country, bankCode, bankCodeType, swift,
+        branchName, bankAddress,
       } = req.body || {};
 
       const amt = Number(amount);
@@ -62,12 +62,12 @@ export default async function handler(req, res) {
           holderName: linked.holderName,
           bankName: linked.bankName,
           accountNumber: linked.accountNumber,
-          ifsc: linked.ifsc,
-          routingNumber: linked.routingNumber,
+          country: linked.country,
+          bankCode: linked.bankCode || linked.ifsc || linked.routingNumber || null,
+          bankCodeType: linked.bankCodeType || (linked.ifsc ? "IFSC" : linked.routingNumber ? "Routing" : null),
           swift: linked.swift,
           branchName: linked.branchName,
           bankAddress: linked.bankAddress,
-          country: linked.country,
         };
       } else {
         if (!holderName || !bankName || !accountNumber) {
@@ -77,12 +77,12 @@ export default async function handler(req, res) {
           holderName: holderName.trim(),
           bankName: bankName.trim(),
           accountNumber: accountNumber.trim(),
-          ifsc: ifsc?.trim() || null,
-          routingNumber: routingNumber?.trim() || null,
+          country: country?.trim()?.toUpperCase() || null,
+          bankCode: bankCode?.trim()?.toUpperCase() || null,
+          bankCodeType: bankCodeType?.trim() || null,
           swift: swift?.trim()?.toUpperCase() || null,
           branchName: branchName?.trim() || null,
           bankAddress: bankAddress?.trim() || null,
-          country: country?.trim() || null,
         };
       }
 
