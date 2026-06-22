@@ -1,5 +1,8 @@
-// Lightweight CSV + PDF export helpers (no extra deps)
+// CSV + real PDF export utilities
+import jsPDF from "jspdf";
+import autoTable from "jspdf-autotable";
 
+/* ─────────── CSV ─────────── */
 export function downloadCSV(rows, filename = "statement.csv") {
   if (!rows.length) return;
   const headers = Object.keys(rows[0]);
@@ -20,91 +23,168 @@ export function downloadCSV(rows, filename = "statement.csv") {
   URL.revokeObjectURL(link.href);
 }
 
-// Print-friendly HTML window → user can Save as PDF from browser
-export function exportToPDF({ title, subtitle, summary, rows, symbol, currency, accountId, holderName }) {
-  const fmt = (n) => `${symbol}${Number(n || 0).toLocaleString("en-US", { minimumFractionDigits: 2 })}`;
-  const html = `
-<!DOCTYPE html>
-<html><head><title>${title}</title>
-<style>
-  * { box-sizing: border-box; }
-  body { font-family: 'Helvetica Neue', Arial, sans-serif; color: #0a1226; padding: 40px; max-width: 800px; margin: 0 auto; }
-  .header { border-bottom: 2px solid #c9a227; padding-bottom: 20px; margin-bottom: 30px; display: flex; justify-content: space-between; align-items: flex-end; }
-  .brand { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
-  .brand span { color: #c9a227; }
-  .brand-sub { font-size: 9px; letter-spacing: 0.25em; text-transform: uppercase; color: #666; margin-top: 4px; }
-  .meta { text-align: right; font-size: 11px; color: #555; line-height: 1.6; }
-  .title { font-size: 28px; font-weight: 600; margin: 0 0 4px 0; }
-  .subtitle { color: #666; font-size: 13px; margin: 0 0 30px 0; }
-  .summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-bottom: 30px; padding: 20px; background: #faf8f3; border-left: 3px solid #c9a227; }
-  .summary div { font-size: 11px; text-transform: uppercase; letter-spacing: 0.15em; color: #666; }
-  .summary b { display: block; font-size: 18px; color: #0a1226; margin-top: 6px; font-weight: 700; }
-  table { width: 100%; border-collapse: collapse; font-size: 11px; }
-  th { text-align: left; padding: 10px 8px; border-bottom: 2px solid #0a1226; text-transform: uppercase; letter-spacing: 0.1em; font-size: 9px; color: #666; }
-  td { padding: 10px 8px; border-bottom: 1px solid #eee; vertical-align: top; }
-  .right { text-align: right; font-variant-numeric: tabular-nums; }
-  .credit { color: #047857; font-weight: 600; }
-  .debit { color: #b91c1c; font-weight: 600; }
-  .footer { margin-top: 40px; padding-top: 20px; border-top: 1px solid #eee; font-size: 10px; color: #888; text-align: center; }
-  @media print { body { padding: 20px; } }
-</style></head>
-<body>
-  <div class="header">
-    <div>
-      <div class="brand">CrownBridge<span>Pro</span></div>
-      <div class="brand-sub">Private Banking</div>
-    </div>
-    <div class="meta">
-      <div><b>${holderName || ""}</b></div>
-      <div>${accountId || ""}</div>
-      <div>${currency || ""} Account</div>
-      <div>Generated ${new Date().toLocaleString()}</div>
-    </div>
-  </div>
+/* ─────────── PDF (real downloadable file) ─────────── */
+export function exportToPDF({
+  title = "Account Statement",
+  subtitle = "",
+  summary = { income: 0, expense: 0, net: 0 },
+  rows = [],
+  symbol = "$",
+  currency = "USD",
+  accountId = "",
+  holderName = "",
+  filename,
+}) {
+  const doc = new jsPDF({ unit: "pt", format: "a4" });
+  const pageW = doc.internal.pageSize.getWidth();
+  const marginX = 40;
 
-  <h1 class="title">${title}</h1>
-  <p class="subtitle">${subtitle || ""}</p>
+  const fmt = (n) =>
+    `${symbol}${Number(n || 0).toLocaleString("en-US", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    })}`;
 
-  <div class="summary">
-    <div>Income<b class="credit">+${fmt(summary.income)}</b></div>
-    <div>Expenses<b class="debit">-${fmt(summary.expense)}</b></div>
-    <div>Net<b>${summary.net >= 0 ? "+" : ""}${fmt(summary.net)}</b></div>
-  </div>
+  /* ── HEADER BAND ── */
+  // Brand
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(20);
+  doc.setTextColor(10, 18, 38); // navy
+  doc.text("CrownBridge", marginX, 50);
+  doc.setTextColor(201, 162, 39); // gold
+  const cbWidth = doc.getTextWidth("CrownBridge");
+  doc.text("Pro", marginX + cbWidth, 50);
 
-  <table>
-    <thead>
-      <tr>
-        <th>Date</th>
-        <th>Description</th>
-        <th>Type</th>
-        <th class="right">Amount</th>
-      </tr>
-    </thead>
-    <tbody>
-      ${rows.map((r) => `
-        <tr>
-          <td>${new Date(r.createdAt).toLocaleDateString()}</td>
-          <td>${r.merchant || ""}<div style="color:#888;font-size:10px;margin-top:2px;">${r.note || ""}</div></td>
-          <td style="text-transform:capitalize;">${r.category || r.type}</td>
-          <td class="right ${r.type === "credit" ? "credit" : "debit"}">${r.type === "credit" ? "+" : "-"}${fmt(r.amount)}</td>
-        </tr>
-      `).join("")}
-    </tbody>
-  </table>
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(7);
+  doc.setTextColor(100);
+  doc.text("PRIVATE BANKING", marginX, 64);
 
-  <div class="footer">
-    CrownBridgePro Private Banking · This statement is generated electronically and is valid without signature.
-  </div>
+  // Meta (right side)
+  doc.setFontSize(9);
+  doc.setTextColor(60);
+  const metaRight = pageW - marginX;
+  let y = 38;
+  if (holderName) { doc.setFont("helvetica", "bold"); doc.text(holderName, metaRight, y, { align: "right" }); y += 12; }
+  doc.setFont("helvetica", "normal");
+  if (accountId) { doc.text(accountId, metaRight, y, { align: "right" }); y += 11; }
+  doc.text(`${currency} Account`, metaRight, y, { align: "right" }); y += 11;
+  doc.text(`Generated ${new Date().toLocaleString()}`, metaRight, y, { align: "right" });
 
-  <script>setTimeout(() => window.print(), 300);</script>
-</body></html>
-  `;
+  // Gold divider
+  doc.setDrawColor(201, 162, 39);
+  doc.setLineWidth(1.5);
+  doc.line(marginX, 80, pageW - marginX, 80);
 
-  const w = window.open("", "_blank");
-  if (w) {
-    w.document.write(html);
-    w.document.close();
-  } else {
-    alert("Please allow popups to download PDF");
+  /* ── TITLE ── */
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(22);
+  doc.setTextColor(10, 18, 38);
+  doc.text(title, marginX, 115);
+
+  if (subtitle) {
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(10);
+    doc.setTextColor(100);
+    doc.text(subtitle, marginX, 132);
   }
+
+  /* ── SUMMARY STRIP ── */
+  const sy = 155;
+  // Background
+  doc.setFillColor(250, 248, 243); // cream
+  doc.rect(marginX, sy, pageW - marginX * 2, 65, "F");
+  // Gold left border
+  doc.setFillColor(201, 162, 39);
+  doc.rect(marginX, sy, 3, 65, "F");
+
+  const col1 = marginX + 20;
+  const col2 = marginX + (pageW - marginX * 2) / 3 + 20;
+  const col3 = marginX + ((pageW - marginX * 2) / 3) * 2 + 20;
+  const colY = sy + 22;
+
+  doc.setFontSize(8);
+  doc.setTextColor(120);
+  doc.setFont("helvetica", "bold");
+  doc.text("INCOME", col1, colY);
+  doc.text("EXPENSES", col2, colY);
+  doc.text("NET", col3, colY);
+
+  doc.setFontSize(14);
+  doc.setFont("helvetica", "bold");
+  doc.setTextColor(4, 120, 87); // emerald
+  doc.text(`+${fmt(summary.income)}`, col1, colY + 22);
+  doc.setTextColor(185, 28, 28); // red
+  doc.text(`-${fmt(summary.expense)}`, col2, colY + 22);
+  doc.setTextColor(10, 18, 38);
+  doc.text(`${summary.net >= 0 ? "+" : "-"}${fmt(Math.abs(summary.net))}`, col3, colY + 22);
+
+  /* ── TRANSACTIONS TABLE ── */
+  const tableBody = rows.map((r) => [
+    new Date(r.createdAt).toLocaleDateString("en-GB"),
+    (r.merchant || "Transaction") + (r.note && r.note !== r.merchant ? `\n${r.note}` : ""),
+    (r.category || r.type || "").toString(),
+    `${r.type === "credit" ? "+" : "-"}${fmt(r.amount)}`,
+  ]);
+
+  autoTable(doc, {
+    head: [["Date", "Description", "Type", "Amount"]],
+    body: tableBody,
+    startY: 240,
+    margin: { left: marginX, right: marginX },
+    styles: {
+      font: "helvetica",
+      fontSize: 9,
+      cellPadding: 8,
+      textColor: [10, 18, 38],
+      lineColor: [230, 230, 230],
+      lineWidth: 0.5,
+    },
+    headStyles: {
+      fillColor: [10, 18, 38], // navy
+      textColor: [250, 248, 243], // cream
+      fontSize: 8,
+      fontStyle: "bold",
+      cellPadding: 9,
+    },
+    columnStyles: {
+      0: { cellWidth: 70 },
+      1: { cellWidth: "auto" },
+      2: { cellWidth: 70, halign: "left" },
+      3: { cellWidth: 90, halign: "right", fontStyle: "bold" },
+    },
+    alternateRowStyles: { fillColor: [252, 251, 247] },
+    didParseCell: (data) => {
+      // Color amounts (column 3)
+      if (data.section === "body" && data.column.index === 3) {
+        const txt = data.cell.text[0] || "";
+        if (txt.startsWith("+")) data.cell.styles.textColor = [4, 120, 87];
+        else if (txt.startsWith("-")) data.cell.styles.textColor = [185, 28, 28];
+      }
+      // Capitalize type column
+      if (data.section === "body" && data.column.index === 2) {
+        const txt = data.cell.text[0] || "";
+        data.cell.text[0] = txt.charAt(0).toUpperCase() + txt.slice(1);
+      }
+    },
+    didDrawPage: () => {
+      // Footer on each page
+      const pageH = doc.internal.pageSize.getHeight();
+      doc.setFontSize(8);
+      doc.setTextColor(150);
+      doc.setFont("helvetica", "normal");
+      doc.text(
+        "CrownBridgePro Private Banking · This statement is generated electronically and is valid without signature.",
+        pageW / 2,
+        pageH - 25,
+        { align: "center" }
+      );
+      const pageInfo = `Page ${doc.internal.getNumberOfPages()}`;
+      doc.text(pageInfo, pageW - marginX, pageH - 25, { align: "right" });
+    },
+  });
+
+  const safeName = (filename || `crownbridge-statement-${new Date().toISOString().slice(0, 10)}.pdf`)
+    .replace(/[^a-z0-9.\-_]/gi, "-");
+  doc.save(safeName);
 }
