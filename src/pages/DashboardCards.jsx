@@ -19,10 +19,15 @@ export default function DashboardCards() {
 
   // Build card number from account ID
   // e.g. CB-1234-5678-9012 → 5432 1234 5678 9012
-  const cardNumber = `5432 ${segments[0] || '0000'} ${segments[1] || '0000'} ${segments[2] || '0000'}`;
+  // Convert account ID segments (which may contain letters) to digits only
+  const toDigits = (s) => {
+    if (!s) return '0000';
+    return s.split('').map(ch => /[0-9]/.test(ch) ? ch : (ch.charCodeAt(0) % 10).toString()).join('').padEnd(4, '0').slice(0, 4);
+  };
+  const cardNumber = `5432 ${toDigits(segments[0])} ${toDigits(segments[1])} ${toDigits(segments[2])}`;
   const maskedNumber = showDetails
     ? cardNumber
-    : `•••• •••• •••• ${segments[2] || '0000'}`;
+    : `•••• •••• •••• ${toDigits(segments[2])}`;
 
   const firstName = profile?.first_name || '';
   const lastName = profile?.last_name || '';
@@ -32,7 +37,7 @@ export default function DashboardCards() {
   const currencySymbol = CURRENCY_SYMBOLS[currency] || currency + ' ';
 
   // Generate a deterministic CVV from account ID
-  const cvv = segments[2] ? String((parseInt(segments[2]) % 900 + 100)) : '•••';
+  const cvv = String((parseInt(toDigits(segments[2])) % 900 + 100));
 
   const copyCardNumber = () => {
     navigator.clipboard.writeText(cardNumber.replace(/\s/g, ''));
@@ -193,8 +198,9 @@ export default function DashboardCards() {
                   className="font-mono text-white text-base sm:text-lg lg:text-2xl tracking-[0.12em] font-medium"
                   style={{
                     textShadow: '0 1px 3px rgba(0,0,0,0.6), 0 0 1px rgba(255,255,255,0.2)',
-                    fontFamily: '"Courier New", monospace',
-                    letterSpacing: '0.1em',
+                    fontFamily: '"Space Mono", "Roboto Mono", "Menlo", monospace',
+                    letterSpacing: '0.15em',
+                    fontWeight: 500,
                   }}
                 >
                   {maskedNumber}
