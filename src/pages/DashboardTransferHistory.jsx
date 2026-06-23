@@ -117,10 +117,10 @@ export default function DashboardTransferHistory() {
   });
 
   return (
-    <div className="fixed inset-x-0 lg:left-64 top-[73px] bottom-0 bg-cream flex flex-col z-10">
+    <div className="h-[calc(100dvh-73px)] bg-cream flex flex-col">
 
-      {/* ─────── HEADER (sticky) ─────── */}
-      <header className="bg-navy text-cream sticky top-0 z-20 shadow-lg shadow-navy/20">
+      {/* ─────── HEADER ─────── */}
+      <header className="bg-navy text-cream flex-shrink-0 z-10">
         <div className="px-4 py-3 flex items-center gap-3">
           <button
             onClick={() => navigate(-1)}
