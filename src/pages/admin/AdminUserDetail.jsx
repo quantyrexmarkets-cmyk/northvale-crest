@@ -201,7 +201,7 @@ export default function AdminUserDetail() {
             <h2 className="text-cream font-bold text-sm tracking-wide">KYC Status</h2>
             <span className={`px-2 py-0.5 text-[9px] font-bold tracking-wider uppercase rounded border ${
               user.kycStatus === 'approved' ? 'bg-green-500/15 text-green-400 border-green-500/30' :
-              user.kycStatus === 'pending' ? 'bg-amber-500/15 text-amber-400 border-amber-500/30' :
+              (user.kycStatus === 'pending' || user.kycStatus === 'submitted') ? 'bg-amber-500/15 text-amber-400 border-amber-500/30' :
               user.kycStatus === 'rejected' ? 'bg-red-500/15 text-red-400 border-red-500/30' :
               'bg-cream/5 text-cream/40 border-cream/10'
             }`}>

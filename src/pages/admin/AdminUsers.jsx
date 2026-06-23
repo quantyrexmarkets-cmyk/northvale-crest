@@ -8,6 +8,7 @@ const fmt = (n) => Number(n || 0).toLocaleString(undefined, { minimumFractionDig
 const KYC_BADGE = {
   approved: 'bg-green-500/15 text-green-400 border-green-500/30',
   pending: 'bg-amber-500/15 text-amber-400 border-amber-500/30',
+  submitted: 'bg-amber-500/15 text-amber-400 border-amber-500/30',
   rejected: 'bg-red-500/15 text-red-400 border-red-500/30',
   not_submitted: 'bg-cream/5 text-cream/40 border-cream/10',
 };

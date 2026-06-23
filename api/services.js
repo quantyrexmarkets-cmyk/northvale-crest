@@ -585,7 +585,7 @@ export default async function handler(req, res) {
         loansActive, totalDeposits, totalTxs
       ] = await Promise.all([
         db.collection("users").countDocuments({}),
-        db.collection("users").countDocuments({ kycStatus: "pending" }),
+        db.collection("users").countDocuments({ kycStatus: { $in: ["pending", "submitted"] } }),
         db.collection("users").countDocuments({ kycStatus: "approved" }),
         db.collection("external_transfers").countDocuments({ status: "pending" }),
         db.collection("crypto_cashouts").countDocuments({ status: "pending" }),
@@ -663,7 +663,7 @@ export default async function handler(req, res) {
       const u = await db.collection("users").findOne({ _id: new ObjectId(id) });
       if (!u) return res.status(404).json({ error: "User not found" });
       const a = await db.collection("accounts").findOne({ userId: u._id });
-      const kyc = await db.collection("kyc_documents").find({ userId: u._id }).sort({ createdAt: -1 }).toArray();
+      const kyc = await db.collection("kyc_submissions").find({ userId: u._id }).sort({ submittedAt: -1 }).toArray();
       const txs = await db.collection("transactions").find({ userId: u._id }).sort({ createdAt: -1 }).limit(20).toArray();
 
       return res.status(200).json({
@@ -682,8 +682,8 @@ export default async function handler(req, res) {
           status: a.status, createdAt: a.createdAt,
         } : null,
         kycDocs: kyc.map(k => ({
-          id: k._id.toString(), type: k.documentType, url: k.fileUrl,
-          status: k.status || "pending", createdAt: k.createdAt,
+          id: k._id.toString(), type: k.documentType, url: k.documentUrl,
+          status: k.status || "pending", createdAt: k.submittedAt || k.createdAt,
         })),
         recentTransactions: txs.map(t => ({
           id: t._id.toString(), type: t.type, amount: t.amount, currency: t.currency,
@@ -778,13 +778,13 @@ export default async function handler(req, res) {
       const adm = await assertAdmin();
       if (!adm.ok) return res.status(403).json({ error: adm.error });
 
-      const users = await db.collection("users").find({ kycStatus: "pending" }).sort({ createdAt: -1 }).toArray();
-      const docs = await db.collection("kyc_documents").find({ userId: { $in: users.map(u => u._id) } }).toArray();
+      const users = await db.collection("users").find({ kycStatus: { $in: ["pending", "submitted"] } }).sort({ createdAt: -1 }).toArray();
+      const docs = await db.collection("kyc_submissions").find({ userId: { $in: users.map(u => u._id) } }).toArray();
       const docMap = new Map();
       docs.forEach(d => {
         const key = d.userId.toString();
         if (!docMap.has(key)) docMap.set(key, []);
-        docMap.get(key).push({ id: d._id.toString(), type: d.documentType, url: d.fileUrl, createdAt: d.createdAt });
+        docMap.get(key).push({ id: d._id.toString(), type: d.documentType, url: d.documentUrl, createdAt: d.submittedAt || d.createdAt });
       });
 
       return res.status(200).json({
