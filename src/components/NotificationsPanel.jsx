@@ -175,12 +175,12 @@ export default function NotificationsPanel({ open, onClose, onUpdateCount }) {
                                 <span className="w-2 h-2 rounded-full bg-gold flex-shrink-0 mt-1.5" />
                               )}
                             </div>
-                            {n.message && (
-                              <p className="text-navy/50 text-xs mt-1 leading-relaxed line-clamp-2">
-                                {n.message}
+                            {(n.preview || n.message) && (
+                              <p className="text-navy/55 text-xs mt-1 leading-relaxed line-clamp-1">
+                                {n.preview || n.message}
                               </p>
                             )}
-                            <p className="text-navy/40 text-[10px] mt-1.5 tracking-wider uppercase font-semibold">
+                            <p className="text-navy/40 text-[10px] mt-1.5 tracking-[0.15em] uppercase font-semibold">
                               {timeAgo(n.createdAt)}
                             </p>
                           </div>

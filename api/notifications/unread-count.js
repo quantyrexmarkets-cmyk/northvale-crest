@@ -56,13 +56,53 @@ export default async function handler(req, res) {
         return res.status(200).json({ success: true });
       }
 
+      if (action === "wipe") {
+        await col.deleteMany({ userId });
+        return res.status(200).json({ success: true });
+      }
+
       if (action === "seed") {
         const samples = [
-          { type: "deposit", title: "Deposit confirmed", message: "Your bank wire of 50,000.00 INR has been credited to your account.", link: "/dashboard", read: false },
-          { type: "kyc", title: "Identity verified", message: "Your KYC documents have been approved. You now have full account access.", link: "/dashboard/profile", read: false },
-          { type: "transfer_in", title: "Funds received", message: "You received 12,500.00 INR from CB-7821-9034-2156.", link: "/dashboard/statements", read: false },
-          { type: "card", title: "Virtual card issued", message: "Your CrownBridge Mastercard is now active and ready to use.", link: "/dashboard/cards", read: true },
-          { type: "security", title: "New sign-in detected", message: "A new device signed in to your account. If this wasn't you, secure your account immediately.", link: "/dashboard/profile", read: true },
+          {
+            type: "deposit",
+            title: "Deposit Confirmed",
+            preview: "INR 50,000 credited via bank wire",
+            message: "Your bank wire deposit of INR 50,000 has been successfully processed and credited to your CrownBridge account. The funds are now available for transfers, payments, and withdrawals.",
+            link: "/dashboard",
+            read: false,
+          },
+          {
+            type: "kyc",
+            title: "Identity Verification Approved",
+            preview: "Your KYC documents have been approved",
+            message: "Your identity verification has been successfully completed. All account features — including international transfers, higher transaction limits, and card issuance — are now fully unlocked.",
+            link: "/dashboard/profile",
+            read: false,
+          },
+          {
+            type: "transfer_in",
+            title: "Funds Received",
+            preview: "INR 12,500 received from CB-7821-9034-2156",
+            message: "You have received an incoming transfer of INR 12,500 from CrownBridge account CB-7821-9034-2156. The funds have been instantly credited to your available balance.",
+            link: "/dashboard/statements",
+            read: false,
+          },
+          {
+            type: "card",
+            title: "Virtual Card Activated",
+            preview: "Your Mastercard is ready to use",
+            message: "Your CrownBridge Mastercard World virtual card has been issued and is now active. You can view your card details, manage spending limits, and request a physical card from the Cards section.",
+            link: "/dashboard/cards",
+            read: true,
+          },
+          {
+            type: "security",
+            title: "New Device Sign-in",
+            preview: "A new device accessed your account",
+            message: "A new sign-in was detected on your CrownBridge account. If this was you, no action is required. If you do not recognize this activity, secure your account immediately by changing your password.",
+            link: "/dashboard/profile",
+            read: true,
+          },
         ];
         const now = Date.now();
         const docs = samples.map((s, i) => ({
