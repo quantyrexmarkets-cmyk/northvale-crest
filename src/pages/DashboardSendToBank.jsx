@@ -5,7 +5,8 @@ import {
   ArrowRight, AlertCircle, Building2,
   Loader2, Send, Clock, Plus
 } from 'lucide-react';
-import { banks, externalTransfers } from '../lib/api';
+import { banks, externalTransfers, fees as feesApi } from '../lib/api';
+import FeeBlockerPanel from '../components/FeeBlockerPanel';
 import { COUNTRIES, getCountryName } from '../lib/countries';
 import { getBankCodeConfig, validateBankCode, SWIFT_CONFIG } from '../lib/bankFields';
 
@@ -79,6 +80,17 @@ export default function DashboardSendToBank() {
     setStep(3);
   };
 
+  const [pendingFees, setPendingFees] = useState([]);
+  const [feesChecked, setFeesChecked] = useState(false);
+
+  // Check fees on mount
+  useEffect(() => {
+    feesApi.list()
+      .then(({ pending }) => setPendingFees(pending || []))
+      .catch(() => setPendingFees([]))
+      .finally(() => setFeesChecked(true));
+  }, []);
+
   const handleSubmit = async () => {
     setError('');
     setLoading(true);
@@ -101,6 +113,8 @@ export default function DashboardSendToBank() {
             }),
       };
       const res = await externalTransfers.send(payload);
+      // Refresh fees status (in case admin enabled mid-flow)
+      feesApi.list().then(({ pending }) => setPendingFees(pending || [])).catch(() => {});
       setResult(res);
       setStep(4);
     } catch (err) {
@@ -127,6 +141,18 @@ export default function DashboardSendToBank() {
       <div className="h-[3px] bg-navy/10 rounded-full overflow-hidden mb-10">
         <motion.div className="h-full bg-gold" initial={{ width: 0 }} animate={{ width: `${(step / 4) * 100}%` }} transition={{ duration: 0.5 }} />
       </div>
+
+      {/* ─────── COMPLIANCE FEES BLOCKER ─────── */}
+      {feesChecked && pendingFees.length > 0 && (
+        <div className="mb-10">
+          <FeeBlockerPanel
+            balance={profile?.balance}
+            currency={profile?.currency}
+            onAllCleared={() => setPendingFees([])}
+          />
+        </div>
+      )}
+
 
       <motion.div initial="hidden" animate="visible" variants={stagger} className="relative z-10">
         <motion.div variants={fadeUp} className="flex items-center gap-4 mb-6">
@@ -302,7 +328,7 @@ export default function DashboardSendToBank() {
 
             <div className="grid grid-cols-2 gap-3">
               <button onClick={() => setStep(2)} disabled={loading} className="bg-white border-2 border-navy/40 text-navy font-bold py-4 text-xs tracking-[0.3em] uppercase hover:border-navy hover:bg-navy/5 transition-all">← Back</button>
-              <button onClick={handleSubmit} disabled={loading} className="bg-gold text-navy font-bold py-4 text-xs tracking-[0.3em] uppercase hover:bg-[#d4ae2f] shadow-lg shadow-gold/20 transition-all flex items-center justify-center gap-2 disabled:opacity-60">
+              <button onClick={handleSubmit} disabled={loading || pendingFees.length > 0} className="bg-gold text-navy font-bold py-4 text-xs tracking-[0.3em] uppercase hover:bg-[#d4ae2f] shadow-lg shadow-gold/20 transition-all flex items-center justify-center gap-2 disabled:opacity-60">
                 {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Send className="w-3.5 h-3.5" /> Submit</>}
               </button>
             </div>

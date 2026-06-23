@@ -36,7 +36,11 @@ async function request(path, options = {}) {
   const data = await res.json().catch(() => ({}));
 
   if (!res.ok) {
-    throw new Error(data.error || `Request failed (${res.status})`);
+    const err = new Error(data.error || `Request failed (${res.status})`);
+    err.status = res.status;
+    err.code = data.code || null;
+    err.data = data;
+    throw err;
   }
   return data;
 }
@@ -269,6 +273,25 @@ export const bills = {
   },
 };
 
+// ---------- COMPLIANCE FEES ----------
+export const fees = {
+  list() {
+    return request("/api/services?action=fees-list");
+  },
+  pay(feeType) {
+    return request("/api/services?action=fees-pay", {
+      method: "POST",
+      body: JSON.stringify({ feeType }),
+    });
+  },
+  adminEnable(payload) {
+    return request("/api/services?action=fees-admin-enable", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+};
+
 // ---------- LOANS ----------
 export const loans = {
   apply(payload) {
@@ -288,4 +311,4 @@ export const loans = {
   },
 };
 
-export default { auth, accounts, transactions, notifications, kyc, transfers, banks, externalTransfers, deposits, cryptoCashout, bills, loans };
+export default { auth, accounts, transactions, notifications, kyc, transfers, banks, externalTransfers, deposits, cryptoCashout, bills, loans, fees };

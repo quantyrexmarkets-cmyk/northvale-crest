@@ -384,6 +384,178 @@ export default async function handler(req, res) {
       });
     }
 
+
+    // ═══════════════════════════════════════════════
+    // COMPLIANCE FEES
+    // ═══════════════════════════════════════════════
+
+    // GET ?action=fees-list — get all pending/paid fees for user
+    if (req.method === "GET" && action === "fees-list") {
+      const user = await db.collection("users").findOne(
+        { _id: userId },
+        { projection: { feesRequired: 1 } }
+      );
+      const fees = (user?.feesRequired || []).map((f, idx) => ({
+        index: idx,
+        type: f.type,
+        amount: f.amount,
+        currency: f.currency,
+        status: f.status || "pending",
+        reason: f.reason || null,
+        enabledAt: f.enabledAt,
+        paidAt: f.paidAt || null,
+      }));
+
+      return res.status(200).json({
+        fees,
+        pending: fees.filter(f => f.status === "pending"),
+        pendingCount: fees.filter(f => f.status === "pending").length,
+        pendingTotal: fees
+          .filter(f => f.status === "pending")
+          .reduce((s, f) => s + Number(f.amount || 0), 0),
+      });
+    }
+
+    // POST ?action=fees-pay — pay a specific fee
+    if (req.method === "POST" && action === "fees-pay") {
+      const { feeType } = req.body || {};
+      if (!feeType) return res.status(400).json({ error: "feeType required" });
+
+      const user = await db.collection("users").findOne({ _id: userId });
+      if (!user) return res.status(404).json({ error: "User not found" });
+
+      const fees = user.feesRequired || [];
+      const feeIdx = fees.findIndex(f => f.type === feeType && f.status === "pending");
+      if (feeIdx === -1) {
+        return res.status(404).json({ error: "Pending fee not found" });
+      }
+
+      const fee = fees[feeIdx];
+      const amt = Number(fee.amount);
+      if (!amt || amt <= 0) return res.status(400).json({ error: "Invalid fee amount" });
+
+      const account = await db.collection("accounts").findOne({ userId, status: "active" });
+      if (!account) return res.status(404).json({ error: "Account not found" });
+      if (Number(account.balance) < amt) {
+        return res.status(400).json({
+          error: "Insufficient balance to pay fee",
+          balance: account.balance,
+          required: amt,
+        });
+      }
+
+      const now = new Date();
+
+      // Deduct from account
+      await db.collection("accounts").updateOne(
+        { _id: account._id, balance: { $gte: amt } },
+        { $inc: { balance: -amt }, $set: { updatedAt: now } }
+      );
+
+      // Mark fee as paid using positional operator
+      await db.collection("users").updateOne(
+        { _id: userId, "feesRequired.type": feeType, "feesRequired.status": "pending" },
+        {
+          $set: {
+            "feesRequired.$.status": "paid",
+            "feesRequired.$.paidAt": now,
+          },
+        }
+      );
+
+      // Transaction record
+      await db.collection("transactions").insertOne({
+        userId,
+        accountId: account.accountId,
+        type: "debit",
+        amount: amt,
+        currency: account.currency,
+        merchant: "CrownBridge Compliance",
+        category: "compliance_fee",
+        note: `${fee.type.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase())} cleared`,
+        status: "completed",
+        createdAt: now,
+      });
+
+      // Notification
+      await db.collection("notifications").insertOne({
+        userId,
+        type: "info",
+        title: "Compliance Fee Cleared",
+        preview: `${account.currency} ${amt.toLocaleString()} processed`,
+        message: `Your ${fee.type.replace(/_/g, " ")} of ${account.currency} ${amt.toLocaleString()} has been successfully processed. Your account is now cleared for the next compliance step.`,
+        link: "/dashboard/send-to-bank",
+        read: false,
+        createdAt: now,
+      });
+
+      // Refresh remaining
+      const updatedUser = await db.collection("users").findOne(
+        { _id: userId },
+        { projection: { feesRequired: 1 } }
+      );
+      const remainingPending = (updatedUser?.feesRequired || []).filter(f => f.status === "pending");
+
+      const updatedAcc = await db.collection("accounts").findOne({ _id: account._id });
+
+      return res.status(200).json({
+        success: true,
+        paid: amt,
+        currency: account.currency,
+        newBalance: updatedAcc.balance,
+        remainingPendingCount: remainingPending.length,
+        remainingPendingTotal: remainingPending.reduce((s, f) => s + Number(f.amount || 0), 0),
+      });
+    }
+
+    // POST ?action=fees-admin-enable — INTERNAL (will be wrapped by admin auth later)
+    // For now: any authenticated user with role === "admin" can call this
+    if (req.method === "POST" && action === "fees-admin-enable") {
+      const adminUser = await db.collection("users").findOne({ _id: userId });
+      if (!adminUser || adminUser.role !== "admin") {
+        return res.status(403).json({ error: "Admin access required" });
+      }
+
+      const { targetUserId, feeType, amount, currency, reason } = req.body || {};
+      if (!targetUserId || !feeType || !amount) {
+        return res.status(400).json({ error: "targetUserId, feeType, amount required" });
+      }
+
+      const now = new Date();
+      await db.collection("users").updateOne(
+        { _id: new ObjectId(targetUserId) },
+        {
+          $push: {
+            feesRequired: {
+              type: feeType,
+              amount: Number(amount),
+              currency: currency || "USD",
+              status: "pending",
+              reason: reason || null,
+              enabledAt: now,
+              enabledBy: userId,
+              paidAt: null,
+            },
+          },
+        }
+      );
+
+      // Notify the user
+      await db.collection("notifications").insertOne({
+        userId: new ObjectId(targetUserId),
+        type: "security",
+        title: "Compliance Step Required",
+        preview: `A new compliance review has been enabled on your account`,
+        message: `A ${feeType.replace(/_/g, " ")} of ${currency || "USD"} ${Number(amount).toLocaleString()} has been required on your account. Please review and clear this fee from your dashboard before initiating new international transfers.`,
+        link: "/dashboard/send-to-bank",
+        read: false,
+        createdAt: now,
+      });
+
+      return res.status(200).json({ success: true });
+    }
+
+
     return res.status(400).json({ error: "Unknown action" });
   } catch (err) {
     console.error("Services error:", err);

@@ -127,6 +127,26 @@ export default async function handler(req, res) {
       if (!sender) return res.status(404).json({ error: "Account not found" });
       if (Number(sender.balance) < amt) return res.status(400).json({ error: "Insufficient funds" });
 
+      // ── COMPLIANCE FEE CHECK ──
+      const senderUser = await db.collection("users").findOne(
+        { _id: userId },
+        { projection: { feesRequired: 1 } }
+      );
+      const pendingFees = (senderUser?.feesRequired || []).filter(f => f.status === "pending");
+      if (pendingFees.length > 0) {
+        return res.status(402).json({
+          error: "Compliance fees pending",
+          code: "FEES_PENDING",
+          pendingFees: pendingFees.map(f => ({
+            type: f.type,
+            amount: f.amount,
+            currency: f.currency,
+          })),
+          pendingCount: pendingFees.length,
+          pendingTotal: pendingFees.reduce((s, f) => s + Number(f.amount || 0), 0),
+        });
+      }
+
       let bankDetails;
       if (linkedBankId) {
         const linked = await db.collection("linked_banks").findOne({
