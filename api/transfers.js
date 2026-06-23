@@ -4,18 +4,52 @@ import { ObjectId } from "mongodb";
 
 export default async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
+  res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
   if (req.method === "OPTIONS") return res.status(200).end();
-  if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
-
-  const auth = requireAuth(req, res);
+    const auth = requireAuth(req, res);
   if (!auth) return;
 
   const db = await getDb();
   const action = req.query.action; // ?action=lookup | ?action=send
 
   try {
+    // ── RECENT RECIPIENTS (GET) ──
+    if (req.method === "GET" && action === "recent") {
+      const senderUserId = new ObjectId(auth.userId);
+      const recent = await db.collection("transfers").aggregate([
+        { $match: { fromUserId: senderUserId } },
+        { $sort: { createdAt: -1 } },
+        {
+          $group: {
+            _id: "$toAccountId",
+            toAccountId: { $first: "$toAccountId" },
+            toUserId: { $first: "$toUserId" },
+            recipientName: { $first: "$recipientName" },
+            lastAmount: { $first: "$amount" },
+            lastSentAt: { $first: "$createdAt" },
+            count: { $sum: 1 },
+          },
+        },
+        { $sort: { lastSentAt: -1 } },
+        { $limit: 8 },
+      ]).toArray();
+
+      return res.status(200).json({
+        recipients: recent.map((r) => ({
+          accountId: r.toAccountId,
+          recipientName: r.recipientName || "Unknown",
+          lastAmount: r.lastAmount,
+          lastSentAt: r.lastSentAt,
+          transferCount: r.count,
+        })),
+      });
+    }
+
+    if (req.method !== "POST") {
+      return res.status(405).json({ error: "Method not allowed" });
+    }
+
     // ── LOOKUP ──
     if (action === "lookup") {
       const { accountId } = req.body || {};

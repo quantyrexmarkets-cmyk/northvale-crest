@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  X, Bell, Check, CheckCheck, ArrowUpRight, ArrowDownRight,
+  X, Bell, Check, CheckCheck, ArrowUpRight, ArrowDownRight, Send,
   ShieldCheck, AlertCircle, CreditCard, Building2, Wallet, Info
 } from 'lucide-react';
 import { notifications as notificationsApi } from '../lib/api';
@@ -38,6 +38,7 @@ export default function NotificationsPanel({ open, onClose, onUpdateCount }) {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(false);
   const [selected, setSelected] = useState(null);
+  const navigate = useNavigate();
 
   useEffect(() => {
     if (!open) return;
@@ -69,6 +70,22 @@ export default function NotificationsPanel({ open, onClose, onUpdateCount }) {
     if (selected?.link) {
       setSelected(null);
       onClose();
+    }
+  };
+
+  // Extract CB-XXXX-XXXX-XXXX from notification message
+  const extractAccountId = (text = '') => {
+    const match = text.match(/CB-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}/i);
+    return match ? match[0].toUpperCase() : null;
+  };
+
+  const handleSendAgain = () => {
+    if (!selected) return;
+    const accountId = extractAccountId(selected.message) || extractAccountId(selected.preview);
+    if (accountId) {
+      setSelected(null);
+      onClose();
+      navigate(`/dashboard/transfers?to=${accountId}`);
     }
   };
 
@@ -293,7 +310,16 @@ export default function NotificationsPanel({ open, onClose, onUpdateCount }) {
                     >
                       Close
                     </button>
-                    {selected.link && (
+                    {selected.type === 'transfer_out' && extractAccountId(selected.message || selected.preview) && (
+                      <button
+                        onClick={handleSendAgain}
+                        className="flex-1 px-4 py-3 bg-gold text-navy text-xs font-bold tracking-[0.2em] uppercase hover:bg-gold/90 transition-colors text-center flex items-center justify-center gap-2"
+                      >
+                        <Send className="w-3.5 h-3.5" />
+                        Send Again
+                      </button>
+                    )}
+                    {selected.link && selected.type !== 'transfer_out' && (
                       <Link
                         to={selected.link}
                         onClick={handleGoToLink}

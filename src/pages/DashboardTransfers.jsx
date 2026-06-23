@@ -1,9 +1,9 @@
-import { useState } from 'react';
-import { useOutletContext, useNavigate } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { useOutletContext, useNavigate, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
  Send, ArrowRight, CheckCircle2, AlertCircle,
- User, Loader2
+ User, Loader2, Users, Clock
 } from 'lucide-react';
 import { transfers } from '../lib/api';
 
@@ -30,6 +30,7 @@ export default function DashboardTransfers() {
  const currency = profile?.currency || 'USD';
  const symbol = CURRENCY_SYMBOLS[currency] || currency;
 
+ const [searchParams] = useSearchParams();
  const [step, setStep] = useState(1);
  const [recipientId, setRecipientId] = useState('');
  const [recipientInfo, setRecipientInfo] = useState(null);
@@ -38,6 +39,42 @@ export default function DashboardTransfers() {
  const [loading, setLoading] = useState(false);
  const [error, setError] = useState('');
  const [result, setResult] = useState(null);
+ const [recents, setRecents] = useState([]);
+ const [recentsLoading, setRecentsLoading] = useState(true);
+
+ // Load recent recipients
+ useEffect(() => {
+  transfers.recent()
+   .then(({ recipients }) => setRecents(recipients || []))
+   .catch(() => setRecents([]))
+   .finally(() => setRecentsLoading(false));
+ }, []);
+
+ // Pre-fill from URL: ?to=CB-XXXX-XXXX-XXXX
+ useEffect(() => {
+  const to = searchParams.get('to');
+  if (to) setRecipientId(to);
+ }, [searchParams]);
+
+ // Quick send: click a recent recipient
+ const handleQuickSelect = async (recipient) => {
+  setRecipientId(recipient.accountId);
+  setError('');
+  setLoading(true);
+  try {
+   const info = await transfers.lookup(recipient.accountId);
+   setRecipientInfo(info);
+   // Don't auto-advance — let user enter amount on step 1 first
+   // But scroll to amount input
+   setTimeout(() => {
+    document.getElementById('amount-input')?.focus();
+   }, 100);
+  } catch (err) {
+   setError(err.message || 'Could not load recipient');
+  } finally {
+   setLoading(false);
+  }
+ };
 
  const handleVerifyAndContinue = async (e) => {
   e.preventDefault();
@@ -121,7 +158,60 @@ export default function DashboardTransfers() {
     </motion.div>
 
     {/* ═══════ STEP 1: ENTER DETAILS ═══════ */}
-    {step === 1 && (
+       {/* ═══ Recent Recipients ═══ */}
+   {step === 1 && recents.length > 0 && (
+    <div className="mb-8">
+     <div className="flex items-center justify-between mb-4">
+      <div className="flex items-center gap-2">
+       <Users className="w-3.5 h-3.5 text-gold" />
+       <p className="text-navy/60 text-[10px] tracking-[0.3em] uppercase font-semibold">Recent</p>
+      </div>
+      {recents.length > 4 && (
+       <p className="text-navy/40 text-[10px] tracking-wider">Swipe →</p>
+      )}
+     </div>
+
+     <div className="flex gap-3 overflow-x-auto pb-2 -mx-1 px-1 scrollbar-hide">
+      {recents.map((r) => {
+       const initials = (r.recipientName || 'CB')
+        .split(' ')
+        .filter(Boolean)
+        .slice(0, 2)
+        .map(w => w[0])
+        .join('')
+        .toUpperCase();
+       const isSelected = recipientInfo?.accountId === r.accountId;
+       return (
+        <button
+         key={r.accountId}
+         onClick={() => handleQuickSelect(r)}
+         disabled={loading}
+         className={`flex-shrink-0 flex flex-col items-center gap-2 group transition-all ${
+          isSelected ? 'opacity-100' : 'opacity-90 hover:opacity-100'
+         }`}
+        >
+         <div className={`w-14 h-14 rounded-full flex items-center justify-center font-bold text-sm tracking-wider transition-all ${
+          isSelected
+           ? 'bg-gold text-navy ring-2 ring-gold ring-offset-2 ring-offset-cream'
+           : 'bg-navy text-cream group-hover:ring-2 group-hover:ring-gold/40 group-hover:ring-offset-2 group-hover:ring-offset-cream'
+         }`}>
+          {initials}
+         </div>
+         <p className="text-navy text-[10px] font-semibold truncate max-w-[64px] text-center">
+          {(r.recipientName || 'Unknown').split(' ')[0]}
+         </p>
+        </button>
+       );
+      })}
+     </div>
+
+     <div className="border-t border-navy/10 mt-4 pt-4">
+      <p className="text-navy/40 text-[10px] tracking-[0.3em] uppercase font-semibold mb-3">Or enter new</p>
+     </div>
+    </div>
+   )}
+
+   {step === 1 && (
      <>
       <motion.h2
        variants={fadeUp}

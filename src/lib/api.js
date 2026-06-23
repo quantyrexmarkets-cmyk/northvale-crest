@@ -174,6 +174,9 @@ function fileToBase64(file) {
 
 // ---------- Transfers ----------
 export const transfers = {
+  recent() {
+    return request("/api/transfers?action=recent");
+  },
   lookup(accountId) {
     return request("/api/transfers?action=lookup", {
       method: "POST",
