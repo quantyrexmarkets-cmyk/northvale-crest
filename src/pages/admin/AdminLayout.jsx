@@ -31,7 +31,13 @@ export default function AdminLayout() {
     }
     adminApi.stats()
       .then(() => setAuthorized(true))
-      .catch(() => navigate('/dashboard'))
+      .catch((err) => {
+        // Not admin → kick to admin sign-in (not user dashboard)
+        if (/admin access required/i.test(err?.message || '')) {
+          auth.logout(); // clear stale non-admin token
+        }
+        navigate('/admin/signin');
+      })
       .finally(() => setChecking(false));
   }, [navigate]);
 
