@@ -4,7 +4,7 @@ import { motion } from 'framer-motion';
 import {
   LayoutDashboard, ArrowLeftRight, Wallet, Banknote,
   CreditCard, FileText, User, Bell, Search, LogOut,
-  Menu, X, ChevronDown, Copy, Check, Building2, Globe2, Bitcoin
+  Menu, X, ChevronDown, Copy, Check, Building2, Globe2, Bitcoin, Receipt, HandCoins
 } from 'lucide-react';
 import { auth, notifications } from '../lib/api';
 import NotificationsPanel from '../components/NotificationsPanel';
@@ -17,6 +17,8 @@ const NAV_ITEMS = [
   { path: '/dashboard/deposits', label: 'Deposits', icon: Wallet },
   { path: '/dashboard/crypto-cashout', label: 'Crypto Cashout', icon: Bitcoin },
   { path: '/dashboard/cards', label: 'Cards', icon: CreditCard },
+  { path: '/dashboard/bills', label: 'Pay Bills', icon: Receipt },
+  { path: '/dashboard/loans', label: 'Loans', icon: HandCoins },
   { path: '/dashboard/statements', label: 'Statements', icon: FileText },
   { path: '/dashboard/profile', label: 'Profile', icon: User },
 ];

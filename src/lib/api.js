@@ -256,4 +256,36 @@ export const cryptoCashout = {
   },
 };
 
-export default { auth, accounts, transactions, notifications, kyc, transfers, banks, externalTransfers, deposits, cryptoCashout };
+// ---------- BILLS ----------
+export const bills = {
+  pay(payload) {
+    return request("/api/services?action=bills-pay", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+  history() {
+    return request("/api/services?action=bills-history");
+  },
+};
+
+// ---------- LOANS ----------
+export const loans = {
+  apply(payload) {
+    return request("/api/services?action=loans-apply", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+  list() {
+    return request("/api/services?action=loans-list");
+  },
+  repay(loanId, amount) {
+    return request("/api/services?action=loans-repay", {
+      method: "POST",
+      body: JSON.stringify({ loanId, amount }),
+    });
+  },
+};
+
+export default { auth, accounts, transactions, notifications, kyc, transfers, banks, externalTransfers, deposits, cryptoCashout, bills, loans };
