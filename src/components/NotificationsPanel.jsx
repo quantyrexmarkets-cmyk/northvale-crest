@@ -37,6 +37,7 @@ function timeAgo(date) {
 export default function NotificationsPanel({ open, onClose, onUpdateCount }) {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [selected, setSelected] = useState(null);
 
   useEffect(() => {
     if (!open) return;
@@ -61,7 +62,14 @@ export default function NotificationsPanel({ open, onClose, onUpdateCount }) {
       setItems(prev => prev.map(x => x.id === n.id ? { ...x, read: true } : x));
       onUpdateCount && onUpdateCount(Math.max(0, unreadCount - 1));
     }
-    if (n.link) onClose();
+    setSelected(n);
+  };
+
+  const handleGoToLink = () => {
+    if (selected?.link) {
+      setSelected(null);
+      onClose();
+    }
   };
 
   return (
@@ -145,15 +153,11 @@ export default function NotificationsPanel({ open, onClose, onUpdateCount }) {
                   {items.map((n) => {
                     const meta = TYPE_ICONS[n.type] || TYPE_ICONS.info;
                     const Icon = meta.icon;
-                    const Wrapper = n.link ? Link : 'div';
-                    const wrapperProps = n.link ? { to: n.link } : {};
-
                     return (
-                      <Wrapper
+                      <button
                         key={n.id}
-                        {...wrapperProps}
                         onClick={() => handleClickItem(n)}
-                        className={`block px-6 py-4 hover:bg-white transition-colors cursor-pointer ${
+                        className={`w-full text-left block px-6 py-4 hover:bg-white transition-colors cursor-pointer ${
                           !n.read ? 'bg-white' : ''
                         }`}
                       >
@@ -181,7 +185,7 @@ export default function NotificationsPanel({ open, onClose, onUpdateCount }) {
                             </p>
                           </div>
                         </div>
-                      </Wrapper>
+                      </button>
                     );
                   })}
                 </div>
@@ -195,6 +199,114 @@ export default function NotificationsPanel({ open, onClose, onUpdateCount }) {
               </p>
             </div>
           </motion.aside>
+
+          {/* ─────── DETAIL MODAL ─────── */}
+          <AnimatePresence>
+            {selected && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                onClick={() => setSelected(null)}
+                className="fixed inset-0 z-[60] bg-navy/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-4"
+              >
+                <motion.div
+                  initial={{ y: 40, opacity: 0 }}
+                  animate={{ y: 0, opacity: 1 }}
+                  exit={{ y: 40, opacity: 0 }}
+                  transition={{ type: 'spring', damping: 25, stiffness: 300 }}
+                  onClick={(e) => e.stopPropagation()}
+                  className="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl"
+                >
+                  {/* Header */}
+                  {(() => {
+                    const meta = TYPE_ICONS[selected.type] || TYPE_ICONS.info;
+                    const Icon = meta.icon;
+                    return (
+                      <div className={`px-6 py-5 ${meta.bg} border-b border-navy/5`}>
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="flex items-start gap-3 flex-1">
+                            <div className="w-11 h-11 rounded-full bg-white flex items-center justify-center flex-shrink-0">
+                              <Icon className={`w-5 h-5 ${meta.color}`} />
+                            </div>
+                            <div className="flex-1 pt-1">
+                              <p className="text-navy/40 text-[9px] tracking-[0.25em] uppercase font-bold">
+                                {selected.type.replace('_', ' ')}
+                              </p>
+                              <h3 className="text-navy font-bold text-base mt-1 leading-snug">
+                                {selected.title}
+                              </h3>
+                            </div>
+                          </div>
+                          <button
+                            onClick={() => setSelected(null)}
+                            className="p-1.5 hover:bg-white/50 rounded transition-colors flex-shrink-0"
+                          >
+                            <X className="w-4 h-4 text-navy/60" />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })()}
+
+                  {/* Body */}
+                  <div className="px-6 py-5 space-y-4">
+                    <div>
+                      <p className="text-navy/40 text-[10px] tracking-[0.2em] uppercase font-semibold mb-2">
+                        Details
+                      </p>
+                      <p className="text-navy/80 text-sm leading-relaxed">
+                        {selected.message || 'No additional details available.'}
+                      </p>
+                    </div>
+
+                    <div className="bg-navy/[0.03] border-l-2 border-gold p-3 space-y-1.5">
+                      <div className="flex justify-between text-[11px]">
+                        <span className="text-navy/50">Received</span>
+                        <span className="text-navy font-semibold">
+                          {new Date(selected.createdAt).toLocaleString(undefined, {
+                            month: 'short', day: 'numeric', year: 'numeric',
+                            hour: '2-digit', minute: '2-digit'
+                          })}
+                        </span>
+                      </div>
+                      <div className="flex justify-between text-[11px]">
+                        <span className="text-navy/50">Status</span>
+                        <span className="text-navy font-semibold capitalize">
+                          {selected.read ? 'Read' : 'Unread'}
+                        </span>
+                      </div>
+                      <div className="flex justify-between text-[11px]">
+                        <span className="text-navy/50">Reference</span>
+                        <span className="text-navy font-mono font-semibold">
+                          {selected.id.slice(-12).toUpperCase()}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Footer */}
+                  <div className="px-6 py-4 bg-navy/[0.02] border-t border-navy/5 flex gap-3">
+                    <button
+                      onClick={() => setSelected(null)}
+                      className="flex-1 px-4 py-3 text-navy/60 hover:text-navy text-xs font-bold tracking-[0.2em] uppercase transition-colors"
+                    >
+                      Close
+                    </button>
+                    {selected.link && (
+                      <Link
+                        to={selected.link}
+                        onClick={handleGoToLink}
+                        className="flex-1 px-4 py-3 bg-gold text-navy text-xs font-bold tracking-[0.2em] uppercase hover:bg-gold/90 transition-colors text-center"
+                      >
+                        View
+                      </Link>
+                    )}
+                  </div>
+                </motion.div>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </>
       )}
     </AnimatePresence>
