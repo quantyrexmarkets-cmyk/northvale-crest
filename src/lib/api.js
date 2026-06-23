@@ -135,6 +135,20 @@ export const notifications = {
   unreadCount() {
     return request("/api/notifications/unread-count");
   },
+  list() {
+    return request("/api/notifications/unread-count?action=list");
+  },
+  markRead(id) {
+    return request("/api/notifications/unread-count?action=mark-read", {
+      method: "POST",
+      body: JSON.stringify({ id }),
+    });
+  },
+  markAllRead() {
+    return request("/api/notifications/unread-count?action=mark-all-read", {
+      method: "POST",
+    });
+  },
 };
 
 // ---------- KYC ----------

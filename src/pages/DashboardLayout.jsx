@@ -7,6 +7,7 @@ import {
   Menu, X, ChevronDown, Copy, Check, Building2, Globe2, Bitcoin
 } from 'lucide-react';
 import { auth, notifications } from '../lib/api';
+import NotificationsPanel from '../components/NotificationsPanel';
 
 const NAV_ITEMS = [
   { path: '/dashboard', label: 'Overview', icon: LayoutDashboard },
@@ -29,6 +30,7 @@ export default function DashboardLayout() {
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [notifOpen, setNotifOpen] = useState(false);
 
   // Auth guard + load profile
   useEffect(() => {
@@ -206,7 +208,7 @@ export default function DashboardLayout() {
               </div>
 
               {/* Notifications */}
-              <button className="relative p-2.5 text-navy/70 hover:text-gold hover:bg-navy/5 rounded transition-colors">
+              <button onClick={() => setNotifOpen(true)} className="relative p-2.5 text-navy/70 hover:text-gold hover:bg-navy/5 rounded transition-colors">
                 <Bell className="w-4 h-4" />
                 {unreadCount > 0 && (
                   <span className="absolute top-1 right-1 w-4 h-4 bg-gold text-navy text-[9px] font-bold rounded-full flex items-center justify-center">
@@ -254,6 +256,13 @@ export default function DashboardLayout() {
             </div>
           </div>
         </header>
+
+        {/* Notifications panel */}
+        <NotificationsPanel
+          open={notifOpen}
+          onClose={() => setNotifOpen(false)}
+          onUpdateCount={setUnreadCount}
+        />
 
         {/* Mobile slide-in menu */}
         {mobileMenuOpen && (
