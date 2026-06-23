@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef } from 'react';
 import { useParams, useNavigate, useOutletContext } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ChevronLeft, Send, Check, CheckCheck, Loader2, X, AlertCircle } from 'lucide-react';
+import { ChevronLeft, Send, Check, CheckCheck, Loader2, X, AlertCircle, ShieldCheck, BadgeCheck, Lock } from 'lucide-react';
 import { transfers } from '../lib/api';
 
 const CURRENCY_SYMBOLS = {
@@ -120,43 +120,61 @@ export default function DashboardTransferHistory() {
     <div className="h-[calc(100dvh-73px)] bg-cream flex flex-col">
 
       {/* ─────── HEADER ─────── */}
-      <header className="bg-navy text-cream flex-shrink-0 z-10">
-        <div className="px-4 py-3 flex items-center gap-3">
+      <header className="bg-gradient-to-br from-navy via-[#101d3a] to-navy text-cream flex-shrink-0 z-10 relative overflow-hidden">
+        {/* Gold glow */}
+        <div className="absolute -top-20 -right-20 w-60 h-60 bg-gold/15 rounded-full blur-3xl pointer-events-none" />
+
+        {/* Top row */}
+        <div className="relative px-4 py-4 flex items-center gap-3">
           <button
             onClick={() => navigate(-1)}
-            className="p-2 -ml-2 hover:bg-cream/10 rounded transition-colors"
+            className="p-2 -ml-2 hover:bg-cream/10 rounded-lg transition-colors"
           >
             <ChevronLeft className="w-5 h-5" />
           </button>
 
-          <div className="w-10 h-10 rounded-full bg-gold/20 border border-gold/30 flex items-center justify-center font-bold text-sm text-gold flex-shrink-0 overflow-hidden">
-            {user?.avatarUrl ? (
-              <img src={user.avatarUrl} alt="" className="w-full h-full object-cover" />
-            ) : (
-              getInitials(user?.name)
-            )}
+          {/* Avatar with online dot */}
+          <div className="relative flex-shrink-0">
+            <div className="w-12 h-12 rounded-full bg-gold/20 border-2 border-gold/40 flex items-center justify-center font-bold text-sm text-gold overflow-hidden">
+              {user?.avatarUrl ? (
+                <img src={user.avatarUrl} alt="" className="w-full h-full object-cover" />
+              ) : (
+                getInitials(user?.name)
+              )}
+            </div>
+            {/* Online indicator */}
+            <span className="absolute bottom-0 right-0 w-3 h-3 bg-green-400 rounded-full border-2 border-navy" />
           </div>
 
           <div className="flex-1 min-w-0">
-            <p className="text-cream font-bold text-sm truncate">{user?.name || 'Member'}</p>
-            <p className="text-cream/40 text-[10px] font-mono tracking-wider truncate">{user?.accountId}</p>
+            <div className="flex items-center gap-1.5">
+              <p className="text-cream font-bold text-base truncate">{user?.name || 'Member'}</p>
+              <BadgeCheck className="w-4 h-4 text-gold flex-shrink-0" />
+            </div>
+            <p className="text-cream/50 text-[10px] font-mono tracking-wider truncate mt-0.5">{user?.accountId}</p>
           </div>
+        </div>
+
+        {/* Encrypted indicator */}
+        <div className="relative px-4 pb-3 flex items-center gap-1.5">
+          <Lock className="w-3 h-3 text-gold/70" />
+          <p className="text-cream/40 text-[9px] tracking-[0.25em] uppercase font-semibold">End-to-end Encrypted Ledger</p>
         </div>
 
         {/* Totals strip */}
         {history.length > 0 && (
-          <div className="px-4 py-3 bg-cream/[0.04] border-t border-cream/10 grid grid-cols-3 gap-3">
-            <div>
-              <p className="text-cream/40 text-[9px] tracking-[0.2em] uppercase font-bold">Sent</p>
-              <p className="text-cream font-bold text-sm mt-0.5">{symbol}{formatAmount(totals.sent)}</p>
+          <div className="relative grid grid-cols-3 border-t border-cream/10">
+            <div className="px-4 py-3 border-r border-cream/10">
+              <p className="text-cream/40 text-[9px] tracking-[0.25em] uppercase font-bold">Sent</p>
+              <p className="text-gold font-bold text-sm mt-1 tracking-tight">{symbol}{formatAmount(totals.sent)}</p>
             </div>
-            <div>
-              <p className="text-cream/40 text-[9px] tracking-[0.2em] uppercase font-bold">Received</p>
-              <p className="text-cream font-bold text-sm mt-0.5">{symbol}{formatAmount(totals.received)}</p>
+            <div className="px-4 py-3 border-r border-cream/10">
+              <p className="text-cream/40 text-[9px] tracking-[0.25em] uppercase font-bold">Received</p>
+              <p className="text-green-300 font-bold text-sm mt-1 tracking-tight">{symbol}{formatAmount(totals.received)}</p>
             </div>
-            <div>
-              <p className="text-cream/40 text-[9px] tracking-[0.2em] uppercase font-bold">Transfers</p>
-              <p className="text-cream font-bold text-sm mt-0.5">{totals.count || 0}</p>
+            <div className="px-4 py-3">
+              <p className="text-cream/40 text-[9px] tracking-[0.25em] uppercase font-bold">Total</p>
+              <p className="text-cream font-bold text-sm mt-1 tracking-tight">{totals.count || 0} transfers</p>
             </div>
           </div>
         )}
@@ -169,23 +187,27 @@ export default function DashboardTransferHistory() {
       >
         {history.length === 0 ? (
           <div className="h-full flex flex-col items-center justify-center text-center px-8">
-            <div className="w-16 h-16 rounded-full bg-navy/[0.04] flex items-center justify-center mb-4">
-              <Send className="w-6 h-6 text-navy/30" />
+            <div className="w-20 h-20 rounded-full bg-gold/10 border border-gold/20 flex items-center justify-center mb-5">
+              <Send className="w-7 h-7 text-gold" />
             </div>
-            <p className="text-navy font-bold text-sm">No transfers yet</p>
-            <p className="text-navy/50 text-xs mt-2 max-w-xs">
-              Send your first transfer to {user?.name?.split(' ')[0] || 'this member'} to start your transfer history.
+            <p className="text-navy font-bold text-base">Start your conversation</p>
+            <p className="text-navy/50 text-xs mt-2 max-w-xs leading-relaxed">
+              Send your first transfer to {user?.name?.split(' ')[0] || 'this member'} and your secure transfer history will appear here.
             </p>
+            <div className="flex items-center gap-1.5 mt-5 text-navy/40">
+              <ShieldCheck className="w-3 h-3" />
+              <p className="text-[10px] tracking-[0.2em] uppercase font-bold">Protected by CrownBridge</p>
+            </div>
           </div>
         ) : (
           <div className="space-y-3 max-w-xl mx-auto">
             {grouped.map((item, i) => {
               if (item.type === 'day') {
                 return (
-                  <div key={`day-${i}`} className="flex items-center gap-3 my-4">
-                    <div className="h-px flex-1 bg-navy/10" />
-                    <p className="text-navy/40 text-[10px] tracking-[0.25em] uppercase font-bold">{item.label}</p>
-                    <div className="h-px flex-1 bg-navy/10" />
+                  <div key={`day-${i}`} className="flex items-center justify-center my-5">
+                    <div className="inline-flex items-center gap-2 px-3 py-1 bg-navy/[0.06] rounded-full">
+                      <p className="text-navy/50 text-[10px] tracking-[0.25em] uppercase font-bold">{item.label}</p>
+                    </div>
                   </div>
                 );
               }
@@ -199,33 +221,47 @@ export default function DashboardTransferHistory() {
                   transition={{ duration: 0.25 }}
                   className={`flex ${isSent ? 'justify-end' : 'justify-start'}`}
                 >
-                  <div className={`max-w-[75%] ${isSent ? 'items-end' : 'items-start'} flex flex-col gap-1`}>
+                  <div className={`max-w-[78%] ${isSent ? 'items-end' : 'items-start'} flex flex-col gap-1`}>
                     <div
-                      className={`px-4 py-3 rounded-2xl ${
+                      className={`relative px-4 py-3 ${
                         isSent
-                          ? 'bg-navy text-cream rounded-tr-sm'
-                          : 'bg-white border border-navy/10 text-navy rounded-tl-sm'
+                          ? 'bg-gradient-to-br from-navy to-[#101d3a] text-cream rounded-2xl rounded-tr-md'
+                          : 'bg-white border border-navy/10 text-navy rounded-2xl rounded-tl-md'
                       }`}
                       style={{
                         boxShadow: isSent
-                          ? '0 4px 12px -4px rgba(10, 18, 38, 0.3)'
+                          ? '0 6px 16px -4px rgba(10, 18, 38, 0.35), 0 2px 4px -1px rgba(201, 162, 39, 0.1)'
                           : '0 2px 8px -2px rgba(10, 18, 38, 0.08)',
                       }}
                     >
-                      <p className={`text-lg font-bold tracking-tight ${isSent ? 'text-gold' : 'text-navy'}`}>
+                      {/* Subtle gold accent line on sent bubbles */}
+                      {isSent && (
+                        <div className="absolute top-0 left-4 right-4 h-px bg-gradient-to-r from-transparent via-gold/30 to-transparent" />
+                      )}
+
+                      <div className="flex items-baseline gap-1.5">
+                        <span className={`text-[11px] font-bold tracking-wider ${isSent ? 'text-gold/70' : 'text-navy/40'}`}>
+                          {isSent ? 'SENT' : 'RECEIVED'}
+                        </span>
+                      </div>
+                      <p className={`text-xl font-bold tracking-tight mt-0.5 ${isSent ? 'text-gold' : 'text-green-700'}`}>
                         {isSent ? '−' : '+'}{symbol}{formatAmount(item.amount)}
                       </p>
                       {item.note && (
-                        <p className={`text-xs mt-1.5 ${isSent ? 'text-cream/70' : 'text-navy/60'} border-t ${isSent ? 'border-cream/15' : 'border-navy/10'} pt-1.5`}>
-                          {item.note}
-                        </p>
+                        <div className={`mt-2 pt-2 border-t ${isSent ? 'border-cream/10' : 'border-navy/8'}`}>
+                          <p className={`text-xs italic ${isSent ? 'text-cream/70' : 'text-navy/60'}`}>
+                            "{item.note}"
+                          </p>
+                        </div>
                       )}
                     </div>
-                    <div className={`flex items-center gap-1.5 px-1 ${isSent ? 'flex-row-reverse' : ''}`}>
+                    <div className={`flex items-center gap-1.5 px-2 ${isSent ? 'flex-row-reverse' : ''}`}>
                       <p className="text-navy/40 text-[10px] font-medium tracking-wider">{timeLabel(item.createdAt)}</p>
                       {isSent && (
                         item.status === 'completed' ? (
                           <CheckCheck className="w-3 h-3 text-gold" />
+                        ) : item.status === 'pending' ? (
+                          <Loader2 className="w-3 h-3 text-amber-500 animate-spin" />
                         ) : (
                           <Check className="w-3 h-3 text-navy/40" />
                         )
@@ -246,10 +282,10 @@ export default function DashboardTransferHistory() {
           <div className="px-4 py-4">
             <button
               onClick={() => setSendOpen(true)}
-              className="w-full bg-gold hover:bg-gold/90 text-navy font-bold text-sm tracking-[0.15em] uppercase py-4 rounded-xl flex items-center justify-center gap-2 transition-colors shadow-lg shadow-gold/20"
+              className="w-full bg-gradient-to-r from-gold to-[#d4af37] hover:from-gold/95 hover:to-[#d4af37]/95 text-navy font-bold text-sm tracking-[0.2em] uppercase py-4 rounded-xl flex items-center justify-center gap-2.5 transition-all shadow-lg shadow-gold/25 active:scale-[0.98]"
             >
               <Send className="w-4 h-4" />
-              Send Money to {user?.name?.split(' ')[0] || 'Member'}
+              Send to {user?.name?.split(' ')[0] || 'Member'}
             </button>
           </div>
         ) : (
