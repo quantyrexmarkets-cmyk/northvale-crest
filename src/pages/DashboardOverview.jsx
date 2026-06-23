@@ -136,6 +136,7 @@ export default function DashboardOverview() {
   };
 
   return (
+    <>
     <div className="max-w-md mx-auto lg:max-w-2xl space-y-5 pb-8">
 
       {/* ═══════ TOP GREETING ═══════ */}
@@ -407,8 +408,7 @@ export default function DashboardOverview() {
             Open Account
           </Link>
         </motion.div>
-      )}
-    </div>
+      )}    </div>
 
       {/* Transaction Receipt Modal */}
       {selectedTx && (
@@ -418,5 +418,6 @@ export default function DashboardOverview() {
           onClose={() => setSelectedTx(null)}
         />
       )}
+    </>
   );
 }
