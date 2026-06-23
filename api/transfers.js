@@ -35,15 +35,40 @@ export default async function handler(req, res) {
         { $limit: 8 },
       ]).toArray();
 
-      return res.status(200).json({
-        recipients: recent.map((r) => ({
+      // Always look up the latest name from users collection
+      const enriched = await Promise.all(recent.map(async (r) => {
+        let name = r.recipientName;
+        if (!name || name === "Unknown") {
+          // Try via toUserId first
+          if (r.toUserId) {
+            const u = await db.collection("users").findOne(
+              { _id: r.toUserId },
+              { projection: { firstName: 1, lastName: 1 } }
+            );
+            if (u) name = `${u.firstName || ""} ${u.lastName || ""}`.trim();
+          }
+          // Fallback: look up via account
+          if (!name) {
+            const acc = await db.collection("accounts").findOne({ accountId: r.toAccountId });
+            if (acc) {
+              const u = await db.collection("users").findOne(
+                { _id: acc.userId },
+                { projection: { firstName: 1, lastName: 1 } }
+              );
+              if (u) name = `${u.firstName || ""} ${u.lastName || ""}`.trim();
+            }
+          }
+        }
+        return {
           accountId: r.toAccountId,
-          recipientName: r.recipientName || "Unknown",
+          recipientName: name || "Member",
           lastAmount: r.lastAmount,
           lastSentAt: r.lastSentAt,
           transferCount: r.count,
-        })),
-      });
+        };
+      }));
+
+      return res.status(200).json({ recipients: enriched });
     }
 
     if (req.method !== "POST") {
