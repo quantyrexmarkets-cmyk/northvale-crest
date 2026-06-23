@@ -71,6 +71,62 @@ export default async function handler(req, res) {
       return res.status(200).json({ recipients: enriched });
     }
 
+    // ── TRANSFER HISTORY WITH SPECIFIC USER (GET) ──
+    if (req.method === "GET" && action === "history") {
+      const meId = new ObjectId(auth.userId);
+      const withAccountId = (req.query.with || "").trim().toUpperCase();
+      if (!withAccountId) return res.status(400).json({ error: "Missing 'with' parameter" });
+
+      // Find the other user's account
+      const otherAccount = await db.collection("accounts").findOne({ accountId: withAccountId });
+      if (!otherAccount) return res.status(404).json({ error: "User not found" });
+
+      const otherUser = await db.collection("users").findOne(
+        { _id: otherAccount.userId },
+        { projection: { firstName: 1, lastName: 1, avatarUrl: 1 } }
+      );
+
+      // Get my account
+      const myAccount = await db.collection("accounts").findOne({ userId: meId });
+
+      // Get all transfers between us (both directions)
+      const history = await db.collection("transfers").find({
+        $or: [
+          { fromUserId: meId, toAccountId: withAccountId },
+          { fromUserId: otherAccount.userId, toAccountId: myAccount?.accountId },
+        ],
+      }).sort({ createdAt: 1 }).toArray();
+
+      const totalSent = history
+        .filter(t => t.fromUserId.toString() === meId.toString())
+        .reduce((s, t) => s + Number(t.amount || 0), 0);
+      const totalReceived = history
+        .filter(t => t.fromUserId.toString() !== meId.toString())
+        .reduce((s, t) => s + Number(t.amount || 0), 0);
+
+      return res.status(200).json({
+        user: {
+          accountId: otherAccount.accountId,
+          name: otherUser ? `${otherUser.firstName || ""} ${otherUser.lastName || ""}`.trim() : "Member",
+          avatarUrl: otherUser?.avatarUrl || null,
+        },
+        history: history.map(t => ({
+          id: t._id.toString(),
+          direction: t.fromUserId.toString() === meId.toString() ? "sent" : "received",
+          amount: t.amount,
+          note: t.note || null,
+          createdAt: t.createdAt,
+          status: t.status || "completed",
+        })),
+        totals: {
+          sent: totalSent,
+          received: totalReceived,
+          net: totalSent - totalReceived,
+          count: history.length,
+        },
+      });
+    }
+
     if (req.method !== "POST") {
       return res.status(405).json({ error: "Method not allowed" });
     }

@@ -177,6 +177,9 @@ export const transfers = {
   recent() {
     return request("/api/transfers?action=recent");
   },
+  history(accountId) {
+    return request(`/api/transfers?action=history&with=${encodeURIComponent(accountId)}`);
+  },
   lookup(accountId) {
     return request("/api/transfers?action=lookup", {
       method: "POST",

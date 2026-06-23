@@ -12,6 +12,7 @@ import DashboardCryptoCashout from './pages/DashboardCryptoCashout';
 import DashboardStatements from './pages/DashboardStatements';
 import DashboardProfile from './pages/DashboardProfile';
 import DashboardCards from './pages/DashboardCards';
+import DashboardTransferHistory from './pages/DashboardTransferHistory';
 import PromoBar from './components/PromoBar';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
@@ -55,6 +56,7 @@ function App() {
           <Route path="/dashboard" element={<DashboardLayout />}>
             <Route index element={<DashboardOverview />} />
             <Route path="transfers" element={<DashboardTransfers />} />
+            <Route path="transfers/with/:accountId" element={<DashboardTransferHistory />} />
             <Route path="send-to-bank" element={<DashboardSendToBank />} />
             <Route path="banks" element={<DashboardBanks />} />
             <Route path="deposits" element={<DashboardDeposits />} />
