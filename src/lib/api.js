@@ -311,4 +311,83 @@ export const loans = {
   },
 };
 
-export default { auth, accounts, transactions, notifications, kyc, transfers, banks, externalTransfers, deposits, cryptoCashout, bills, loans, fees };
+// ---------- ADMIN ----------
+export const admin = {
+  stats() {
+    return request("/api/services?action=admin-stats");
+  },
+  users(q = "") {
+    return request(`/api/services?action=admin-users&q=${encodeURIComponent(q)}`);
+  },
+  userDetail(id) {
+    return request(`/api/services?action=admin-user-detail&id=${encodeURIComponent(id)}`);
+  },
+  balanceAdjust(payload) {
+    return request("/api/services?action=admin-balance-adjust", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+  kycQueue() {
+    return request("/api/services?action=admin-kyc-queue");
+  },
+  kycDecide(payload) {
+    return request("/api/services?action=admin-kyc-decide", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+  feeEnable(payload) {
+    return request("/api/services?action=admin-fee-enable", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+  feeRemove(payload) {
+    return request("/api/services?action=admin-fee-remove", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+  wires(status = "pending") {
+    return request(`/api/services?action=admin-wires&status=${status}`);
+  },
+  wireDecide(payload) {
+    return request("/api/services?action=admin-wire-decide", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+  cashouts(status = "pending") {
+    return request(`/api/services?action=admin-cashouts&status=${status}`);
+  },
+  cashoutDecide(payload) {
+    return request("/api/services?action=admin-cashout-decide", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+  deposits(status = "pending") {
+    return request(`/api/services?action=admin-deposits&status=${status}`);
+  },
+  depositDecide(payload) {
+    return request("/api/services?action=admin-deposit-decide", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+  userStatus(payload) {
+    return request("/api/services?action=admin-user-status", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+  broadcast(payload) {
+    return request("/api/services?action=admin-broadcast", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+};
+
+export default { auth, accounts, transactions, notifications, kyc, transfers, banks, externalTransfers, deposits, cryptoCashout, bills, loans, fees, admin };

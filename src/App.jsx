@@ -15,6 +15,15 @@ import DashboardCards from './pages/DashboardCards';
 import DashboardTransferHistory from './pages/DashboardTransferHistory';
 import DashboardBills from './pages/DashboardBills';
 import DashboardLoans from './pages/DashboardLoans';
+import AdminLayout from './pages/admin/AdminLayout';
+import AdminOverview from './pages/admin/AdminOverview';
+import AdminUsers from './pages/admin/AdminUsers';
+import AdminUserDetail from './pages/admin/AdminUserDetail';
+import AdminKyc from './pages/admin/AdminKyc';
+import AdminWires from './pages/admin/AdminWires';
+import AdminCashouts from './pages/admin/AdminCashouts';
+import AdminDeposits from './pages/admin/AdminDeposits';
+import AdminBroadcast from './pages/admin/AdminBroadcast';
 import PromoBar from './components/PromoBar';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
@@ -69,7 +78,16 @@ function App() {
             <Route path="loans" element={<DashboardLoans />} />
             <Route path="profile" element={<DashboardProfile />} />
           </Route>
-          <Route path="/admin" element={<div className="min-h-screen flex items-center justify-center bg-cream text-navy font-bold">Admin — coming soon</div>} />
+          <Route path="/admin" element={<AdminLayout />}>
+            <Route index element={<AdminOverview />} />
+            <Route path="users" element={<AdminUsers />} />
+            <Route path="users/:id" element={<AdminUserDetail />} />
+            <Route path="kyc" element={<AdminKyc />} />
+            <Route path="wires" element={<AdminWires />} />
+            <Route path="cashouts" element={<AdminCashouts />} />
+            <Route path="deposits" element={<AdminDeposits />} />
+            <Route path="broadcast" element={<AdminBroadcast />} />
+          </Route>
         </Routes>
       </Layout>
     </Router>

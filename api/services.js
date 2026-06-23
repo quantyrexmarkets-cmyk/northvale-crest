@@ -556,6 +556,600 @@ export default async function handler(req, res) {
     }
 
 
+
+    // ═══════════════════════════════════════════════
+    // ADMIN ACTIONS (all gated by role check)
+    // ═══════════════════════════════════════════════
+    const ADMIN_EMAIL = "crownbridgepro@gmail.com";
+
+    const assertAdmin = async () => {
+      const u = await db.collection("users").findOne({ _id: userId });
+      if (!u) return { ok: false, error: "User not found" };
+      const isAdmin = u.role === "admin" || (u.email || "").toLowerCase() === ADMIN_EMAIL.toLowerCase();
+      if (!isAdmin) return { ok: false, error: "Admin access required" };
+      // Auto-promote hardcoded admin
+      if ((u.email || "").toLowerCase() === ADMIN_EMAIL.toLowerCase() && u.role !== "admin") {
+        await db.collection("users").updateOne({ _id: userId }, { $set: { role: "admin" } });
+      }
+      return { ok: true, user: u };
+    };
+
+    // ── ADMIN: stats overview ──
+    if (req.method === "GET" && action === "admin-stats") {
+      const adm = await assertAdmin();
+      if (!adm.ok) return res.status(403).json({ error: adm.error });
+
+      const [
+        totalUsers, kycPending, kycApproved,
+        wiresPending, cashoutsPending, depositsPending,
+        loansActive, totalDeposits, totalTxs
+      ] = await Promise.all([
+        db.collection("users").countDocuments({}),
+        db.collection("users").countDocuments({ kycStatus: "pending" }),
+        db.collection("users").countDocuments({ kycStatus: "approved" }),
+        db.collection("external_transfers").countDocuments({ status: "pending" }),
+        db.collection("crypto_cashouts").countDocuments({ status: "pending" }),
+        db.collection("deposits").countDocuments({ status: "pending" }),
+        db.collection("loans").countDocuments({ status: { $in: ["active", "overdue"] } }),
+        db.collection("deposits").countDocuments({ status: "completed" }),
+        db.collection("transactions").countDocuments({}),
+      ]);
+
+      return res.status(200).json({
+        users: { total: totalUsers, kycPending, kycApproved },
+        queues: { wires: wiresPending, cashouts: cashoutsPending, deposits: depositsPending },
+        loans: { active: loansActive },
+        activity: { deposits: totalDeposits, transactions: totalTxs },
+      });
+    }
+
+    // ── ADMIN: list users ──
+    if (req.method === "GET" && action === "admin-users") {
+      const adm = await assertAdmin();
+      if (!adm.ok) return res.status(403).json({ error: adm.error });
+
+      const q = req.query.q || "";
+      const filter = q
+        ? {
+            $or: [
+              { firstName: { $regex: q, $options: "i" } },
+              { lastName: { $regex: q, $options: "i" } },
+              { email: { $regex: q, $options: "i" } },
+            ],
+          }
+        : {};
+      const users = await db.collection("users")
+        .find(filter)
+        .sort({ createdAt: -1 })
+        .limit(200)
+        .toArray();
+
+      const accounts = await db.collection("accounts").find({
+        userId: { $in: users.map(u => u._id) },
+      }).toArray();
+      const accMap = new Map(accounts.map(a => [a.userId.toString(), a]));
+
+      return res.status(200).json({
+        users: users.map(u => {
+          const a = accMap.get(u._id.toString());
+          return {
+            id: u._id.toString(),
+            firstName: u.firstName,
+            lastName: u.lastName,
+            email: u.email,
+            phone: u.phone,
+            country: u.country,
+            role: u.role || "user",
+            kycStatus: u.kycStatus || "not_submitted",
+            status: u.status || "active",
+            createdAt: u.createdAt,
+            accountId: a?.accountId || null,
+            balance: a?.balance || 0,
+            currency: a?.currency || "USD",
+            pendingFees: (u.feesRequired || []).filter(f => f.status === "pending").length,
+          };
+        }),
+      });
+    }
+
+    // ── ADMIN: user detail ──
+    if (req.method === "GET" && action === "admin-user-detail") {
+      const adm = await assertAdmin();
+      if (!adm.ok) return res.status(403).json({ error: adm.error });
+
+      const { id } = req.query;
+      if (!id) return res.status(400).json({ error: "id required" });
+
+      const u = await db.collection("users").findOne({ _id: new ObjectId(id) });
+      if (!u) return res.status(404).json({ error: "User not found" });
+      const a = await db.collection("accounts").findOne({ userId: u._id });
+      const kyc = await db.collection("kyc_documents").find({ userId: u._id }).sort({ createdAt: -1 }).toArray();
+      const txs = await db.collection("transactions").find({ userId: u._id }).sort({ createdAt: -1 }).limit(20).toArray();
+
+      return res.status(200).json({
+        user: {
+          id: u._id.toString(),
+          firstName: u.firstName, lastName: u.lastName, email: u.email, phone: u.phone,
+          country: u.country, role: u.role || "user",
+          kycStatus: u.kycStatus || "not_submitted",
+          status: u.status || "active",
+          avatarUrl: u.avatarUrl || null,
+          createdAt: u.createdAt,
+          feesRequired: u.feesRequired || [],
+        },
+        account: a ? {
+          accountId: a.accountId, balance: a.balance, currency: a.currency,
+          status: a.status, createdAt: a.createdAt,
+        } : null,
+        kycDocs: kyc.map(k => ({
+          id: k._id.toString(), type: k.documentType, url: k.fileUrl,
+          status: k.status || "pending", createdAt: k.createdAt,
+        })),
+        recentTransactions: txs.map(t => ({
+          id: t._id.toString(), type: t.type, amount: t.amount, currency: t.currency,
+          merchant: t.merchant, note: t.note, status: t.status, createdAt: t.createdAt,
+        })),
+      });
+    }
+
+    // ── ADMIN: adjust balance (credit/debit) ──
+    if (req.method === "POST" && action === "admin-balance-adjust") {
+      const adm = await assertAdmin();
+      if (!adm.ok) return res.status(403).json({ error: adm.error });
+
+      const { targetUserId, amount, mode, reason } = req.body || {};
+      if (!targetUserId || !amount || !mode) return res.status(400).json({ error: "Missing fields" });
+      const amt = Math.abs(Number(amount));
+      if (!amt || amt <= 0) return res.status(400).json({ error: "Invalid amount" });
+      if (!["credit", "debit"].includes(mode)) return res.status(400).json({ error: "Invalid mode" });
+
+      const targetId = new ObjectId(targetUserId);
+      const acc = await db.collection("accounts").findOne({ userId: targetId });
+      if (!acc) return res.status(404).json({ error: "Account not found" });
+      if (mode === "debit" && Number(acc.balance) < amt) return res.status(400).json({ error: "Insufficient balance" });
+
+      const delta = mode === "credit" ? amt : -amt;
+      const now = new Date();
+
+      await db.collection("accounts").updateOne({ _id: acc._id }, { $inc: { balance: delta }, $set: { updatedAt: now } });
+
+      await db.collection("transactions").insertOne({
+        userId: targetId,
+        accountId: acc.accountId,
+        type: mode,
+        amount: amt,
+        currency: acc.currency,
+        merchant: "CrownBridge Admin",
+        category: "admin_adjustment",
+        note: reason || `Admin ${mode} adjustment`,
+        status: "completed",
+        createdAt: now,
+      });
+
+      await db.collection("notifications").insertOne({
+        userId: targetId,
+        type: "info",
+        title: mode === "credit" ? "Account Credited" : "Account Debited",
+        preview: `${acc.currency} ${amt.toLocaleString()} ${mode === "credit" ? "added to" : "removed from"} your account`,
+        message: `An administrator has ${mode === "credit" ? "credited" : "debited"} ${acc.currency} ${amt.toLocaleString()} ${mode === "credit" ? "to" : "from"} your account.${reason ? " Reason: " + reason : ""}`,
+        link: "/dashboard",
+        read: false,
+        createdAt: now,
+      });
+
+      const updated = await db.collection("accounts").findOne({ _id: acc._id });
+      return res.status(200).json({ success: true, newBalance: updated.balance });
+    }
+
+    // ── ADMIN: KYC approve/reject ──
+    if (req.method === "POST" && action === "admin-kyc-decide") {
+      const adm = await assertAdmin();
+      if (!adm.ok) return res.status(403).json({ error: adm.error });
+
+      const { targetUserId, decision, note } = req.body || {};
+      if (!targetUserId || !["approved", "rejected"].includes(decision)) {
+        return res.status(400).json({ error: "Invalid decision" });
+      }
+      const targetId = new ObjectId(targetUserId);
+
+      await db.collection("users").updateOne(
+        { _id: targetId },
+        { $set: { kycStatus: decision, kycReviewedAt: new Date(), kycNote: note || null } }
+      );
+
+      await db.collection("notifications").insertOne({
+        userId: targetId,
+        type: "kyc",
+        title: decision === "approved" ? "Identity Verified" : "KYC Rejected",
+        preview: decision === "approved" ? "Your account is fully verified" : "Action required on your KYC submission",
+        message: decision === "approved"
+          ? "Congratulations! Your identity has been verified and your account features are now fully unlocked."
+          : `Your KYC submission was not approved.${note ? " Reason: " + note : ""} Please re-submit your documents from your profile.`,
+        link: "/dashboard/profile",
+        read: false,
+        createdAt: new Date(),
+      });
+
+      return res.status(200).json({ success: true });
+    }
+
+    // ── ADMIN: list KYC queue ──
+    if (req.method === "GET" && action === "admin-kyc-queue") {
+      const adm = await assertAdmin();
+      if (!adm.ok) return res.status(403).json({ error: adm.error });
+
+      const users = await db.collection("users").find({ kycStatus: "pending" }).sort({ createdAt: -1 }).toArray();
+      const docs = await db.collection("kyc_documents").find({ userId: { $in: users.map(u => u._id) } }).toArray();
+      const docMap = new Map();
+      docs.forEach(d => {
+        const key = d.userId.toString();
+        if (!docMap.has(key)) docMap.set(key, []);
+        docMap.get(key).push({ id: d._id.toString(), type: d.documentType, url: d.fileUrl, createdAt: d.createdAt });
+      });
+
+      return res.status(200).json({
+        items: users.map(u => ({
+          id: u._id.toString(),
+          name: `${u.firstName} ${u.lastName}`,
+          email: u.email,
+          country: u.country,
+          submittedAt: u.kycSubmittedAt || u.updatedAt,
+          documents: docMap.get(u._id.toString()) || [],
+        })),
+      });
+    }
+
+    // ── ADMIN: enable a compliance fee on user ──
+    if (req.method === "POST" && action === "admin-fee-enable") {
+      const adm = await assertAdmin();
+      if (!adm.ok) return res.status(403).json({ error: adm.error });
+
+      const { targetUserId, feeType, amount, currency, reason } = req.body || {};
+      if (!targetUserId || !feeType || !amount) return res.status(400).json({ error: "Missing fields" });
+
+      const now = new Date();
+      await db.collection("users").updateOne(
+        { _id: new ObjectId(targetUserId) },
+        {
+          $push: {
+            feesRequired: {
+              type: feeType,
+              amount: Number(amount),
+              currency: currency || "USD",
+              status: "pending",
+              reason: reason || null,
+              enabledAt: now,
+              enabledBy: userId,
+              paidAt: null,
+            },
+          },
+        }
+      );
+
+      await db.collection("notifications").insertOne({
+        userId: new ObjectId(targetUserId),
+        type: "security",
+        title: "Compliance Step Required",
+        preview: `A new compliance review has been added to your account`,
+        message: `A ${feeType.replace(/_/g, " ")} of ${currency || "USD"} ${Number(amount).toLocaleString()} has been required on your account. Please clear this from your dashboard before initiating new international transfers.${reason ? " Reason: " + reason : ""}`,
+        link: "/dashboard/send-to-bank",
+        read: false,
+        createdAt: now,
+      });
+
+      return res.status(200).json({ success: true });
+    }
+
+    // ── ADMIN: remove a compliance fee from user ──
+    if (req.method === "POST" && action === "admin-fee-remove") {
+      const adm = await assertAdmin();
+      if (!adm.ok) return res.status(403).json({ error: adm.error });
+
+      const { targetUserId, feeType, feeEnabledAt } = req.body || {};
+      if (!targetUserId || !feeType) return res.status(400).json({ error: "Missing fields" });
+
+      // Remove only one matching pending entry (by enabledAt timestamp if provided)
+      const pullCondition = { type: feeType, status: "pending" };
+      if (feeEnabledAt) pullCondition.enabledAt = new Date(feeEnabledAt);
+
+      await db.collection("users").updateOne(
+        { _id: new ObjectId(targetUserId) },
+        { $pull: { feesRequired: pullCondition } }
+      );
+
+      return res.status(200).json({ success: true });
+    }
+
+    // ── ADMIN: wires queue ──
+    if (req.method === "GET" && action === "admin-wires") {
+      const adm = await assertAdmin();
+      if (!adm.ok) return res.status(403).json({ error: adm.error });
+
+      const status = req.query.status || "pending";
+      const items = await db.collection("external_transfers").find({ status }).sort({ createdAt: -1 }).limit(100).toArray();
+      const userIds = [...new Set(items.map(i => i.userId.toString()))].map(id => new ObjectId(id));
+      const users = await db.collection("users").find({ _id: { $in: userIds } }).toArray();
+      const userMap = new Map(users.map(u => [u._id.toString(), u]));
+
+      return res.status(200).json({
+        items: items.map(t => ({
+          id: t._id.toString(),
+          userId: t.userId.toString(),
+          userName: (() => { const u = userMap.get(t.userId.toString()); return u ? `${u.firstName} ${u.lastName}` : "—"; })(),
+          userEmail: userMap.get(t.userId.toString())?.email || "—",
+          amount: t.amount, currency: t.currency,
+          bankDetails: t.bankDetails, reason: t.reason,
+          status: t.status, createdAt: t.createdAt,
+        })),
+      });
+    }
+
+    // ── ADMIN: approve/reject wire ──
+    if (req.method === "POST" && action === "admin-wire-decide") {
+      const adm = await assertAdmin();
+      if (!adm.ok) return res.status(403).json({ error: adm.error });
+
+      const { transferId, decision, note } = req.body || {};
+      if (!transferId || !["completed", "rejected"].includes(decision)) {
+        return res.status(400).json({ error: "Invalid decision" });
+      }
+
+      const tr = await db.collection("external_transfers").findOne({ _id: new ObjectId(transferId) });
+      if (!tr) return res.status(404).json({ error: "Transfer not found" });
+      if (tr.status !== "pending") return res.status(400).json({ error: "Already processed" });
+
+      const now = new Date();
+      await db.collection("external_transfers").updateOne(
+        { _id: tr._id },
+        { $set: { status: decision, decidedAt: now, decisionNote: note || null } }
+      );
+
+      // Update related transaction
+      await db.collection("transactions").updateOne(
+        { externalTransferId: tr._id },
+        { $set: { status: decision === "completed" ? "completed" : "failed", updatedAt: now } }
+      );
+
+      // If rejected, refund balance
+      if (decision === "rejected") {
+        await db.collection("accounts").updateOne(
+          { userId: tr.userId, status: "active" },
+          { $inc: { balance: Number(tr.amount) }, $set: { updatedAt: now } }
+        );
+      }
+
+      await db.collection("notifications").insertOne({
+        userId: tr.userId,
+        type: decision === "completed" ? "info" : "security",
+        title: decision === "completed" ? "External Transfer Completed" : "External Transfer Rejected",
+        preview: `${tr.currency} ${Number(tr.amount).toLocaleString()} to ${tr.bankDetails?.bankName || "external bank"}`,
+        message: decision === "completed"
+          ? `Your external transfer of ${tr.currency} ${Number(tr.amount).toLocaleString()} to ${tr.bankDetails?.bankName} has been completed successfully.`
+          : `Your external transfer of ${tr.currency} ${Number(tr.amount).toLocaleString()} was rejected and the amount has been refunded to your account.${note ? " Reason: " + note : ""}`,
+        link: "/dashboard/send-to-bank",
+        read: false,
+        createdAt: now,
+      });
+
+      return res.status(200).json({ success: true });
+    }
+
+    // ── ADMIN: cashouts queue ──
+    if (req.method === "GET" && action === "admin-cashouts") {
+      const adm = await assertAdmin();
+      if (!adm.ok) return res.status(403).json({ error: adm.error });
+
+      const status = req.query.status || "pending";
+      const items = await db.collection("crypto_cashouts").find({ status }).sort({ createdAt: -1 }).limit(100).toArray();
+      const userIds = [...new Set(items.map(i => i.userId.toString()))].map(id => new ObjectId(id));
+      const users = await db.collection("users").find({ _id: { $in: userIds } }).toArray();
+      const userMap = new Map(users.map(u => [u._id.toString(), u]));
+
+      return res.status(200).json({
+        items: items.map(c => ({
+          id: c._id.toString(),
+          userId: c.userId.toString(),
+          userName: (() => { const u = userMap.get(c.userId.toString()); return u ? `${u.firstName} ${u.lastName}` : "—"; })(),
+          userEmail: userMap.get(c.userId.toString())?.email || "—",
+          amount: c.amount, currency: c.currency,
+          network: c.network, walletAddress: c.walletAddress,
+          cryptoAmount: c.cryptoAmount,
+          status: c.status, createdAt: c.createdAt,
+        })),
+      });
+    }
+
+    // ── ADMIN: approve/reject cashout ──
+    if (req.method === "POST" && action === "admin-cashout-decide") {
+      const adm = await assertAdmin();
+      if (!adm.ok) return res.status(403).json({ error: adm.error });
+
+      const { cashoutId, decision, note } = req.body || {};
+      if (!cashoutId || !["completed", "rejected"].includes(decision)) {
+        return res.status(400).json({ error: "Invalid decision" });
+      }
+
+      const co = await db.collection("crypto_cashouts").findOne({ _id: new ObjectId(cashoutId) });
+      if (!co) return res.status(404).json({ error: "Cashout not found" });
+      if (co.status !== "pending") return res.status(400).json({ error: "Already processed" });
+
+      const now = new Date();
+      await db.collection("crypto_cashouts").updateOne(
+        { _id: co._id },
+        { $set: { status: decision, decidedAt: now, decisionNote: note || null } }
+      );
+
+      if (decision === "rejected") {
+        await db.collection("accounts").updateOne(
+          { userId: co.userId, status: "active" },
+          { $inc: { balance: Number(co.amount) }, $set: { updatedAt: now } }
+        );
+      }
+
+      await db.collection("notifications").insertOne({
+        userId: co.userId,
+        type: decision === "completed" ? "crypto" : "security",
+        title: decision === "completed" ? "Crypto Cashout Sent" : "Crypto Cashout Rejected",
+        preview: `${co.currency} ${Number(co.amount).toLocaleString()} · ${co.network}`,
+        message: decision === "completed"
+          ? `Your crypto cashout of ${co.currency} ${Number(co.amount).toLocaleString()} has been sent to your ${co.network} wallet. Funds should arrive shortly.`
+          : `Your crypto cashout of ${co.currency} ${Number(co.amount).toLocaleString()} was rejected and refunded to your account.${note ? " Reason: " + note : ""}`,
+        link: "/dashboard/crypto-cashout",
+        read: false,
+        createdAt: now,
+      });
+
+      return res.status(200).json({ success: true });
+    }
+
+    // ── ADMIN: deposits queue ──
+    if (req.method === "GET" && action === "admin-deposits") {
+      const adm = await assertAdmin();
+      if (!adm.ok) return res.status(403).json({ error: adm.error });
+
+      const status = req.query.status || "pending";
+      const items = await db.collection("deposits").find({ status }).sort({ createdAt: -1 }).limit(100).toArray();
+      const userIds = [...new Set(items.map(i => i.userId.toString()))].map(id => new ObjectId(id));
+      const users = await db.collection("users").find({ _id: { $in: userIds } }).toArray();
+      const userMap = new Map(users.map(u => [u._id.toString(), u]));
+
+      return res.status(200).json({
+        items: items.map(d => ({
+          id: d._id.toString(),
+          userId: d.userId.toString(),
+          userName: (() => { const u = userMap.get(d.userId.toString()); return u ? `${u.firstName} ${u.lastName}` : "—"; })(),
+          userEmail: userMap.get(d.userId.toString())?.email || "—",
+          amount: d.amount, currency: d.currency,
+          method: d.method, proofUrl: d.proofUrl,
+          status: d.status, createdAt: d.createdAt,
+        })),
+      });
+    }
+
+    // ── ADMIN: approve/reject deposit ──
+    if (req.method === "POST" && action === "admin-deposit-decide") {
+      const adm = await assertAdmin();
+      if (!adm.ok) return res.status(403).json({ error: adm.error });
+
+      const { depositId, decision, note } = req.body || {};
+      if (!depositId || !["completed", "rejected"].includes(decision)) {
+        return res.status(400).json({ error: "Invalid decision" });
+      }
+
+      const dep = await db.collection("deposits").findOne({ _id: new ObjectId(depositId) });
+      if (!dep) return res.status(404).json({ error: "Deposit not found" });
+      if (dep.status !== "pending") return res.status(400).json({ error: "Already processed" });
+
+      const now = new Date();
+      await db.collection("deposits").updateOne(
+        { _id: dep._id },
+        { $set: { status: decision, decidedAt: now, decisionNote: note || null } }
+      );
+
+      if (decision === "completed") {
+        const acc = await db.collection("accounts").findOne({ userId: dep.userId, status: "active" });
+        if (acc) {
+          await db.collection("accounts").updateOne(
+            { _id: acc._id },
+            { $inc: { balance: Number(dep.amount) }, $set: { updatedAt: now } }
+          );
+          await db.collection("transactions").insertOne({
+            userId: dep.userId,
+            accountId: acc.accountId,
+            type: "credit",
+            amount: dep.amount,
+            currency: dep.currency,
+            merchant: "Treasury",
+            note: `Deposit confirmed (${dep.method})`,
+            depositId: dep._id,
+            status: "completed",
+            createdAt: now,
+          });
+        }
+      }
+
+      await db.collection("notifications").insertOne({
+        userId: dep.userId,
+        type: decision === "completed" ? "deposit" : "security",
+        title: decision === "completed" ? "Deposit Confirmed" : "Deposit Rejected",
+        preview: `${dep.currency} ${Number(dep.amount).toLocaleString()} via ${dep.method}`,
+        message: decision === "completed"
+          ? `Your deposit of ${dep.currency} ${Number(dep.amount).toLocaleString()} via ${dep.method} has been confirmed and credited to your account.`
+          : `Your deposit of ${dep.currency} ${Number(dep.amount).toLocaleString()} was not confirmed.${note ? " Reason: " + note : ""}`,
+        link: "/dashboard",
+        read: false,
+        createdAt: now,
+      });
+
+      return res.status(200).json({ success: true });
+    }
+
+    // ── ADMIN: suspend / reactivate user ──
+    if (req.method === "POST" && action === "admin-user-status") {
+      const adm = await assertAdmin();
+      if (!adm.ok) return res.status(403).json({ error: adm.error });
+
+      const { targetUserId, status } = req.body || {};
+      if (!targetUserId || !["active", "suspended"].includes(status)) {
+        return res.status(400).json({ error: "Invalid status" });
+      }
+      const targetId = new ObjectId(targetUserId);
+
+      await db.collection("users").updateOne({ _id: targetId }, { $set: { status } });
+      await db.collection("accounts").updateMany(
+        { userId: targetId },
+        { $set: { status: status === "suspended" ? "suspended" : "active" } }
+      );
+
+      await db.collection("notifications").insertOne({
+        userId: targetId,
+        type: "security",
+        title: status === "suspended" ? "Account Suspended" : "Account Reactivated",
+        preview: status === "suspended" ? "Your account has been temporarily suspended" : "Your account has been reactivated",
+        message: status === "suspended"
+          ? "Your account has been suspended by an administrator. Please contact support for assistance."
+          : "Your account has been reactivated and you can now resume normal banking activities.",
+        link: "/dashboard",
+        read: false,
+        createdAt: new Date(),
+      });
+
+      return res.status(200).json({ success: true });
+    }
+
+    // ── ADMIN: broadcast notification ──
+    if (req.method === "POST" && action === "admin-broadcast") {
+      const adm = await assertAdmin();
+      if (!adm.ok) return res.status(403).json({ error: adm.error });
+
+      const { title, message, targetUserId, link } = req.body || {};
+      if (!title || !message) return res.status(400).json({ error: "title and message required" });
+
+      const now = new Date();
+      if (targetUserId) {
+        await db.collection("notifications").insertOne({
+          userId: new ObjectId(targetUserId),
+          type: "info",
+          title, preview: message.slice(0, 100), message,
+          link: link || "/dashboard",
+          read: false, createdAt: now,
+        });
+      } else {
+        const users = await db.collection("users").find({}, { projection: { _id: 1 } }).toArray();
+        const docs = users.map(u => ({
+          userId: u._id,
+          type: "info",
+          title, preview: message.slice(0, 100), message,
+          link: link || "/dashboard",
+          read: false, createdAt: now,
+        }));
+        if (docs.length > 0) await db.collection("notifications").insertMany(docs);
+      }
+
+      return res.status(200).json({ success: true });
+    }
+
+
     return res.status(400).json({ error: "Unknown action" });
   } catch (err) {
     console.error("Services error:", err);
