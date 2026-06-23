@@ -84,7 +84,7 @@ export default function DashboardTransferHistory() {
   });
 
   return (
-    <div className="h-screen bg-cream flex flex-col">
+    <div className="fixed inset-0 lg:left-64 top-[73px] bg-cream flex flex-col z-10">
 
       {/* ─────── HEADER ─────── */}
       <header className="bg-navy text-cream flex-shrink-0 z-10">
@@ -207,7 +207,7 @@ export default function DashboardTransferHistory() {
       </div>
 
       {/* ─────── BOTTOM CTA ─────── */}
-      <div className="flex-shrink-0 bg-white border-t border-navy/10 px-4 py-4 safe-area-bottom">
+      <div className="flex-shrink-0 bg-white border-t border-navy/10 px-4 py-4 pb-safe">
         <button
           onClick={() => navigate(`/dashboard/transfers?to=${user?.accountId}`)}
           className="w-full bg-gold hover:bg-gold/90 text-navy font-bold text-sm tracking-[0.15em] uppercase py-4 rounded-xl flex items-center justify-center gap-2 transition-colors shadow-lg shadow-gold/20"
