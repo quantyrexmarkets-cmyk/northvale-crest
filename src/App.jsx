@@ -24,13 +24,14 @@ import AdminWires from './pages/admin/AdminWires';
 import AdminCashouts from './pages/admin/AdminCashouts';
 import AdminDeposits from './pages/admin/AdminDeposits';
 import AdminBroadcast from './pages/admin/AdminBroadcast';
+import AdminSignIn from './pages/admin/AdminSignIn';
 import PromoBar from './components/PromoBar';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import Home from './pages/Home';
 
 // Routes that should render WITHOUT the public layout (no PromoBar/Navbar/Footer)
-const AUTH_ROUTES = ['/signin', '/signup', '/forgot-password'];
+const AUTH_ROUTES = ['/signin', '/signup', '/forgot-password', '/admin/signin'];
 const APP_ROUTES = ['/dashboard', '/admin'];
 
 function Layout({ children }) {
@@ -64,6 +65,7 @@ function App() {
           <Route path="/signin" element={<SignIn />} />
           <Route path="/signup" element={<SignUp />} />
           <Route path="/forgot-password" element={<div className="min-h-screen flex items-center justify-center bg-cream text-navy font-bold">Forgot Password — coming next</div>} />
+          <Route path="/admin/signin" element={<AdminSignIn />} />
           <Route path="/dashboard" element={<DashboardLayout />}>
             <Route index element={<DashboardOverview />} />
             <Route path="transfers" element={<DashboardTransfers />} />

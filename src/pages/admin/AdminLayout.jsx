@@ -26,7 +26,7 @@ export default function AdminLayout() {
 
   useEffect(() => {
     if (!auth.isLoggedIn()) {
-      navigate('/signin');
+      navigate('/admin/signin');
       return;
     }
     adminApi.stats()
@@ -52,7 +52,7 @@ export default function AdminLayout() {
 
   const handleLogout = () => {
     auth.logout();
-    navigate('/signin');
+    navigate('/admin/signin');
   };
 
   return (
