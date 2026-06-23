@@ -183,38 +183,26 @@ export default function DashboardTransferHistory() {
                   transition={{ duration: 0.25 }}
                   className={`flex ${isSent ? 'justify-end' : 'justify-start'}`}
                 >
-                  <div className={`max-w-[78%] ${isSent ? 'items-end' : 'items-start'} flex flex-col gap-1`}>
+                  <div className={`max-w-[70%] ${isSent ? 'items-end' : 'items-start'} flex flex-col gap-1`}>
                     <div
-                      className={`relative px-4 py-3 ${
+                      className={`px-3.5 py-2 ${
                         isSent
-                          ? 'bg-gradient-to-br from-navy to-[#101d3a] text-cream rounded-2xl rounded-tr-md'
-                          : 'bg-white border border-navy/10 text-navy rounded-2xl rounded-tl-md'
+                          ? 'bg-navy text-cream rounded-2xl rounded-tr-sm'
+                          : 'bg-white border border-navy/10 text-navy rounded-2xl rounded-tl-sm'
                       }`}
                       style={{
                         boxShadow: isSent
-                          ? '0 6px 16px -4px rgba(10, 18, 38, 0.35), 0 2px 4px -1px rgba(201, 162, 39, 0.1)'
-                          : '0 2px 8px -2px rgba(10, 18, 38, 0.08)',
+                          ? '0 3px 8px -2px rgba(10, 18, 38, 0.25)'
+                          : '0 1px 4px -1px rgba(10, 18, 38, 0.06)',
                       }}
                     >
-                      {/* Subtle gold accent line on sent bubbles */}
-                      {isSent && (
-                        <div className="absolute top-0 left-4 right-4 h-px bg-gradient-to-r from-transparent via-gold/30 to-transparent" />
-                      )}
-
-                      <div className="flex items-baseline gap-1.5">
-                        <span className={`text-[11px] font-bold tracking-wider ${isSent ? 'text-gold/70' : 'text-navy/40'}`}>
-                          {isSent ? 'SENT' : 'RECEIVED'}
-                        </span>
-                      </div>
-                      <p className={`text-xl font-bold tracking-tight mt-0.5 ${isSent ? 'text-gold' : 'text-green-700'}`}>
+                      <p className={`text-base font-bold tracking-tight ${isSent ? 'text-gold' : 'text-green-700'}`}>
                         {isSent ? '−' : '+'}{symbol}{formatAmount(item.amount)}
                       </p>
                       {item.note && (
-                        <div className={`mt-2 pt-2 border-t ${isSent ? 'border-cream/10' : 'border-navy/8'}`}>
-                          <p className={`text-xs italic ${isSent ? 'text-cream/70' : 'text-navy/60'}`}>
-                            "{item.note}"
-                          </p>
-                        </div>
+                        <p className={`text-[11px] mt-1 ${isSent ? 'text-cream/70' : 'text-navy/60'}`}>
+                          {item.note}
+                        </p>
                       )}
                     </div>
                     <div className={`flex items-center gap-1.5 px-2 ${isSent ? 'flex-row-reverse' : ''}`}>
