@@ -41,6 +41,7 @@ export default function DashboardTransfers() {
  const [result, setResult] = useState(null);
  const [recents, setRecents] = useState([]);
  const [recentsLoading, setRecentsLoading] = useState(true);
+ const [quickMode, setQuickMode] = useState(false); // true when recipient picked from recent
 
  // Load recent recipients
  useEffect(() => {
@@ -64,11 +65,10 @@ export default function DashboardTransfers() {
   try {
    const info = await transfers.lookup(recipient.accountId);
    setRecipientInfo(info);
-   // Don't auto-advance — let user enter amount on step 1 first
-   // But scroll to amount input
+   setQuickMode(true);
    setTimeout(() => {
     document.getElementById('amount-input')?.focus();
-   }, 100);
+   }, 150);
   } catch (err) {
    setError(err.message || 'Could not load recipient');
   } finally {
@@ -76,12 +76,26 @@ export default function DashboardTransfers() {
   }
  };
 
+ const exitQuickMode = () => {
+  setQuickMode(false);
+  setRecipientInfo(null);
+  setRecipientId('');
+  setAmount('');
+ };
+
  const handleVerifyAndContinue = async (e) => {
   e.preventDefault();
   setError('');
+  if (!amount || Number(amount) <= 0) return setError('Enter a valid amount');
+
+  // Quick mode: recipient already verified, skip lookup
+  if (quickMode && recipientInfo) {
+   setStep(2);
+   return;
+  }
+
   if (!recipientId.trim()) return setError('Enter a recipient Account ID');
   if (!/^cb-/i.test(recipientId.trim())) return setError('Invalid format. Use CB-XXXX-XXXX-XXXX');
-  if (!amount || Number(amount) <= 0) return setError('Enter a valid amount');
 
   setLoading(true);
   try {
@@ -111,6 +125,7 @@ export default function DashboardTransfers() {
 
  const reset = () => {
   setStep(1);
+  setQuickMode(false);
   setRecipientId('');
   setRecipientInfo(null);
   setAmount('');

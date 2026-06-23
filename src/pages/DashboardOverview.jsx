@@ -7,6 +7,7 @@ import {
   Eye, EyeOff, Plus, Sparkles, AlertCircle, Copy, Check
 } from 'lucide-react';
 import { accounts as accountsApi, transactions as transactionsApi } from '../lib/api';
+import TransactionReceiptModal from '../components/TransactionReceiptModal';
 
 const CURRENCY_SYMBOLS = {
   // Major
@@ -64,6 +65,7 @@ export default function DashboardOverview() {
   const { profile } = useOutletContext();
   const [accounts, setAccounts] = useState([]);
   const [transactions, setTransactions] = useState([]);
+  const [selectedTx, setSelectedTx] = useState(null);
   const [loading, setLoading] = useState(true);
   const [hideBalance, setHideBalance] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -407,5 +409,14 @@ export default function DashboardOverview() {
         </motion.div>
       )}
     </div>
+
+      {/* Transaction Receipt Modal */}
+      {selectedTx && (
+        <TransactionReceiptModal
+          tx={selectedTx}
+          currency={primaryCurrency}
+          onClose={() => setSelectedTx(null)}
+        />
+      )}
   );
 }
