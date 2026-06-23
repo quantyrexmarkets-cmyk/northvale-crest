@@ -199,7 +199,7 @@ export default function DashboardTransfers() {
        return (
         <button
          key={r.accountId}
-         onClick={() => handleQuickSelect(r)}
+         onClick={() => navigate(`/dashboard/transfers/with/${r.accountId}`)}
          disabled={loading}
          className={`flex-shrink-0 flex flex-col items-center gap-2 group transition-all ${
           isSelected ? 'opacity-100' : 'opacity-90 hover:opacity-100'
