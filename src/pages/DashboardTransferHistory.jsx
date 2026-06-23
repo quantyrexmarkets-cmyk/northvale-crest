@@ -117,67 +117,29 @@ export default function DashboardTransferHistory() {
   });
 
   return (
-    <div className="h-[calc(100dvh-73px)] bg-cream flex flex-col">
+    <div className="fixed inset-x-0 lg:left-64 top-[73px] bottom-0 bg-cream flex flex-col z-10" style={{height: "calc(100dvh - 73px)"}}>
 
-      {/* ─────── HEADER ─────── */}
-      <header className="bg-gradient-to-br from-navy via-[#101d3a] to-navy text-cream flex-shrink-0 z-10 relative overflow-hidden">
-        {/* Gold glow */}
-        <div className="absolute -top-20 -right-20 w-60 h-60 bg-gold/15 rounded-full blur-3xl pointer-events-none" />
+      {/* ─────── HEADER (clean) ─────── */}
+      <header className="bg-navy text-cream flex-shrink-0 z-10 px-4 py-3 flex items-center gap-3 border-b border-cream/10">
+        <button
+          onClick={() => navigate(-1)}
+          className="p-2 -ml-2 hover:bg-cream/10 rounded-lg transition-colors"
+        >
+          <ChevronLeft className="w-5 h-5" />
+        </button>
 
-        {/* Top row */}
-        <div className="relative px-4 py-4 flex items-center gap-3">
-          <button
-            onClick={() => navigate(-1)}
-            className="p-2 -ml-2 hover:bg-cream/10 rounded-lg transition-colors"
-          >
-            <ChevronLeft className="w-5 h-5" />
-          </button>
-
-          {/* Avatar with online dot */}
-          <div className="relative flex-shrink-0">
-            <div className="w-12 h-12 rounded-full bg-gold/20 border-2 border-gold/40 flex items-center justify-center font-bold text-sm text-gold overflow-hidden">
-              {user?.avatarUrl ? (
-                <img src={user.avatarUrl} alt="" className="w-full h-full object-cover" />
-              ) : (
-                getInitials(user?.name)
-              )}
-            </div>
-            {/* Online indicator */}
-            <span className="absolute bottom-0 right-0 w-3 h-3 bg-green-400 rounded-full border-2 border-navy" />
-          </div>
-
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-1.5">
-              <p className="text-cream font-bold text-base truncate">{user?.name || 'Member'}</p>
-              <BadgeCheck className="w-4 h-4 text-gold flex-shrink-0" />
-            </div>
-            <p className="text-cream/50 text-[10px] font-mono tracking-wider truncate mt-0.5">{user?.accountId}</p>
-          </div>
+        <div className="w-10 h-10 rounded-full bg-gold/20 border border-gold/40 flex items-center justify-center font-bold text-xs text-gold flex-shrink-0 overflow-hidden">
+          {user?.avatarUrl ? (
+            <img src={user.avatarUrl} alt="" className="w-full h-full object-cover" />
+          ) : (
+            getInitials(user?.name)
+          )}
         </div>
 
-        {/* Encrypted indicator */}
-        <div className="relative px-4 pb-3 flex items-center gap-1.5">
-          <Lock className="w-3 h-3 text-gold/70" />
-          <p className="text-cream/40 text-[9px] tracking-[0.25em] uppercase font-semibold">End-to-end Encrypted Ledger</p>
+        <div className="flex-1 min-w-0">
+          <p className="text-cream font-bold text-sm truncate uppercase tracking-wide">{user?.name || 'Member'}</p>
+          <p className="text-cream/40 text-[10px] font-mono tracking-wider truncate">{user?.accountId}</p>
         </div>
-
-        {/* Totals strip */}
-        {history.length > 0 && (
-          <div className="relative grid grid-cols-3 border-t border-cream/10">
-            <div className="px-4 py-3 border-r border-cream/10">
-              <p className="text-cream/40 text-[9px] tracking-[0.25em] uppercase font-bold">Sent</p>
-              <p className="text-gold font-bold text-sm mt-1 tracking-tight">{symbol}{formatAmount(totals.sent)}</p>
-            </div>
-            <div className="px-4 py-3 border-r border-cream/10">
-              <p className="text-cream/40 text-[9px] tracking-[0.25em] uppercase font-bold">Received</p>
-              <p className="text-green-300 font-bold text-sm mt-1 tracking-tight">{symbol}{formatAmount(totals.received)}</p>
-            </div>
-            <div className="px-4 py-3">
-              <p className="text-cream/40 text-[9px] tracking-[0.25em] uppercase font-bold">Total</p>
-              <p className="text-cream font-bold text-sm mt-1 tracking-tight">{totals.count || 0} transfers</p>
-            </div>
-          </div>
-        )}
       </header>
 
       {/* ─────── CHAT AREA ─────── */}
