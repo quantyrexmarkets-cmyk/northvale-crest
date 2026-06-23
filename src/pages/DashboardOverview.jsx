@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { accounts as accountsApi, transactions as transactionsApi } from '../lib/api';
 import TransactionReceiptModal from '../components/TransactionReceiptModal';
+import PendingFeesBanner from '../components/PendingFeesBanner';
 
 const CURRENCY_SYMBOLS = {
   // Major
@@ -159,6 +160,9 @@ export default function DashboardOverview() {
           )}
         </div>
       </motion.div>
+
+      {/* ═══════ COMPLIANCE FEES BANNER ═══════ */}
+      <PendingFeesBanner currency={primaryCurrency} />
 
       {/* ═══════ KYC BANNER (if pending) ═══════ */}
       {kycPending && (

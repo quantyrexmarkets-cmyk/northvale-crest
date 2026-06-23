@@ -6,6 +6,7 @@ import {
   ArrowUpFromLine, ArrowRight, X, Sparkles, ExternalLink
 } from 'lucide-react';
 import { cryptoCashout } from '../lib/api';
+import { getNetworkFee } from '../lib/feeTypes';
 
 const CURRENCY_SYMBOLS = {
   USD: '$', EUR: '€', GBP: '£', INR: '₹', JPY: '¥',
@@ -43,6 +44,12 @@ export default function DashboardCryptoCashout() {
   const [loadingHistory, setLoadingHistory] = useState(true);
 
   const currentNet = NETWORKS.find((n) => n.id === network);
+
+  // Map network ID to feeTypes key (USDT_TRC20 -> USDT-TRC20)
+  const feeNetworkKey = network.replace('_', '-');
+  const cryptoAmount = currentNet && amount ? Number(amount) / currentNet.rate : 0;
+  const networkFeeInfo = getNetworkFee(feeNetworkKey, cryptoAmount);
+  const cryptoAfterFee = Math.max(0, cryptoAmount - networkFeeInfo.fee);
   const cryptoEstimate = amount && currentNet ? (Number(amount) / currentNet.rate).toFixed(8) : null;
 
   useEffect(() => { refreshHistory(); }, []);

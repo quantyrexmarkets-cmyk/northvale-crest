@@ -1,0 +1,80 @@
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { motion } from 'framer-motion';
+import { Lock, ChevronRight } from 'lucide-react';
+import { fees as feesApi } from '../lib/api';
+
+const CURRENCY_SYMBOLS = {
+  USD: '$', EUR: '€', GBP: '£', INR: '₹', JPY: '¥',
+  CAD: 'C$', AUD: 'A$', NGN: '₦', ZAR: 'R', AED: 'د.إ',
+  KES: 'KSh', GHS: '₵', EGP: 'E£', PKR: '₨', BDT: '৳',
+  SGD: 'S$', MYR: 'RM', IDR: 'Rp', PHP: '₱', THB: '฿',
+  VND: '₫', CNY: '¥', HKD: 'HK$', KRW: '₩', TRY: '₺',
+  BRL: 'R$', MXN: 'Mex$', SAR: '﷼',
+};
+
+function fmt(n) {
+  return Number(n || 0).toLocaleString(undefined, {
+    minimumFractionDigits: 2, maximumFractionDigits: 2,
+  });
+}
+
+export default function PendingFeesBanner({ currency = 'USD' }) {
+  const [pending, setPending] = useState([]);
+  const [total, setTotal] = useState(0);
+  const [loaded, setLoaded] = useState(false);
+
+  const symbol = CURRENCY_SYMBOLS[currency] || currency + ' ';
+
+  useEffect(() => {
+    feesApi.list()
+      .then(({ pending: list = [], pendingTotal = 0 }) => {
+        setPending(list);
+        setTotal(pendingTotal);
+      })
+      .catch(() => {})
+      .finally(() => setLoaded(true));
+  }, []);
+
+  if (!loaded || pending.length === 0) return null;
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: -8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.4 }}
+      className="mb-6"
+    >
+      <Link
+        to="/dashboard/send-to-bank"
+        className="group relative block bg-gradient-to-br from-navy via-[#101d3a] to-navy rounded-xl overflow-hidden border border-gold/20 hover:border-gold/40 transition-all"
+      >
+        <div className="absolute -top-16 -right-16 w-40 h-40 bg-gold/15 rounded-full blur-3xl pointer-events-none" />
+
+        <div className="relative px-5 py-4 flex items-center gap-4">
+          <div className="w-11 h-11 rounded-lg bg-gold/15 border border-gold/30 flex items-center justify-center flex-shrink-0">
+            <Lock className="w-5 h-5 text-gold" />
+          </div>
+
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-2">
+              <p className="text-gold text-[10px] tracking-[0.3em] uppercase font-bold">Action Required</p>
+              <span className="w-1 h-1 rounded-full bg-gold/40" />
+              <p className="text-white/60 text-[10px] tracking-wider uppercase">{pending.length} pending</p>
+            </div>
+            <p className="text-white font-bold text-sm mt-1 truncate">
+              {pending.length === 1
+                ? `1 compliance step pending`
+                : `${pending.length} compliance steps pending`}
+            </p>
+            <p className="text-white/50 text-[11px] mt-0.5">
+              Total: <span className="text-gold font-bold">{symbol}{fmt(total)}</span> · Tap to resolve
+            </p>
+          </div>
+
+          <ChevronRight className="w-4 h-4 text-white/40 group-hover:text-gold group-hover:translate-x-1 transition-all flex-shrink-0" />
+        </div>
+      </Link>
+    </motion.div>
+  );
+}
