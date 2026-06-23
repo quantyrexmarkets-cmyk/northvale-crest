@@ -197,15 +197,15 @@ export const transfers = {
 
 // ---------- Linked Banks ----------
 export const banks = {
-  list() { return request("/api/banks"); },
+  list() { return request("/api/banking?action=banks-list"); },
   add(payload) {
-    return request("/api/banks?action=add", {
+    return request("/api/banking?action=banks-add", {
       method: "POST",
       body: JSON.stringify(payload),
     });
   },
   remove(bankId) {
-    return request("/api/banks?action=delete", {
+    return request("/api/banking?action=banks-delete", {
       method: "POST",
       body: JSON.stringify({ bankId }),
     });
@@ -214,9 +214,9 @@ export const banks = {
 
 // ---------- External Transfers ----------
 export const externalTransfers = {
-  list() { return request("/api/external-transfers"); },
+  list() { return request("/api/banking?action=external-list"); },
   send(payload) {
-    return request("/api/external-transfers", {
+    return request("/api/banking?action=external-send", {
       method: "POST",
       body: JSON.stringify(payload),
     });
