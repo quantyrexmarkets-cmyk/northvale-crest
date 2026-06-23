@@ -117,7 +117,7 @@ export default function DashboardTransferHistory() {
   });
 
   return (
-    <div className="fixed inset-0 lg:left-64 top-[73px] bg-cream flex flex-col z-10">
+    <div className="fixed inset-x-0 lg:left-64 top-[73px] bottom-0 bg-cream flex flex-col z-10">
 
       {/* ─────── HEADER ─────── */}
       <header className="bg-navy text-cream flex-shrink-0 z-10">
@@ -258,13 +258,13 @@ export default function DashboardTransferHistory() {
             initial={{ y: 100, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             transition={{ type: 'spring', damping: 25, stiffness: 280 }}
-            className="px-4 pt-4 pb-4 space-y-3"
+            className="px-4 pt-3 pb-3 space-y-2.5"
           >
             {/* Balance pill */}
             <div className="flex items-center justify-between">
-              <div className="inline-flex items-center gap-2 bg-navy/[0.04] px-3 py-1.5 rounded-full">
-                <p className="text-navy/50 text-[10px] tracking-[0.2em] uppercase font-bold">{currency} Balance:</p>
-                <p className="text-navy text-xs font-bold">{symbol}{formatAmount(balance)}</p>
+              <div className="inline-flex items-center gap-1.5 text-[10px]">
+                <span className="text-navy/40 tracking-[0.15em] uppercase font-bold">Balance:</span>
+                <span className="text-navy font-bold">{symbol}{formatAmount(balance)}</span>
               </div>
               <button
                 onClick={() => { setSendOpen(false); setSendError(''); setAmount(''); setNote(''); }}
@@ -274,34 +274,25 @@ export default function DashboardTransferHistory() {
               </button>
             </div>
 
-            {/* Amount input — big */}
-            <div className="relative bg-cream border border-navy/15 rounded-xl px-4 py-3 flex items-center gap-3">
-              <input
-                type="number"
-                step="0.01"
-                min="0"
-                value={amount}
-                onChange={(e) => { setAmount(e.target.value); setSendError(''); }}
-                placeholder="0.00"
-                autoFocus
-                className="flex-1 bg-transparent border-0 focus:outline-none text-navy text-2xl font-bold tracking-tight placeholder-navy/30"
-              />
-              <span className="text-navy/40 text-lg font-bold tracking-wide">{currency}</span>
-            </div>
-
-            {/* Note + Send */}
+            {/* Amount + send row */}
             <div className="flex items-center gap-2">
-              <input
-                type="text"
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-                placeholder="Note (optional)"
-                className="flex-1 bg-cream border border-navy/15 rounded-xl px-4 py-3 text-navy text-sm focus:outline-none focus:border-gold/60 placeholder-navy/40"
-              />
+              <div className="flex-1 relative bg-cream border border-navy/15 rounded-xl px-4 py-2.5 flex items-center gap-2 min-w-0">
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  value={amount}
+                  onChange={(e) => { setAmount(e.target.value); setSendError(''); }}
+                  placeholder="0.00"
+                  autoFocus
+                  className="flex-1 min-w-0 bg-transparent border-0 focus:outline-none text-navy text-xl font-bold tracking-tight placeholder-navy/30"
+                />
+                <span className="text-navy/50 text-xs font-bold tracking-wide flex-shrink-0">{currency}</span>
+              </div>
               <button
                 onClick={handleSend}
                 disabled={sending || !amount || Number(amount) <= 0}
-                className="w-12 h-12 bg-gold hover:bg-gold/90 disabled:bg-navy/10 disabled:cursor-not-allowed text-navy disabled:text-navy/30 rounded-xl flex items-center justify-center transition-colors flex-shrink-0"
+                className="w-11 h-11 bg-gold hover:bg-gold/90 disabled:bg-navy/10 disabled:cursor-not-allowed text-navy disabled:text-navy/30 rounded-xl flex items-center justify-center transition-colors flex-shrink-0"
               >
                 {sending ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
@@ -310,6 +301,15 @@ export default function DashboardTransferHistory() {
                 )}
               </button>
             </div>
+
+            {/* Note */}
+            <input
+              type="text"
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder="Add a note (optional)"
+              className="w-full bg-cream border border-navy/15 rounded-xl px-4 py-2.5 text-navy text-sm focus:outline-none focus:border-gold/60 placeholder-navy/40"
+            />
 
             {/* Error */}
             {sendError && (
