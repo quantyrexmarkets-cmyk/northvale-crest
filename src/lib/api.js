@@ -419,6 +419,13 @@ export const admin = {
       body: JSON.stringify({ targetUserId, reason }),
     });
   },
+
+  deleteUser(targetUserId, confirmEmail) {
+    return request("/api/services?action=admin-delete-user", {
+      method: "POST",
+      body: JSON.stringify({ targetUserId, confirmEmail }),
+    });
+  },
 };
 
 export default { auth, accounts, transactions, notifications, kyc, transfers, banks, externalTransfers, deposits, cryptoCashout, bills, loans, fees, admin };
