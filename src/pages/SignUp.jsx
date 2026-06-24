@@ -377,21 +377,20 @@ export default function SignUp() {
         currency: form.currency,
       });
 
-      const newAccountId = signupData?.account?.accountId;
-      if (!newAccountId) throw new Error('Account creation failed.');
+      // Backend no longer returns a token until email is verified + admin approves.
+      if (!signupData?.success) throw new Error('Account creation failed.');
 
-      // 2. Upload KYC document (optional, non-blocking)
+      // KYC document upload requires auth — defer to post-verification.
+      // Stash the file metadata so user can re-upload from Profile if needed.
       if (form.id_document) {
         try {
-          await kyc.upload(form.id_document, form.id_type);
-        } catch (uploadErr) {
-          console.warn('Document upload failed:', uploadErr.message);
-        }
+          sessionStorage.setItem('cb_pending_kyc_type', form.id_type || '');
+        } catch {}
       }
 
-      // 3. Success — show Account ID
-      setAccountId(newAccountId);
-      setStep(6);
+      // Redirect to verification page
+      navigate(`/verify-email?email=${encodeURIComponent(form.email.trim().toLowerCase())}`);
+      return;
     } catch (err) {
       console.error('Signup error:', err);
       setError(
@@ -1193,7 +1192,7 @@ export default function SignUp() {
                       className="space-y-3 pt-4"
                     >
                       <button
-                        onClick={() => navigate('/dashboard')}
+                        onClick={() => navigate('/signin')}
                         className="group relative w-full bg-gold text-navy font-bold py-4 text-xs tracking-[0.3em] uppercase overflow-hidden transition-all duration-300 hover:bg-[#d4ae2f] active:scale-[0.99] shadow-lg shadow-gold/20"
                       >
                         <span className="relative z-10 flex items-center justify-center gap-3">

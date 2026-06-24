@@ -2,6 +2,8 @@ import React from 'react';
 import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
 import SignIn from './pages/SignIn';
 import SignUp from './pages/SignUp';
+import VerifyEmail from './pages/VerifyEmail';
+import AccountPending from './pages/AccountPending';
 import DashboardLayout from './pages/DashboardLayout';
 import DashboardOverview from './pages/DashboardOverview';
 import DashboardTransfers from './pages/DashboardTransfers';
@@ -24,6 +26,7 @@ import AdminWires from './pages/admin/AdminWires';
 import AdminCashouts from './pages/admin/AdminCashouts';
 import AdminDeposits from './pages/admin/AdminDeposits';
 import AdminBroadcast from './pages/admin/AdminBroadcast';
+import AdminPendingApprovals from './pages/admin/AdminPendingApprovals';
 import AdminSignIn from './pages/admin/AdminSignIn';
 import PromoBar from './components/PromoBar';
 import Navbar from './components/Navbar';
@@ -31,7 +34,7 @@ import Footer from './components/Footer';
 import Home from './pages/Home';
 
 // Routes that should render WITHOUT the public layout (no PromoBar/Navbar/Footer)
-const AUTH_ROUTES = ['/signin', '/signup', '/forgot-password', '/admin/signin'];
+const AUTH_ROUTES = ['/signin', '/signup', '/forgot-password', '/admin/signin', '/verify-email', '/account-pending'];
 const APP_ROUTES = ['/dashboard', '/admin'];
 
 function Layout({ children }) {
@@ -64,6 +67,8 @@ function App() {
           <Route path="/about" element={<div className="p-20 text-center">About — coming next</div>} />
           <Route path="/signin" element={<SignIn />} />
           <Route path="/signup" element={<SignUp />} />
+            <Route path="/verify-email" element={<VerifyEmail />} />
+            <Route path="/account-pending" element={<AccountPending />} />
           <Route path="/forgot-password" element={<div className="min-h-screen flex items-center justify-center bg-cream text-navy font-bold">Forgot Password — coming next</div>} />
           <Route path="/admin/signin" element={<AdminSignIn />} />
           <Route path="/dashboard" element={<DashboardLayout />}>
@@ -85,6 +90,7 @@ function App() {
             <Route path="users" element={<AdminUsers />} />
             <Route path="users/:id" element={<AdminUserDetail />} />
             <Route path="kyc" element={<AdminKyc />} />
+            <Route path="pending-approvals" element={<AdminPendingApprovals />} />
             <Route path="wires" element={<AdminWires />} />
             <Route path="cashouts" element={<AdminCashouts />} />
             <Route path="deposits" element={<AdminDeposits />} />

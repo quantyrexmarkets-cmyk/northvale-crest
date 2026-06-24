@@ -7,8 +7,8 @@ export function cryptoCashoutSubmittedEmail({ name, amount, currency, asset, net
     subject: `💎 Crypto Withdrawal Submitted — ${formatMoney(amount, currency)}`,
     html: baseLayout({
       preheader: 'Your crypto withdrawal is being processed.',
-      heroIcon: '💎',
-      heroBg: '#b58616',
+      icon: 'crypto',
+      status: 'pending',
       title: 'Crypto Withdrawal Submitted',
       intro: `Hi ${firstName}, your crypto withdrawal request has been received and is being reviewed by our settlement team.`,
       infoRows: [

@@ -7,8 +7,8 @@ export function loanApprovedEmail({ name, productName, amount, currency, tenureM
     subject: `🏛 Loan Approved — ${formatMoney(amount, currency)}`,
     html: baseLayout({
       preheader: 'Your loan has been approved and disbursed.',
-      heroIcon: '🏛',
-      heroBg: '#0a8a3f',
+      icon: 'doc',
+      status: 'success',
       title: 'Loan Approved & Disbursed',
       intro: `Congratulations ${firstName}! Your ${escapeHtml(productName || 'loan')} application has been approved. Funds have been disbursed to your CrownBridge Pro account.`,
       infoRows: [

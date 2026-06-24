@@ -7,8 +7,8 @@ export function cryptoCashoutRejectedEmail({ name, amount, currency, asset, reas
     subject: `❌ Crypto Withdrawal Declined — ${formatMoney(amount, currency)}`,
     html: baseLayout({
       preheader: 'Your crypto withdrawal was not approved. Funds refunded.',
-      heroIcon: '❌',
-      heroBg: '#b1432a',
+      icon: 'x',
+      status: 'failed',
       title: 'Crypto Withdrawal Declined',
       intro: `Hi ${firstName}, your crypto withdrawal could not be processed. The full amount has been <strong>refunded to your account balance</strong>.`,
       infoRows: [

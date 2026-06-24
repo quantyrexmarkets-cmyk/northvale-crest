@@ -52,11 +52,26 @@ export const auth = {
       method: "POST",
       body: JSON.stringify(payload),
     });
+    // New flow: server returns needsVerification=true, NO token until verified+approved
     if (data.token) {
       setToken(data.token);
       setStoredUser(data.user);
     }
     return data;
+  },
+
+  async verifyEmail(email, code) {
+    return request("/api/auth/me?action=verify-email", {
+      method: "POST",
+      body: JSON.stringify({ email, code }),
+    });
+  },
+
+  async resendCode(email) {
+    return request("/api/auth/me?action=resend-code", {
+      method: "POST",
+      body: JSON.stringify({ email }),
+    });
   },
 
   async login(identifier, password) {
@@ -386,6 +401,22 @@ export const admin = {
     return request("/api/services?action=admin-broadcast", {
       method: "POST",
       body: JSON.stringify(payload),
+    });
+  },
+
+  pendingQueue() {
+    return request("/api/services?action=admin-pending-queue");
+  },
+  approveUser(targetUserId) {
+    return request("/api/services?action=admin-approve-user", {
+      method: "POST",
+      body: JSON.stringify({ targetUserId }),
+    });
+  },
+  rejectUser(targetUserId, reason) {
+    return request("/api/services?action=admin-reject-user", {
+      method: "POST",
+      body: JSON.stringify({ targetUserId, reason }),
     });
   },
 };

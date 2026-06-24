@@ -7,8 +7,8 @@ export function cryptoCashoutApprovedEmail({ name, amount, currency, asset, netw
     subject: `✅ Crypto Withdrawal Sent — ${formatMoney(amount, currency)}`,
     html: baseLayout({
       preheader: 'Your crypto withdrawal has been broadcast to the network.',
-      heroIcon: '✅',
-      heroBg: '#0a8a3f',
+      icon: 'check',
+      status: 'success',
       title: 'Crypto Withdrawal Sent',
       intro: `Hi ${firstName}, your crypto withdrawal has been approved and broadcast to the ${network || 'blockchain'} network.`,
       infoRows: [

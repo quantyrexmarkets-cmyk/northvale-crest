@@ -7,8 +7,8 @@ export function transferSentEmail({ name, amount, currency, recipientName, recip
     subject: `💸 Transfer Sent — ${formatMoney(amount, currency)}`,
     html: baseLayout({
       preheader: `You sent ${formatMoney(amount, currency)} to ${recipientName || recipientAccountId}.`,
-      heroIcon: '💸',
-      heroBg: '#0a1226',
+      icon: 'sent',
+      status: 'info',
       title: 'Transfer Sent',
       intro: `Hi ${firstName}, your transfer was completed successfully.`,
       infoRows: [

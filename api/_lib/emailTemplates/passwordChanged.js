@@ -8,8 +8,8 @@ export function passwordChangedEmail({ name, when, ip }) {
     subject: '🔐 Your Password Was Changed',
     html: baseLayout({
       preheader: 'Security alert: password updated on your account.',
-      heroIcon: '🔐',
-      heroBg: '#0a1226',
+      icon: 'lock',
+      status: 'security',
       title: 'Password Changed',
       intro: `Hi ${firstName}, this is a security confirmation that your CrownBridge Pro account password was successfully changed.`,
       infoRows: [

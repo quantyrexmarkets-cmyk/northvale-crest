@@ -7,8 +7,8 @@ export function kycRejectedEmail({ name, reason }) {
     subject: '⚠️ KYC Verification — Action Required',
     html: baseLayout({
       preheader: 'Additional information is required.',
-      heroIcon: '⚠️',
-      heroBg: '#b1432a',
+      icon: 'x',
+      status: 'failed',
       title: 'Verification Needs Attention',
       intro: `Hi ${firstName}, we were unable to verify your identity with the documents provided. Please re-submit clear, valid documents to complete verification.`,
       infoRows: reason ? [

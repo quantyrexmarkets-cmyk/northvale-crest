@@ -7,8 +7,8 @@ export function complianceFeeEmail({ name, feeName, amount, currency, reason }) 
     subject: `🔔 Action Required: ${feeName || 'Compliance Fee'}`,
     html: baseLayout({
       preheader: 'A compliance fee is required to release your transfer.',
-      heroIcon: '🔔',
-      heroBg: '#b58616',
+      icon: 'bell',
+      status: 'pending',
       title: 'Compliance Fee Required',
       intro: `Hi ${firstName}, in order to release your pending international transfer, our compliance team requires the following fee to be settled. This is a standard requirement for cross-border settlements.`,
       infoRows: [

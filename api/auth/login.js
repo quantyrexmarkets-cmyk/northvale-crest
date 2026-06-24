@@ -5,6 +5,7 @@ export default async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
+
   if (req.method === "OPTIONS") return res.status(200).end();
 
   if (req.method !== "POST") {
@@ -22,7 +23,6 @@ export default async function handler(req, res) {
 
     let user;
     if (isAccountId) {
-      // Find by account ID
       const account = await db
         .collection("accounts")
         .findOne({ accountId: identifier.toUpperCase() });
@@ -31,7 +31,6 @@ export default async function handler(req, res) {
       }
       user = await db.collection("users").findOne({ _id: account.userId });
     } else {
-      // Find by email
       user = await db
         .collection("users")
         .findOne({ email: identifier.toLowerCase() });
@@ -46,11 +45,48 @@ export default async function handler(req, res) {
       return res.status(401).json({ error: "Invalid credentials" });
     }
 
+    // ── Account status checks (skip for admin) ──
+    const isAdmin = user.role === "admin";
+
+    if (!isAdmin) {
+      // Block 1: Email not verified
+      if (user.emailVerified === false) {
+        return res.status(403).json({
+          error: "Please verify your email to continue.",
+          code: "EMAIL_NOT_VERIFIED",
+          email: user.email,
+        });
+      }
+
+      // Block 2: Email verified but admin hasn't approved yet
+      if (user.adminApproved === false) {
+        return res.status(403).json({
+          error: "Your account is pending admin review. We'll email you once approved.",
+          code: "ADMIN_APPROVAL_PENDING",
+          email: user.email,
+        });
+      }
+
+      // Block 3: Account suspended
+      if (user.suspended === true) {
+        return res.status(403).json({
+          error: "Your account has been suspended. Contact support.",
+          code: "ACCOUNT_SUSPENDED",
+        });
+      }
+    }
+
     const token = signToken({
       userId: user._id.toString(),
       email: user.email,
       role: user.role,
     });
+
+    // Update last sign-in timestamp (non-blocking)
+    db.collection("users").updateOne(
+      { _id: user._id },
+      { $set: { lastSignIn: new Date() } }
+    ).catch(() => {});
 
     return res.status(200).json({
       success: true,

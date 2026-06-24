@@ -7,8 +7,8 @@ export function depositPendingEmail({ name, amount, currency, method, reference 
     subject: `⏳ Deposit Submitted — ${formatMoney(amount, currency)}`,
     html: baseLayout({
       preheader: 'Your deposit is being processed.',
-      heroIcon: '⏳',
-      heroBg: '#b58616',
+      icon: 'clock',
+      status: 'pending',
       title: 'Deposit Submitted',
       intro: `Hi ${firstName}, we've received your deposit request. It will be credited to your account once funds are verified by our settlement team.`,
       infoRows: [

@@ -7,8 +7,8 @@ export function wireRejectedEmail({ name, amount, currency, reason, reference })
     subject: `❌ Wire Transfer Declined — ${formatMoney(amount, currency)}`,
     html: baseLayout({
       preheader: 'Your wire transfer was not approved. Funds refunded.',
-      heroIcon: '❌',
-      heroBg: '#b1432a',
+      icon: 'x',
+      status: 'failed',
       title: 'Wire Transfer Declined',
       intro: `Hi ${firstName}, your wire transfer could not be processed. The full amount has been <strong>refunded to your account balance</strong>.`,
       infoRows: [

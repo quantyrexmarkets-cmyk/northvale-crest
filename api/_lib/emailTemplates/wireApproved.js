@@ -7,8 +7,8 @@ export function wireApprovedEmail({ name, amount, currency, beneficiary, referen
     subject: `✅ Wire Transfer Approved — ${formatMoney(amount, currency)}`,
     html: baseLayout({
       preheader: 'Your wire has been approved and is in transit.',
-      heroIcon: '✅',
-      heroBg: '#0a8a3f',
+      icon: 'check',
+      status: 'success',
       title: 'Wire Approved',
       intro: `Hi ${firstName}, your wire transfer has been approved by our compliance team and is now in transit to the beneficiary bank.`,
       infoRows: [

@@ -41,9 +41,19 @@ export default function SignIn() {
         navigate(data.user.role === 'admin' ? '/admin' : '/dashboard');
       }
     } catch (err) {
+      const msg = err?.message || '';
+      // Handle backend status codes
+      if (msg.toLowerCase().includes('verify your email') || msg.includes('EMAIL_NOT_VERIFIED')) {
+        navigate(`/verify-email?email=${encodeURIComponent(credential)}`);
+        return;
+      }
+      if (msg.toLowerCase().includes('pending admin review') || msg.includes('ADMIN_APPROVAL_PENDING')) {
+        navigate(`/account-pending?email=${encodeURIComponent(credential)}`);
+        return;
+      }
       setError(
         err.message?.includes('Invalid credentials')
-          ? 'Incorrect Account ID or password. Please try again.'
+          ? 'Email or password is incorrect.'
           : err.message || 'Something went wrong. Please try again.'
       );
     } finally {

@@ -7,8 +7,8 @@ export function transferReceivedEmail({ name, amount, currency, senderName, send
     subject: `📥 You Received ${formatMoney(amount, currency)}`,
     html: baseLayout({
       preheader: `${senderName || 'A CrownBridge user'} sent you ${formatMoney(amount, currency)}.`,
-      heroIcon: '📥',
-      heroBg: '#0a8a3f',
+      icon: 'received',
+      status: 'success',
       title: 'Funds Received',
       intro: `Hi ${firstName}, you've received a transfer from another CrownBridge Pro user.`,
       infoRows: [

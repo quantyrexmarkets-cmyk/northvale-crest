@@ -7,8 +7,8 @@ export function welcomeEmail({ name, accountId }) {
     subject: '👋 Welcome to CrownBridge Pro',
     html: baseLayout({
       preheader: 'Your private banking account is ready.',
-      heroIcon: '👋',
-      heroBg: '#0a1226',
+      icon: 'wave',
+      status: 'success',
       title: `Welcome, ${firstName}`,
       intro: `Your CrownBridge Pro account has been created successfully. You can now access global private banking, transfers, deposits, cards, and more — all from a single secure dashboard.`,
       infoRows: [

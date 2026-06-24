@@ -7,8 +7,8 @@ export function depositConfirmedEmail({ name, amount, currency, newBalance, meth
     subject: `💰 Deposit Confirmed — ${formatMoney(amount, currency)}`,
     html: baseLayout({
       preheader: `Your deposit of ${formatMoney(amount, currency)} has been credited.`,
-      heroIcon: '💰',
-      heroBg: '#0a8a3f',
+      icon: 'dollar',
+      status: 'success',
       title: 'Deposit Confirmed',
       intro: `Hi ${firstName}, your deposit has been confirmed and credited to your CrownBridge Pro account.`,
       infoRows: [

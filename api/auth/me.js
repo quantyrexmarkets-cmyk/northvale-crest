@@ -4,6 +4,9 @@ import { uploadToCloudinary } from "../_lib/cloudinary.js";
 import { ObjectId } from "mongodb";
 import { sendEmail } from "../_lib/email.js";
 import { passwordChangedEmail } from "../_lib/emailTemplates/passwordChanged.js";
+import { emailVerificationEmail } from "../_lib/emailTemplates/emailVerification.js";
+import { accountApprovedEmail } from "../_lib/emailTemplates/accountApproved.js";
+import { signToken } from "../_lib/auth.js";
 
 export const config = {
   api: { bodyParser: { sizeLimit: "8mb" } },
@@ -21,6 +24,106 @@ export default async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
 
   if (req.method === "OPTIONS") return res.status(200).end();
+
+  // ── PUBLIC ACTIONS (no auth required) ──
+  if (req.method === "POST" && (req.query.action === "verify-email" || req.query.action === "resend-code")) {
+    const db = await getDb();
+    const users = db.collection("users");
+    const accounts = db.collection("accounts");
+    const action = req.query.action;
+
+    try {
+      // ── VERIFY EMAIL ──
+      if (action === "verify-email") {
+        const { email, code } = req.body || {};
+        if (!email || !code) return res.status(400).json({ error: "Email and code required" });
+
+        const user = await users.findOne({ email: String(email).toLowerCase() });
+        if (!user) return res.status(404).json({ error: "Account not found" });
+        if (user.emailVerified) return res.status(400).json({ error: "Email already verified" });
+        if (!user.emailVerificationCode) return res.status(400).json({ error: "No code on file. Request a new one." });
+        if (user.emailVerificationExpires && new Date(user.emailVerificationExpires) < new Date()) {
+          return res.status(400).json({ error: "Code expired. Request a new one." });
+        }
+        if (String(code).trim() !== String(user.emailVerificationCode)) {
+          return res.status(401).json({ error: "Invalid code" });
+        }
+
+        await users.updateOne(
+          { _id: user._id },
+          {
+            $set: {
+              emailVerified: true,
+              emailVerifiedAt: new Date(),
+              updatedAt: new Date(),
+            },
+            $unset: {
+              emailVerificationCode: "",
+              emailVerificationExpires: "",
+            },
+          }
+        );
+
+        // Notify admin queue (via notification or just status flag — already in DB)
+        return res.status(200).json({
+          success: true,
+          message: "Email verified. Your account is now pending admin review.",
+          adminApproved: !!user.adminApproved,
+        });
+      }
+
+      // ── RESEND CODE ──
+      if (action === "resend-code") {
+        const { email } = req.body || {};
+        if (!email) return res.status(400).json({ error: "Email required" });
+
+        const user = await users.findOne({ email: String(email).toLowerCase() });
+        if (!user) return res.status(404).json({ error: "Account not found" });
+        if (user.emailVerified) return res.status(400).json({ error: "Email already verified" });
+
+        // Throttle: don't allow resend within 60 seconds of last issue
+        if (user.emailVerificationExpires) {
+          const issuedAt = new Date(user.emailVerificationExpires).getTime() - 15 * 60 * 1000;
+          if (Date.now() - issuedAt < 60 * 1000) {
+            return res.status(429).json({ error: "Please wait a moment before requesting another code." });
+          }
+        }
+
+        const newCode = String(Math.floor(100000 + Math.random() * 900000));
+        const newExpires = new Date(Date.now() + 15 * 60 * 1000);
+
+        await users.updateOne(
+          { _id: user._id },
+          {
+            $set: {
+              emailVerificationCode: newCode,
+              emailVerificationExpires: newExpires,
+              updatedAt: new Date(),
+            },
+          }
+        );
+
+        // Send email
+        try {
+          const tpl = emailVerificationEmail({
+            name: `${user.firstName || ""} ${user.lastName || ""}`.trim(),
+            code: newCode,
+          });
+          sendEmail({ to: user.email, subject: tpl.subject, html: tpl.html })
+            .catch(e => console.error("[resend-code] email failed:", e?.message));
+        } catch (e) {
+          console.error("[resend-code] email build failed:", e?.message);
+        }
+
+        return res.status(200).json({ success: true, message: "Code resent." });
+      }
+    } catch (err) {
+      console.error("verify-email/resend-code error:", err);
+      return res.status(500).json({ error: "Internal server error" });
+    }
+  }
+
+
 
   const auth = requireAuth(req, res);
   if (!auth) return;

@@ -1,7 +1,7 @@
 import { getDb } from "../_lib/mongodb.js";
-import { hashPassword, signToken } from "../_lib/auth.js";
+import { hashPassword } from "../_lib/auth.js";
 import { sendEmail } from "../_lib/email.js";
-import { welcomeEmail } from "../_lib/emailTemplates/welcome.js";
+import { emailVerificationEmail } from "../_lib/emailTemplates/emailVerification.js";
 
 function generateAccountId() {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -17,6 +17,11 @@ async function generateUniqueAccountId(col) {
     if (!exists) return id;
   }
   throw new Error("Could not generate unique account ID");
+}
+
+function generateVerificationCode() {
+  // 6-digit code, zero-padded
+  return String(Math.floor(100000 + Math.random() * 900000));
 }
 
 export default async function handler(req, res) {
@@ -48,16 +53,22 @@ export default async function handler(req, res) {
     const users = db.collection("users");
     const accounts = db.collection("accounts");
 
-    const existing = await users.findOne({ email: email.toLowerCase() });
+    const normalizedEmail = email.toLowerCase();
+    const existing = await users.findOne({ email: normalizedEmail });
     if (existing) return res.status(409).json({ error: "Email already registered" });
 
     const passwordHash = await hashPassword(password);
 
     const ADMIN_EMAIL = "crownbridgestratabank@gmail.com";
-    const role = email.toLowerCase() === ADMIN_EMAIL ? "admin" : "user";
+    const isAdmin = normalizedEmail === ADMIN_EMAIL;
+    const role = isAdmin ? "admin" : "user";
+
+    // Verification code (15-minute expiry)
+    const verificationCode = generateVerificationCode();
+    const verificationExpires = new Date(Date.now() + 15 * 60 * 1000);
 
     const newUser = {
-      email: email.toLowerCase(),
+      email: normalizedEmail,
       passwordHash,
       firstName, lastName,
       phone: phone || null,
@@ -74,6 +85,12 @@ export default async function handler(req, res) {
       role,
       kycStatus: "pending",
       verified: false,
+      // ── NEW: email + admin verification flow ──
+      emailVerified: isAdmin ? true : false,           // admin auto-verified
+      emailVerificationCode: isAdmin ? null : verificationCode,
+      emailVerificationExpires: isAdmin ? null : verificationExpires,
+      adminApproved: isAdmin ? true : false,            // admin auto-approved
+      adminApprovedAt: isAdmin ? new Date() : null,
       createdAt: new Date(),
       updatedAt: new Date(),
     };
@@ -92,36 +109,29 @@ export default async function handler(req, res) {
       createdAt: new Date(),
     });
 
-    const token = signToken({
-      userId: userId.toString(),
-      email: newUser.email,
-      role,
-    });
-
-    // 📧 Send welcome email (non-blocking)
-    try {
-      const tpl = welcomeEmail({
-        name: `${firstName} ${lastName}`.trim(),
-        accountId,
-      });
-      sendEmail({ to: newUser.email, subject: tpl.subject, html: tpl.html })
-        .catch(e => console.error("[signup] welcome email failed:", e?.message));
-    } catch (e) {
-      console.error("[signup] welcome email build failed:", e?.message);
+    // 📧 Send verification email (unless admin auto-verified)
+    if (!isAdmin) {
+      try {
+        const tpl = emailVerificationEmail({
+          name: `${firstName} ${lastName}`.trim(),
+          code: verificationCode,
+        });
+        sendEmail({ to: normalizedEmail, subject: tpl.subject, html: tpl.html })
+          .catch(e => console.error("[signup] verification email failed:", e?.message));
+      } catch (e) {
+        console.error("[signup] verification email build failed:", e?.message);
+      }
     }
 
+    // ── Response: NO token, NO auto-login ──
+    // Frontend should redirect to /verify-email
     return res.status(201).json({
       success: true,
-      token,
-      user: {
-        id: userId.toString(),
-        email: newUser.email,
-        firstName, lastName,
-        role,
-        kycStatus: "pending",
-        accountId,
-      },
-      account: { accountId, currency, balance: 0 },
+      needsVerification: !isAdmin,
+      email: normalizedEmail,
+      message: isAdmin
+        ? "Admin account created. You can sign in now."
+        : "Account created. Please check your email for a 6-digit verification code.",
     });
   } catch (err) {
     console.error("Signup error:", err);

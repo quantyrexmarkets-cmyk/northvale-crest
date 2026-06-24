@@ -7,8 +7,8 @@ export function kycSubmittedEmail({ name }) {
     subject: '🪪 KYC Documents Received',
     html: baseLayout({
       preheader: 'Your verification is now under review.',
-      heroIcon: '🪪',
-      heroBg: '#0a1226',
+      icon: 'shield',
+      status: 'pending',
       title: 'KYC Submitted',
       intro: `Hi ${firstName}, we've received your identity documents and they're now under review by our compliance team. This typically takes <strong>1–3 business days</strong>.`,
       infoRows: [

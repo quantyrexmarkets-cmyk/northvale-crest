@@ -7,8 +7,8 @@ export function kycApprovedEmail({ name }) {
     subject: '✅ KYC Approved — Full Access Unlocked',
     html: baseLayout({
       preheader: 'Your identity has been verified.',
-      heroIcon: '✅',
-      heroBg: '#0a8a3f',
+      icon: 'check',
+      status: 'success',
       title: 'Identity Verified',
       intro: `Congratulations ${firstName}! Your identity has been verified. Your CrownBridge Pro account is now fully active with access to <strong>transfers, deposits, cards, loans, and bill payments</strong>.`,
       infoRows: [

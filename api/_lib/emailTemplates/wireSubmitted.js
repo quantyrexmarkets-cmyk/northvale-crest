@@ -7,8 +7,8 @@ export function wireSubmittedEmail({ name, amount, currency, beneficiary, bankNa
     subject: `🏦 Wire Transfer Submitted — ${formatMoney(amount, currency)}`,
     html: baseLayout({
       preheader: 'Your international wire is being processed.',
-      heroIcon: '🏦',
-      heroBg: '#b58616',
+      icon: 'bank',
+      status: 'pending',
       title: 'Wire Transfer Submitted',
       intro: `Hi ${firstName}, your wire transfer request has been received and is being processed by our settlement team. International wires typically clear in <strong>1–5 business days</strong>.`,
       infoRows: [
