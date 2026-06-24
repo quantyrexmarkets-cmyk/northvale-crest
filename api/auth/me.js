@@ -5,8 +5,6 @@ import { ObjectId } from "mongodb";
 import { sendEmail } from "../_lib/email.js";
 import { passwordChangedEmail } from "../_lib/emailTemplates/passwordChanged.js";
 import { emailVerificationEmail } from "../_lib/emailTemplates/emailVerification.js";
-import { accountApprovedEmail } from "../_lib/emailTemplates/accountApproved.js";
-import { signToken } from "../_lib/auth.js";
 
 export const config = {
   api: { bodyParser: { sizeLimit: "8mb" } },
@@ -25,20 +23,21 @@ export default async function handler(req, res) {
 
   if (req.method === "OPTIONS") return res.status(200).end();
 
-  // ── PUBLIC ACTIONS (no auth required) ──
+  // ─────────────────────────────────────────────────────
+  // PUBLIC ACTIONS (no auth required)
+  // ─────────────────────────────────────────────────────
   if (req.method === "POST" && (req.query.action === "verify-email" || req.query.action === "resend-code")) {
-    const db = await getDb();
-    const users = db.collection("users");
-    const accounts = db.collection("accounts");
-    const action = req.query.action;
-
     try {
+      const db = await getDb();
+      const users = db.collection("users");
+      const action = req.query.action;
+
       // ── VERIFY EMAIL ──
       if (action === "verify-email") {
         const { email, code } = req.body || {};
         if (!email || !code) return res.status(400).json({ error: "Email and code required" });
 
-        const user = await users.findOne({ email: String(email).toLowerCase() });
+        const user = await users.findOne({ email: String(email).toLowerCase().trim() });
         if (!user) return res.status(404).json({ error: "Account not found" });
         if (user.emailVerified) return res.status(400).json({ error: "Email already verified" });
         if (!user.emailVerificationCode) return res.status(400).json({ error: "No code on file. Request a new one." });
@@ -64,7 +63,6 @@ export default async function handler(req, res) {
           }
         );
 
-        // Notify admin queue (via notification or just status flag — already in DB)
         return res.status(200).json({
           success: true,
           message: "Email verified. Your account is now pending admin review.",
@@ -77,11 +75,11 @@ export default async function handler(req, res) {
         const { email } = req.body || {};
         if (!email) return res.status(400).json({ error: "Email required" });
 
-        const user = await users.findOne({ email: String(email).toLowerCase() });
+        const user = await users.findOne({ email: String(email).toLowerCase().trim() });
         if (!user) return res.status(404).json({ error: "Account not found" });
         if (user.emailVerified) return res.status(400).json({ error: "Email already verified" });
 
-        // Throttle: don't allow resend within 60 seconds of last issue
+        // Throttle: 60s between resends
         if (user.emailVerificationExpires) {
           const issuedAt = new Date(user.emailVerificationExpires).getTime() - 15 * 60 * 1000;
           if (Date.now() - issuedAt < 60 * 1000) {
@@ -103,14 +101,11 @@ export default async function handler(req, res) {
           }
         );
 
-        // Send email
         try {
-          const tpl = emailVerificationEmail({
-            name: `${user.firstName || ""} ${user.lastName || ""}`.trim(),
-            code: newCode,
-          });
+          const fullName = ((user.firstName || "") + " " + (user.lastName || "")).trim();
+          const tpl = emailVerificationEmail({ name: fullName, code: newCode });
           sendEmail({ to: user.email, subject: tpl.subject, html: tpl.html })
-            .catch(e => console.error("[resend-code] email failed:", e?.message));
+            .catch((e) => console.error("[resend-code] email failed:", e?.message));
         } catch (e) {
           console.error("[resend-code] email build failed:", e?.message);
         }
@@ -123,8 +118,9 @@ export default async function handler(req, res) {
     }
   }
 
-
-
+  // ─────────────────────────────────────────────────────
+  // AUTHENTICATED ROUTES BELOW
+  // ─────────────────────────────────────────────────────
   const auth = requireAuth(req, res);
   if (!auth) return;
 
@@ -232,7 +228,6 @@ export default async function handler(req, res) {
           createdAt: now,
         });
 
-        // 📧 Send password changed security alert email (non-blocking)
         try {
           if (user.email) {
             const ip =
@@ -240,13 +235,10 @@ export default async function handler(req, res) {
               req.headers["x-real-ip"] ||
               req.socket?.remoteAddress ||
               null;
-            const tpl = passwordChangedEmail({
-              name: `${user.firstName || ""} ${user.lastName || ""}`.trim(),
-              when: now,
-              ip,
-            });
+            const fullName = ((user.firstName || "") + " " + (user.lastName || "")).trim();
+            const tpl = passwordChangedEmail({ name: fullName, when: now, ip });
             sendEmail({ to: user.email, subject: tpl.subject, html: tpl.html })
-              .catch(e => console.error("[me] password email failed:", e?.message));
+              .catch((e) => console.error("[me] password email failed:", e?.message));
           }
         } catch (e) {
           console.error("[me] password email build failed:", e?.message);
