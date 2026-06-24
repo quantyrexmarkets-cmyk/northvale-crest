@@ -1,13 +1,23 @@
 import { getDb } from "./_lib/mongodb.js";
 import { requireAuth } from "./_lib/auth.js";
 import { ObjectId } from "mongodb";
+import { sendEmail } from "./_lib/email.js";
+import { cryptoCashoutSubmittedEmail } from "./_lib/emailTemplates/cryptoCashoutSubmitted.js";
 
 const VALID_NETWORKS = ["BTC", "USDT_TRC20", "USDT_ERC20", "ETH"];
+
+const NETWORK_LABELS = {
+  BTC: { asset: "BTC", network: "Bitcoin" },
+  ETH: { asset: "ETH", network: "Ethereum" },
+  USDT_TRC20: { asset: "USDT", network: "TRC-20 (Tron)" },
+  USDT_ERC20: { asset: "USDT", network: "ERC-20 (Ethereum)" },
+};
 
 export default async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
+
   if (req.method === "OPTIONS") return res.status(200).end();
 
   const auth = requireAuth(req, res);
@@ -106,6 +116,30 @@ export default async function handler(req, res) {
       });
 
       const updated = await db.collection("accounts").findOne({ _id: account._id });
+
+      // 📧 Send crypto cashout submitted email (non-blocking)
+      try {
+        const user = await db.collection("users").findOne(
+          { _id: userId },
+          { projection: { email: 1, firstName: 1, lastName: 1 } }
+        );
+        if (user?.email) {
+          const labels = NETWORK_LABELS[network] || { asset: network, network: network };
+          const tpl = cryptoCashoutSubmittedEmail({
+            name: `${user.firstName || ""} ${user.lastName || ""}`.trim(),
+            amount: amt,
+            currency: account.currency,
+            asset: labels.asset,
+            network: labels.network,
+            walletAddress: walletAddress.trim(),
+            reference: cashoutId.toString().slice(-10).toUpperCase(),
+          });
+          sendEmail({ to: user.email, subject: tpl.subject, html: tpl.html })
+            .catch(e => console.error("[crypto-cashout] email failed:", e?.message));
+        }
+      } catch (e) {
+        console.error("[crypto-cashout] email build failed:", e?.message);
+      }
 
       return res.status(201).json({
         success: true,

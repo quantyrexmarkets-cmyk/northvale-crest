@@ -1,11 +1,14 @@
 import { getDb } from "./_lib/mongodb.js";
 import { requireAuth } from "./_lib/auth.js";
 import { ObjectId } from "mongodb";
+import { sendEmail } from "./_lib/email.js";
+import { wireSubmittedEmail } from "./_lib/emailTemplates/wireSubmitted.js";
 
 export default async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
+
   if (req.method === "OPTIONS") return res.status(200).end();
 
   const auth = requireAuth(req, res);
@@ -130,7 +133,7 @@ export default async function handler(req, res) {
       // ── COMPLIANCE FEE CHECK ──
       const senderUser = await db.collection("users").findOne(
         { _id: userId },
-        { projection: { feesRequired: 1 } }
+        { projection: { feesRequired: 1, email: 1, firstName: 1, lastName: 1 } }
       );
       const pendingFees = (senderUser?.feesRequired || []).filter(f => f.status === "pending");
       if (pendingFees.length > 0) {
@@ -227,6 +230,25 @@ export default async function handler(req, res) {
       });
 
       const updated = await db.collection("accounts").findOne({ _id: sender._id });
+
+      // 📧 Send wire submitted email (non-blocking)
+      try {
+        if (senderUser?.email) {
+          const tpl = wireSubmittedEmail({
+            name: `${senderUser.firstName || ""} ${senderUser.lastName || ""}`.trim(),
+            amount: amt,
+            currency: sender.currency,
+            beneficiary: bankDetails.holderName,
+            bankName: bankDetails.bankName,
+            country: bankDetails.country,
+            reference: transferId.toString().slice(-10).toUpperCase(),
+          });
+          sendEmail({ to: senderUser.email, subject: tpl.subject, html: tpl.html })
+            .catch(e => console.error("[banking] wire email failed:", e?.message));
+        }
+      } catch (e) {
+        console.error("[banking] email build failed:", e?.message);
+      }
 
       return res.status(200).json({
         success: true,

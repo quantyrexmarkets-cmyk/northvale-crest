@@ -1,13 +1,18 @@
 import { getDb } from "./_lib/mongodb.js";
 import { requireAuth } from "./_lib/auth.js";
 import { ObjectId } from "mongodb";
+import { sendEmail } from "./_lib/email.js";
+import { transferSentEmail } from "./_lib/emailTemplates/transferSent.js";
+import { transferReceivedEmail } from "./_lib/emailTemplates/transferReceived.js";
 
 export default async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
+
   if (req.method === "OPTIONS") return res.status(200).end();
-    const auth = requireAuth(req, res);
+
+  const auth = requireAuth(req, res);
   if (!auth) return;
 
   const db = await getDb();
@@ -35,11 +40,9 @@ export default async function handler(req, res) {
         { $limit: 8 },
       ]).toArray();
 
-      // Always look up the latest name from users collection
       const enriched = await Promise.all(recent.map(async (r) => {
         let name = r.recipientName;
         if (!name || name === "Unknown") {
-          // Try via toUserId first
           if (r.toUserId) {
             const u = await db.collection("users").findOne(
               { _id: r.toUserId },
@@ -47,7 +50,6 @@ export default async function handler(req, res) {
             );
             if (u) name = `${u.firstName || ""} ${u.lastName || ""}`.trim();
           }
-          // Fallback: look up via account
           if (!name) {
             const acc = await db.collection("accounts").findOne({ accountId: r.toAccountId });
             if (acc) {
@@ -77,7 +79,6 @@ export default async function handler(req, res) {
       const withAccountId = (req.query.with || "").trim().toUpperCase();
       if (!withAccountId) return res.status(400).json({ error: "Missing 'with' parameter" });
 
-      // Find the other user's account
       const otherAccount = await db.collection("accounts").findOne({ accountId: withAccountId });
       if (!otherAccount) return res.status(404).json({ error: "User not found" });
 
@@ -86,10 +87,8 @@ export default async function handler(req, res) {
         { projection: { firstName: 1, lastName: 1, avatarUrl: 1 } }
       );
 
-      // Get my account
       const myAccount = await db.collection("accounts").findOne({ userId: meId });
 
-      // Get all transfers between us (both directions)
       const history = await db.collection("transfers").find({
         $or: [
           { fromUserId: meId, toAccountId: withAccountId },
@@ -157,6 +156,7 @@ export default async function handler(req, res) {
     if (action === "send") {
       const { toAccountId, amount, note } = req.body || {};
       if (!toAccountId || !amount) return res.status(400).json({ error: "Recipient and amount required" });
+
       const amt = Number(amount);
       if (isNaN(amt) || amt <= 0) return res.status(400).json({ error: "Invalid amount" });
 
@@ -179,8 +179,14 @@ export default async function handler(req, res) {
 
       const now = new Date();
       const transferId = new ObjectId();
-      const recipientUser = await db.collection("users").findOne({ _id: recipient.userId }, { projection: { firstName: 1, lastName: 1 } });
-      const senderUser = await db.collection("users").findOne({ _id: senderUserId }, { projection: { firstName: 1, lastName: 1 } });
+      const recipientUser = await db.collection("users").findOne(
+        { _id: recipient.userId },
+        { projection: { firstName: 1, lastName: 1, email: 1 } }
+      );
+      const senderUser = await db.collection("users").findOne(
+        { _id: senderUserId },
+        { projection: { firstName: 1, lastName: 1, email: 1 } }
+      );
       const recipientName = recipientUser ? `${recipientUser.firstName} ${recipientUser.lastName}` : "Unknown";
       const senderName = senderUser ? `${senderUser.firstName} ${senderUser.lastName}` : "Unknown";
 
@@ -231,6 +237,39 @@ export default async function handler(req, res) {
       ]);
 
       const updated = await accounts.findOne({ _id: sender._id });
+      const updatedRecipient = await accounts.findOne({ _id: recipient._id });
+
+      // 📧 Send emails to both parties (non-blocking)
+      try {
+        if (senderUser?.email) {
+          const tpl = transferSentEmail({
+            name: senderName,
+            amount: amt,
+            currency: sender.currency,
+            recipientName,
+            recipientAccountId: recipient.accountId,
+            newBalance: updated.balance,
+            note: note || null,
+          });
+          sendEmail({ to: senderUser.email, subject: tpl.subject, html: tpl.html })
+            .catch(e => console.error("[transfers] sender email failed:", e?.message));
+        }
+        if (recipientUser?.email) {
+          const tpl = transferReceivedEmail({
+            name: recipientName,
+            amount: amt,
+            currency: sender.currency,
+            senderName,
+            senderAccountId: sender.accountId,
+            newBalance: updatedRecipient.balance,
+            note: note || null,
+          });
+          sendEmail({ to: recipientUser.email, subject: tpl.subject, html: tpl.html })
+            .catch(e => console.error("[transfers] recipient email failed:", e?.message));
+        }
+      } catch (e) {
+        console.error("[transfers] email build failed:", e?.message);
+      }
 
       return res.status(200).json({
         success: true,

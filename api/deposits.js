@@ -2,6 +2,8 @@ import { getDb } from "./_lib/mongodb.js";
 import { requireAuth } from "./_lib/auth.js";
 import { uploadToCloudinary } from "./_lib/cloudinary.js";
 import { ObjectId } from "mongodb";
+import { sendEmail } from "./_lib/email.js";
+import { depositPendingEmail } from "./_lib/emailTemplates/depositPending.js";
 
 export const config = {
   api: { bodyParser: { sizeLimit: "10mb" } },
@@ -11,6 +13,7 @@ export default async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
+
   if (req.method === "OPTIONS") return res.status(200).end();
 
   const auth = requireAuth(req, res);
@@ -93,6 +96,27 @@ export default async function handler(req, res) {
         read: false,
         createdAt: now,
       });
+
+      // 📧 Send deposit pending email (non-blocking)
+      try {
+        const user = await db.collection("users").findOne(
+          { _id: userId },
+          { projection: { email: 1, firstName: 1, lastName: 1 } }
+        );
+        if (user?.email) {
+          const tpl = depositPendingEmail({
+            name: `${user.firstName || ""} ${user.lastName || ""}`.trim(),
+            amount: amt,
+            currency: account.currency,
+            method: method === "wire" ? "Bank Wire" : "Crypto",
+            reference: reference?.trim() || null,
+          });
+          sendEmail({ to: user.email, subject: tpl.subject, html: tpl.html })
+            .catch(e => console.error("[deposits] email failed:", e?.message));
+        }
+      } catch (e) {
+        console.error("[deposits] email build failed:", e?.message);
+      }
 
       return res.status(201).json({
         success: true,
