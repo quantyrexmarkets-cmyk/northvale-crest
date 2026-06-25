@@ -8,7 +8,6 @@ import {
   CheckCircle2, Clock, ShieldCheck, Bell
 } from 'lucide-react';
 import { auth } from '../lib/api';
-import KycVerificationFlow from '../components/KycVerificationFlow';
 import { COUNTRIES, getCountryName } from '../lib/countries';
 
 const fadeUp = {
@@ -24,12 +23,11 @@ export default function DashboardProfile() {
   const [account, setAccount] = useState(null);
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState(null);
-  const [showKycFlow, setShowKycFlow] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
 
   useEffect(() => {
     if (searchParams.get('verify') === '1') {
-      setShowKycFlow(true);
+      navigate('/dashboard/verify-identity');
       // Clean URL so it doesn't reopen on refresh
       const next = new URLSearchParams(searchParams);
       next.delete('verify');
@@ -180,7 +178,7 @@ export default function DashboardProfile() {
 
         {/* ═════ SECTION: KYC ═════ */}
         <Section title="Identity Verification">
-          <KycRow status={profile.kycStatus} onVerify={() => setShowKycFlow(true)} />
+          <KycRow status={profile.kycStatus} onVerify={() => navigate('/dashboard/verify-identity')} />
         </Section>
 
         {/* ═════ SECTION: PREFERENCES ═════ */}
@@ -209,12 +207,6 @@ export default function DashboardProfile() {
 
       {/* ═════ KYC VERIFICATION FLOW ═════ */}
       <AnimatePresence>
-        {showKycFlow && (
-          <KycVerificationFlow
-            onClose={() => setShowKycFlow(false)}
-            onSuccess={() => { setShowKycFlow(false); refresh(); }}
-          />
-        )}
       </AnimatePresence>
 
       {/* ═════ TOAST ═════ */}

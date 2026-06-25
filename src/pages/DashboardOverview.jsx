@@ -209,7 +209,7 @@ export default function DashboardOverview() {
               </p>
               {(kycNotStarted || kycRejected) && (
                 <Link
-                  to="/dashboard/profile?verify=1"
+                  to="/dashboard/verify-identity"
                   className="inline-flex items-center gap-1.5 mt-2.5 px-3 py-1.5 bg-navy hover:bg-navy/90 text-cream text-[10px] font-bold tracking-[0.2em] uppercase rounded transition"
                 >
                   Verify Identity

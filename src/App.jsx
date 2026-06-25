@@ -13,6 +13,7 @@ import DashboardDeposits from './pages/DashboardDeposits';
 import DashboardCryptoCashout from './pages/DashboardCryptoCashout';
 import DashboardStatements from './pages/DashboardStatements';
 import DashboardProfile from './pages/DashboardProfile';
+import KycVerifyIdentity from './pages/KycVerifyIdentity';
 import DashboardCards from './pages/DashboardCards';
 import DashboardTransferHistory from './pages/DashboardTransferHistory';
 import DashboardBills from './pages/DashboardBills';
@@ -84,6 +85,7 @@ function App() {
             <Route path="bills" element={<DashboardBills />} />
             <Route path="loans" element={<DashboardLoans />} />
             <Route path="profile" element={<DashboardProfile />} />
+            <Route path="verify-identity" element={<KycVerifyIdentity />} />
           </Route>
           <Route path="/admin" element={<AdminLayout />}>
             <Route index element={<AdminOverview />} />
