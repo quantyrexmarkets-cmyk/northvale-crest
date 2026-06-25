@@ -35,7 +35,7 @@ import Footer from './components/Footer';
 import Home from './pages/Home';
 
 // Routes that should render WITHOUT the public layout (no PromoBar/Navbar/Footer)
-const AUTH_ROUTES = ['/signin', '/signup', '/forgot-password', '/admin/signin', '/verify-email', '/account-pending'];
+const AUTH_ROUTES = ['/signin', '/signup', '/forgot-password', '/admin/signin', '/verify-email', '/account-pending', '/dashboard/verify-identity'];
 const APP_ROUTES = ['/dashboard', '/admin'];
 
 function Layout({ children }) {
@@ -72,6 +72,7 @@ function App() {
             <Route path="/account-pending" element={<AccountPending />} />
           <Route path="/forgot-password" element={<div className="min-h-screen flex items-center justify-center bg-cream text-navy font-bold">Forgot Password — coming next</div>} />
           <Route path="/admin/signin" element={<AdminSignIn />} />
+          <Route path="/dashboard/verify-identity" element={<KycVerifyIdentity />} />
           <Route path="/dashboard" element={<DashboardLayout />}>
             <Route index element={<DashboardOverview />} />
             <Route path="transfers" element={<DashboardTransfers />} />
@@ -85,7 +86,6 @@ function App() {
             <Route path="bills" element={<DashboardBills />} />
             <Route path="loans" element={<DashboardLoans />} />
             <Route path="profile" element={<DashboardProfile />} />
-            <Route path="verify-identity" element={<KycVerifyIdentity />} />
           </Route>
           <Route path="/admin" element={<AdminLayout />}>
             <Route index element={<AdminOverview />} />
