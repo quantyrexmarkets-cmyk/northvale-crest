@@ -1,7 +1,6 @@
-import { useEffect, useState } from "react";
 import { useSearchParams, Link, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { ShieldCheck, ArrowRight } from "lucide-react";
+import { Clock, ArrowRight } from "lucide-react";
 
 export default function AccountPending() {
   const [params] = useSearchParams();
@@ -20,18 +19,25 @@ export default function AccountPending() {
         transition={{ duration: 0.35 }}
         className="w-full max-w-md"
       >
-        {/* Logo */}
-        <Link to="/" className="flex items-center gap-3 mb-10">
-          <div className="w-11 h-11 rounded-full bg-[#c9a227] flex items-center justify-center text-[#0a1226] font-bold tracking-wider">CB</div>
+        {/* Logo — more spacing between circle and text */}
+        <Link to="/" className="flex items-center gap-5 mb-10">
+          <div className="w-11 h-11 rounded-full bg-[#c9a227] flex items-center justify-center text-[#0a1226] font-bold tracking-wider">
+            CB
+          </div>
           <div>
-            <div className="text-[#0a1226] font-semibold">CrownBridge<span className="font-normal"> Pro</span></div>
-            <div className="text-[10px] text-gray-500 tracking-[2px] uppercase">Private Banking</div>
+            <div className="text-[#0a1226] font-semibold leading-tight">
+              CrownBridge<span className="font-normal"> Pro</span>
+            </div>
+            <div className="text-[10px] text-gray-500 tracking-[2px] uppercase mt-1">
+              Private Banking
+            </div>
           </div>
         </Link>
 
         <div className="bg-white border border-gray-200 rounded-xl p-8 shadow-sm text-center">
-          <div className="w-14 h-14 rounded-full bg-amber-100 flex items-center justify-center mx-auto mb-5">
-            <ShieldCheck size={26} className="text-amber-600" />
+          {/* Clock icon — minimal, neutral, "in progress" feel */}
+          <div className="w-14 h-14 rounded-full bg-[#0a1226]/5 border border-[#0a1226]/10 flex items-center justify-center mx-auto mb-5">
+            <Clock size={24} className="text-[#0a1226]" strokeWidth={1.5} />
           </div>
 
           <h1 className="text-[#0a1226] text-xl font-semibold mb-2">Application Processing</h1>
@@ -65,7 +71,10 @@ export default function AccountPending() {
         </div>
 
         <p className="text-center text-xs text-gray-500 mt-6">
-          Questions? Email <a href="mailto:support@crownbridgepro.cc" className="text-[#0a1226] font-medium underline">support@crownbridgepro.cc</a>
+          Questions? Email{" "}
+          <a href="mailto:support@crownbridgepro.cc" className="text-[#0a1226] font-medium underline">
+            support@crownbridgepro.cc
+          </a>
         </p>
       </motion.div>
     </div>
