@@ -12,30 +12,30 @@ export default function AccountPending() {
   }
 
   return (
-    <div className="min-h-screen bg-[#faf8f3] flex items-center justify-center px-4 py-8 overflow-x-hidden">
+    <div className="min-h-screen bg-[#faf8f3] flex flex-col items-center px-4 py-10 overflow-x-hidden">
+      {/* Logo — smaller, pinned to top */}
+      <Link to="/" className="flex items-center gap-3.5 mb-16">
+        <div className="w-8 h-8 rounded-full bg-[#c9a227] flex items-center justify-center text-[#0a1226] font-bold tracking-wider text-[11px]">
+          CB
+        </div>
+        <div>
+          <div className="text-[#0a1226] font-semibold leading-tight text-[13px]">
+            CrownBridge<span className="font-normal"> Pro</span>
+          </div>
+          <div className="text-[8px] text-gray-500 tracking-[2px] uppercase mt-0.5">
+            Private Banking
+          </div>
+        </div>
+      </Link>
+
       <motion.div
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.35 }}
         className="w-full max-w-md"
       >
-        {/* Logo — more spacing between circle and text */}
-        <Link to="/" className="flex items-center gap-5 mb-10">
-          <div className="w-11 h-11 rounded-full bg-[#c9a227] flex items-center justify-center text-[#0a1226] font-bold tracking-wider">
-            CB
-          </div>
-          <div>
-            <div className="text-[#0a1226] font-semibold leading-tight">
-              CrownBridge<span className="font-normal"> Pro</span>
-            </div>
-            <div className="text-[10px] text-gray-500 tracking-[2px] uppercase mt-1">
-              Private Banking
-            </div>
-          </div>
-        </Link>
-
         <div className="bg-white border border-gray-200 rounded-xl p-8 shadow-sm text-center">
-          {/* Clock icon — minimal, neutral, "in progress" feel */}
+          {/* Clock icon */}
           <div className="w-14 h-14 rounded-full bg-[#0a1226]/5 border border-[#0a1226]/10 flex items-center justify-center mx-auto mb-5">
             <Clock size={24} className="text-[#0a1226]" strokeWidth={1.5} />
           </div>
