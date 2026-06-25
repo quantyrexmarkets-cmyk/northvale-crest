@@ -173,7 +173,7 @@ export default function DashboardOverview() {
         >
           <AlertCircle className="w-4 h-4 text-gold flex-shrink-0 mt-0.5" />
           <p className="text-navy/80 text-[11px] font-light leading-relaxed">
-            <span className="font-semibold">Verification in progress.</span> Our team is reviewing your documents (24-48hrs).
+            <span className="font-semibold">Identity verification under review.</span> We are reviewing the documents you submitted. Approval typically takes 24–48 hours.
           </p>
         </motion.div>
       )}

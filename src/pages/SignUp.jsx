@@ -959,7 +959,7 @@ export default function SignUp() {
                     {/* KYC notice */}
                     <div className="bg-navy/[0.03] border-l-2 border-gold px-4 py-3">
                       <p className="text-xs text-navy/70 font-light leading-relaxed">
-                        <span className="font-semibold text-navy">Compliance Notice:</span> Your document will be securely reviewed by our compliance team within 24-48 hours. All data is encrypted and stored in accordance with GDPR and FCA regulations.
+                        <span className="font-semibold text-navy">Identity Verification:</span> The document you upload will be reviewed by our verification team within 24–48 hours. All data is encrypted and stored in accordance with GDPR and FCA regulations.
                       </p>
                     </div>
                   </div>
@@ -1170,7 +1170,7 @@ export default function SignUp() {
                       </p>
                       <div className="space-y-2.5">
                         {[
-                          'Our compliance team will review your documents within 24-48 hours',
+                          'Our verification team will review your identity documents within 24–48 hours',
                           'You will receive a confirmation email once verified',
                           'Begin using your account immediately for basic services',
                         ].map((text, i) => (
