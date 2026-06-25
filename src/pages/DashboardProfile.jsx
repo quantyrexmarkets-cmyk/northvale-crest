@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { useNavigate, useOutletContext } from 'react-router-dom';
+import { useNavigate, useOutletContext, useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   User, Mail, Phone, MapPin, Calendar, Flag, Globe,
@@ -25,6 +25,17 @@ export default function DashboardProfile() {
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState(null);
   const [showKycFlow, setShowKycFlow] = useState(false);
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  useEffect(() => {
+    if (searchParams.get('verify') === '1') {
+      setShowKycFlow(true);
+      // Clean URL so it doesn't reopen on refresh
+      const next = new URLSearchParams(searchParams);
+      next.delete('verify');
+      setSearchParams(next, { replace: true });
+    }
+  }, [searchParams, setSearchParams]);
   const [showPasswordModal, setShowPasswordModal] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const fileInputRef = useRef(null);
