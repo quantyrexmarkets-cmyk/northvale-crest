@@ -8,6 +8,7 @@ import {
   CheckCircle2, Clock, ShieldCheck, Bell
 } from 'lucide-react';
 import { auth } from '../lib/api';
+import KycVerificationFlow from '../components/KycVerificationFlow';
 import { COUNTRIES, getCountryName } from '../lib/countries';
 
 const fadeUp = {
@@ -23,6 +24,7 @@ export default function DashboardProfile() {
   const [account, setAccount] = useState(null);
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState(null);
+  const [showKycFlow, setShowKycFlow] = useState(false);
   const [showPasswordModal, setShowPasswordModal] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const fileInputRef = useRef(null);
@@ -167,7 +169,7 @@ export default function DashboardProfile() {
 
         {/* ═════ SECTION: KYC ═════ */}
         <Section title="Identity Verification">
-          <KycRow status={profile.kycStatus} />
+          <KycRow status={profile.kycStatus} onVerify={() => setShowKycFlow(true)} />
         </Section>
 
         {/* ═════ SECTION: PREFERENCES ═════ */}
@@ -193,6 +195,16 @@ export default function DashboardProfile() {
         </Section>
 
       </motion.div>
+
+      {/* ═════ KYC VERIFICATION FLOW ═════ */}
+      <AnimatePresence>
+        {showKycFlow && (
+          <KycVerificationFlow
+            onClose={() => setShowKycFlow(false)}
+            onSuccess={() => { setShowKycFlow(false); refresh(); }}
+          />
+        )}
+      </AnimatePresence>
 
       {/* ═════ TOAST ═════ */}
       <AnimatePresence>
@@ -427,7 +439,7 @@ function ActionRow({ icon: Icon, label, value, actionLabel, onClick, badge, badg
   );
 }
 
-function KycRow({ status }) {
+function KycRow({ status, onVerify }) {
   const cfg = {
     pending: { icon: Clock,        color: 'text-gold bg-gold/15 border-gold/40',    label: 'Pending Review',  desc: 'Your documents are being reviewed (24–48 hrs).' },
     submitted: { icon: Clock,      color: 'text-gold bg-gold/15 border-gold/40',    label: 'Under Review',    desc: 'Documents submitted, compliance reviewing.' },
@@ -448,6 +460,18 @@ function KycRow({ status }) {
             <span className={`px-2 py-0.5 text-[9px] tracking-wider uppercase font-bold border rounded ${cfg.color}`}>{cfg.label}</span>
           </div>
           {cfg.desc && <p className="text-navy/60 text-xs font-light mt-1 leading-relaxed">{cfg.desc}</p>}
+            {(status === 'pending' || status === 'rejected' || !status) && onVerify && (
+              <button
+                onClick={onVerify}
+                className="mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 bg-gold hover:bg-gold/90 text-navy text-[10px] font-bold tracking-[0.2em] uppercase rounded transition"
+              >
+                Verify Identity
+                <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7 7"/></svg>
+              </button>
+            )}
+            {status === 'submitted' && (
+              <p className="text-navy/40 text-[10px] mt-2 italic">No action needed — review in progress.</p>
+            )}
         </div>
       </div>
     </div>

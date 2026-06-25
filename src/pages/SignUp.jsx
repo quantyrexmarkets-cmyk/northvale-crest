@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowRight, ArrowLeft, Check, Lock, Eye, EyeOff, Copy } from 'lucide-react';
 import { auth, kyc } from '../lib/api';
 
-const TOTAL_STEPS = 6;
+const TOTAL_STEPS = 5;
 
 const STEP_LABELS = [
   'Personal Profile',
@@ -267,8 +267,6 @@ export default function SignUp() {
     account_tier: 'standard',
     currency: 'USD',
     employment_status: '',
-    id_document: null,
-    id_type: 'passport',
     password: '',
     confirm_password: '',
     accept_terms: false,
@@ -319,12 +317,6 @@ export default function SignUp() {
         }
         return true;
       case 4:
-        if (!form.id_document) {
-          setError('Please upload a valid identification document.');
-          return false;
-        }
-        return true;
-      case 5:
         if (form.password.length < 8) {
           setError('Password must be at least 8 characters.');
           return false;
@@ -379,14 +371,6 @@ export default function SignUp() {
 
       // Backend no longer returns a token until email is verified + admin approves.
       if (!signupData?.success) throw new Error('Account creation failed.');
-
-      // KYC document upload requires auth — defer to post-verification.
-      // Stash the file metadata so user can re-upload from Profile if needed.
-      if (form.id_document) {
-        try {
-          sessionStorage.setItem('cb_pending_kyc_type', form.id_type || '');
-        } catch {}
-      }
 
       // Redirect to verification page
       navigate(`/verify-email?email=${encodeURIComponent(form.email.trim().toLowerCase())}`);
@@ -540,9 +524,8 @@ export default function SignUp() {
                 {step === 1 && 'Tell us about yourself'}
                 {step === 2 && 'Where can we reach you?'}
                 {step === 3 && 'Choose your preferences'}
-                {step === 4 && 'Verify your identity'}
-                {step === 5 && 'Secure your account'}
-                {step === 6 && (
+                {step === 4 && 'Secure your account'}
+                {step === 5 && (
                   <>Welcome to <span className="text-gold">CrownBridgePro</span></>
                 )}
               </h2>
@@ -550,9 +533,8 @@ export default function SignUp() {
                 {step === 1 && 'Begin with your basic personal details.'}
                 {step === 2 && 'Help us keep you informed and verified.'}
                 {step === 3 && 'Customize your banking experience.'}
-                {step === 4 && 'Upload a government-issued ID for KYC compliance.'}
-                {step === 5 && 'Create a strong password to protect your wealth.'}
-                {step === 6 && 'Your private account has been created successfully.'}
+                {step === 4 && 'Create a strong password to protect your wealth.'}
+                {step === 5 && 'Your private account has been created successfully.'}
               </p>
             </div>
 
@@ -875,97 +857,6 @@ export default function SignUp() {
                 )}
                 {step === 4 && (
                   <div className="space-y-7">
-                    {/* ID Type selector */}
-                    <div>
-                      <p className="text-xs text-navy/80 tracking-[0.15em] uppercase font-semibold mb-4">
-                        Document Type
-                      </p>
-                      <div className="grid grid-cols-3 gap-3">
-                        {[
-                          { value: 'passport', label: 'Passport' },
-                          { value: 'national_id', label: 'National ID' },
-                          { value: 'drivers_license', label: 'Driver License' },
-                        ].map((doc) => {
-                          const isSelected = form.id_type === doc.value;
-                          const docClass = isSelected
-                            ? 'border-2 border-gold bg-gold/5 py-3 text-center cursor-pointer transition-all duration-300'
-                            : 'border-2 border-navy/15 bg-white py-3 text-center cursor-pointer transition-all duration-300 hover:border-navy/40';
-                          return (
-                            <div
-                              key={doc.value}
-                              onClick={() => updateField('id_type', doc.value)}
-                              className={docClass}
-                            >
-                              <p className="text-navy font-semibold text-xs tracking-wide">{doc.label}</p>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-
-                    {/* File upload zone */}
-                    <div>
-                      <p className="text-xs text-navy/80 tracking-[0.15em] uppercase font-semibold mb-3">
-                        Upload Document
-                      </p>
-                      <label
-                        htmlFor="id_document"
-                        className="block border-2 border-dashed border-navy/25 hover:border-gold bg-white p-8 cursor-pointer transition-all duration-300 text-center group"
-                      >
-                        <input
-                          id="id_document"
-                          type="file"
-                          accept="image/jpeg,image/png,image/jpg,application/pdf"
-                          onChange={(e) => {
-                            const file = e.target.files[0];
-                            if (file) {
-                              if (file.size > 5 * 1024 * 1024) {
-                                setError('File size must be less than 5MB');
-                                return;
-                              }
-                              updateField('id_document', file);
-                            }
-                          }}
-                          className="hidden"
-                        />
-                        {form.id_document ? (
-                          <div className="space-y-2">
-                            <div className="w-12 h-12 mx-auto bg-gold/15 rounded-full flex items-center justify-center">
-                              <svg className="w-6 h-6 text-gold" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7"/>
-                              </svg>
-                            </div>
-                            <p className="text-navy font-semibold text-sm">{form.id_document.name}</p>
-                            <p className="text-navy/50 text-xs font-light">
-                              {(form.id_document.size / 1024).toFixed(1)} KB · Click to change
-                            </p>
-                          </div>
-                        ) : (
-                          <div className="space-y-3">
-                            <div className="w-12 h-12 mx-auto bg-navy/5 group-hover:bg-gold/10 rounded-full flex items-center justify-center transition-colors">
-                              <svg className="w-6 h-6 text-navy/40 group-hover:text-gold transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
-                              </svg>
-                            </div>
-                            <p className="text-navy font-semibold text-sm">Click to upload document</p>
-                            <p className="text-navy/50 text-xs font-light leading-relaxed">
-                              Accepted formats: JPG, PNG, PDF · Maximum 5MB
-                            </p>
-                          </div>
-                        )}
-                      </label>
-                    </div>
-
-                    {/* KYC notice */}
-                    <div className="bg-navy/[0.03] border-l-2 border-gold px-4 py-3">
-                      <p className="text-xs text-navy/70 font-light leading-relaxed">
-                        <span className="font-semibold text-navy">Identity Verification:</span> The document you upload will be reviewed by our verification team within 24–48 hours. All data is encrypted and stored in accordance with GDPR and FCA regulations.
-                      </p>
-                    </div>
-                  </div>
-                )}
-                {step === 5 && (
-                  <div className="space-y-7">
                     {/* Password */}
                     <div className="relative">
                       <input
@@ -1092,8 +983,8 @@ export default function SignUp() {
                     </div>
                   </div>
                 )}
-                {step === 6 && (
-                  <div className="space-y-8">
+                {step === 5 && (
+                <div className="space-y-8">
                     {/* Success animation */}
                     <div className="flex justify-center">
                       <motion.div
@@ -1227,12 +1118,12 @@ export default function SignUp() {
                 )}
                 <button
                   type="button"
-                  onClick={step === 5 ? handleSubmit : nextStep}
+                  onClick={step === 4 ? handleSubmit : nextStep}
                   disabled={loading}
                   className="group relative flex-1 bg-gold text-navy font-bold py-4 text-xs tracking-[0.3em] uppercase overflow-hidden transition-all duration-300 hover:bg-[#d4ae2f] active:scale-[0.99] shadow-lg shadow-gold/20 disabled:opacity-60 disabled:cursor-not-allowed"
                 >
                   <span className="relative z-10 flex items-center justify-center gap-3">
-                    {loading ? 'Processing...' : step === 5 ? 'Create Account' : 'Continue'}
+                    {loading ? 'Processing...' : step === 4 ? 'Create Account' : 'Continue'}
                     {!loading && <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />}
                   </span>
                   <div className="absolute inset-0 bg-gradient-to-r from-white/0 via-white/30 to-white/0 -translate-x-full group-hover:translate-x-full transition-transform duration-1000" />
