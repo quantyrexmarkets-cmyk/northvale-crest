@@ -55,6 +55,7 @@ export default function DashboardLayout() {
             country: data.user.country,
             role: data.user.role,
             kyc_status: data.user.kycStatus,
+            kycStatus: data.user.kycStatus,
             account_id: data.account?.accountId,
             balance: data.account?.balance ?? 0,
             avatar_url: data.user.avatarUrl || null,

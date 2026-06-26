@@ -124,8 +124,8 @@ export default function DashboardOverview() {
   const formattedAccountNum = accountNumber.startsWith('CB-') ? accountNumber : accountNumber.replace(/(.{4})/g, '$1 ').trim();
 
   const kycStatus = profile?.kycStatus;
-  const kycNotStarted = !kycStatus || kycStatus === 'pending';
-  const kycSubmitted = kycStatus === 'submitted';
+  const kycNotStarted = !kycStatus || kycStatus === 'none' || kycStatus === 'not_started';
+  const kycSubmitted = kycStatus === 'submitted' || kycStatus === 'pending' || kycStatus === 'pending_review' || kycStatus === 'under_review';
   const kycRejected = kycStatus === 'rejected';
   const kycVerified = kycStatus === 'approved' || kycStatus === 'verified';
   const showKycBanner = kycNotStarted || kycSubmitted || kycRejected;
@@ -196,8 +196,8 @@ export default function DashboardOverview() {
                 )}
                 {kycSubmitted && (
                   <>
-                    <span className="font-semibold">Identity verification under review.</span>{' '}
-                    We are reviewing the documents you submitted. Approval typically takes 24–48 hours.
+                    <span className="font-semibold">KYC documents submitted.</span>{' '}
+                          Your identity documents are being reviewed by our compliance team. This typically takes 1–3 business days.
                   </>
                 )}
                 {kycRejected && (

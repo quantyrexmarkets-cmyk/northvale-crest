@@ -5,7 +5,7 @@ import {
   ArrowRight, ArrowLeft, Camera, Upload, Check,
   IdCard, ScanFace, RotateCw, Loader2, AlertCircle, X
 } from "lucide-react";
-import { kyc } from "../lib/api";
+import { kyc, auth } from "../lib/api";
 
 const ID_TYPES = [
   { value: "passport",        label: "Passport",         requiresBack: false, desc: "Photo page only" },
@@ -15,7 +15,25 @@ const ID_TYPES = [
 
 export default function KycVerifyIdentity() {
   const navigate = useNavigate();
+  const [kycStatus, setKycStatus] = useState(null);
+  const [checkingStatus, setCheckingStatus] = useState(true);
+  const [allowResubmit, setAllowResubmit] = useState(false);
   const [step, setStep] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const data = await auth.me();
+        if (!cancelled) setKycStatus(data?.user?.kycStatus || null);
+      } catch (e) {
+        // ignore — fall through to upload flow
+      } finally {
+        if (!cancelled) setCheckingStatus(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, []);
   const [docType, setDocType] = useState(null);
   const [frontFile, setFrontFile] = useState(null);
   const [backFile, setBackFile] = useState(null);
@@ -122,7 +140,51 @@ export default function KycVerifyIdentity() {
         />
       </div>
 
+      {/* Status gate — block flow if already submitted/approved */}
+      {!checkingStatus && !allowResubmit && (kycStatus === "submitted" || kycStatus === "approved" || kycStatus === "verified") && (
+        <div className="flex-1 overflow-y-auto">
+          <div className="max-w-md mx-auto px-5 py-12 space-y-6">
+            <div className={`w-16 h-16 mx-auto rounded-full flex items-center justify-center ${
+              kycStatus === "submitted" ? "bg-gold/15" : "bg-emerald-50 border-2 border-emerald-300"
+            }`}>
+              {kycStatus === "submitted" ? (
+                <Loader2 className="w-7 h-7 text-gold animate-spin" />
+              ) : (
+                <Check className="w-9 h-9 text-emerald-600" strokeWidth={2.5} />
+              )}
+            </div>
+            <div className="text-center">
+              <p className="text-navy font-bold text-lg">
+                {kycStatus === "submitted" ? "Documents Under Review" : "Identity Verified"}
+              </p>
+              <p className="text-navy/60 text-xs font-light mt-2 leading-relaxed max-w-xs mx-auto">
+                {kycStatus === "submitted"
+                  ? "Your identity documents are with our compliance team. This typically takes 1–3 business days. You will receive an email once verification is complete."
+                  : "Your identity has been verified. All banking features are unlocked."}
+              </p>
+            </div>
+            <div className="flex flex-col gap-2 max-w-xs mx-auto pt-2">
+              <button
+                onClick={() => navigate("/dashboard")}
+                className="px-8 py-2.5 bg-navy hover:bg-navy/90 text-cream text-xs font-bold tracking-[0.2em] uppercase rounded transition"
+              >
+                Back to Dashboard
+              </button>
+              {kycStatus === "submitted" && (
+                <button
+                  onClick={() => setAllowResubmit(true)}
+                  className="px-8 py-2.5 text-navy/60 hover:text-navy text-[11px] font-semibold tracking-wider uppercase rounded transition"
+                >
+                  Re-submit documents
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Body */}
+      {(checkingStatus || allowResubmit || (kycStatus !== "submitted" && kycStatus !== "approved" && kycStatus !== "verified")) && (
       <div className="flex-1 overflow-y-auto">
         <div className="max-w-md mx-auto px-5 py-8">
           <AnimatePresence mode="wait">
@@ -245,7 +307,7 @@ export default function KycVerifyIdentity() {
                   </p>
                 </div>
                 <button
-                  onClick={() => navigate("/dashboard")}
+                  onClick={() => { window.location.href = "/dashboard"; }}
                   className="mt-4 px-8 py-2.5 bg-navy hover:bg-navy/90 text-cream text-xs font-bold tracking-[0.2em] uppercase rounded transition"
                 >
                   Back to Dashboard
@@ -267,6 +329,8 @@ export default function KycVerifyIdentity() {
           )}
         </div>
       </div>
+
+      )}
 
       {/* Footer nav */}
       {step > 0 && step < 4 && (
