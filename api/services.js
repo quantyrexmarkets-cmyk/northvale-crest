@@ -13,6 +13,8 @@ import { cryptoCashoutApprovedEmail } from "./_lib/emailTemplates/cryptoCashoutA
 import { cryptoCashoutRejectedEmail } from "./_lib/emailTemplates/cryptoCashoutRejected.js";
 import { depositConfirmedEmail } from "./_lib/emailTemplates/depositConfirmed.js";
 import { accountApprovedEmail } from "./_lib/emailTemplates/accountApproved.js";
+import { twoFactorChangedEmail } from "./_lib/emailTemplates/twoFactorChanged.js";
+import bcrypt from "bcryptjs";
 
 export default async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Origin", "*");
@@ -1429,6 +1431,79 @@ export default async function handler(req, res) {
       return res.status(200).json({ success: true });
     }
 
+
+    // ═══════════════════════════════════════════════
+    // PREFERENCES & SECURITY
+    // ═══════════════════════════════════════════════
+
+    // POST ?action=update-preferences
+    if (req.method === "POST" && action === "update-preferences") {
+      const { emailNotifications } = req.body || {};
+      const set = {};
+      if (typeof emailNotifications === "boolean") set.emailNotifications = emailNotifications;
+      if (Object.keys(set).length === 0) return res.status(400).json({ error: "No preferences provided" });
+      set.updatedAt = new Date();
+      await db.collection("users").updateOne({ _id: userId }, { $set: set });
+      return res.status(200).json({ success: true, preferences: set });
+    }
+
+    // POST ?action=2fa-enable  body: { password }
+    if (req.method === "POST" && action === "2fa-enable") {
+      const { password } = req.body || {};
+      if (!password) return res.status(400).json({ error: "Password required" });
+
+      const user = await db.collection("users").findOne({ _id: userId });
+      if (!user) return res.status(404).json({ error: "User not found" });
+
+      const ok = await bcrypt.compare(password, user.passwordHash);
+      if (!ok) return res.status(401).json({ error: "Incorrect password" });
+
+      if (user.twoFactorEnabled === true) {
+        return res.status(200).json({ success: true, alreadyEnabled: true });
+      }
+
+      await db.collection("users").updateOne(
+        { _id: userId },
+        { $set: { twoFactorEnabled: true, twoFactorEnabledAt: new Date(), updatedAt: new Date() } }
+      );
+
+      sendEmail({
+        to: user.email,
+        subject: "Two-factor authentication enabled",
+        html: twoFactorChangedEmail({ firstName: user.firstName, enabled: true }),
+      }).catch((e) => console.error("[2fa-enable] email failed:", e?.message));
+
+      return res.status(200).json({ success: true, twoFactorEnabled: true });
+    }
+
+    // POST ?action=2fa-disable  body: { password }
+    if (req.method === "POST" && action === "2fa-disable") {
+      const { password } = req.body || {};
+      if (!password) return res.status(400).json({ error: "Password required" });
+
+      const user = await db.collection("users").findOne({ _id: userId });
+      if (!user) return res.status(404).json({ error: "User not found" });
+
+      const ok = await bcrypt.compare(password, user.passwordHash);
+      if (!ok) return res.status(401).json({ error: "Incorrect password" });
+
+      if (user.twoFactorEnabled !== true) {
+        return res.status(200).json({ success: true, alreadyDisabled: true });
+      }
+
+      await db.collection("users").updateOne(
+        { _id: userId },
+        { $set: { twoFactorEnabled: false, updatedAt: new Date() }, $unset: { loginChallenge: "" } }
+      );
+
+      sendEmail({
+        to: user.email,
+        subject: "Two-factor authentication disabled",
+        html: twoFactorChangedEmail({ firstName: user.firstName, enabled: false }),
+      }).catch((e) => console.error("[2fa-disable] email failed:", e?.message));
+
+      return res.status(200).json({ success: true, twoFactorEnabled: false });
+    }
 
     return res.status(400).json({ error: "Unknown action" });
   } catch (err) {

@@ -25,6 +25,15 @@ export default function SignIn() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
+  // 2FA state
+  const [step, setStep] = useState('credentials'); // 'credentials' | 'verify-2fa'
+  const [challengeUserId, setChallengeUserId] = useState(null);
+  const [maskedEmail, setMaskedEmail] = useState('');
+  const [twoFaCode, setTwoFaCode] = useState('');
+  const [twoFaError, setTwoFaError] = useState('');
+  const [twoFaSubmitting, setTwoFaSubmitting] = useState(false);
+  const [resending, setResending] = useState(false);
+
   const handleSignIn = async (e) => {
     e.preventDefault();
     setError('');
@@ -228,6 +237,8 @@ export default function SignIn() {
           >
 
             {/* Heading */}
+            {step === 'credentials' && (
+            <>
             <motion.div variants={fadeUp} className="mb-10">
               <div className="flex items-center gap-3 mb-5">
                 <div className="w-8 h-px bg-gold" />
@@ -381,6 +392,121 @@ export default function SignIn() {
                 <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
               </Link>
             </motion.div>
+            </>
+            )}
+
+            {/* 2FA Verification Step */}
+            {step === 'verify-2fa' && (
+              <motion.div
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="space-y-7"
+              >
+                <div>
+                  <div className="flex items-center gap-3 mb-5">
+                    <div className="w-8 h-px bg-gold" />
+                    <p className="text-gold font-semibold tracking-[0.3em] text-[10px] uppercase">
+                      Verification
+                    </p>
+                  </div>
+                  <h2 className="text-navy font-semibold text-2xl sm:text-3xl leading-tight tracking-tight">
+                    Check your<br />
+                    <span className="text-gold">email.</span>
+                  </h2>
+                  <p className="text-navy/70 mt-5 text-sm font-normal leading-relaxed">
+                    We sent a 6-digit verification code to{' '}
+                    <span className="text-navy font-semibold">{maskedEmail}</span>.
+                    Enter it below to complete sign-in.
+                  </p>
+                </div>
+
+                {twoFaError && (
+                  <motion.div
+                    initial={{ opacity: 0, y: -8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className={`border-l-2 px-4 py-3 text-sm font-light ${
+                      twoFaError.toLowerCase().includes('new code')
+                        ? 'bg-emerald-50/80 border-emerald-500 text-emerald-800'
+                        : 'bg-red-50/80 border-red-500 text-red-800'
+                    }`}
+                  >
+                    {twoFaError}
+                  </motion.div>
+                )}
+
+                <form onSubmit={handleVerify2FA} className="space-y-7">
+                  <div>
+                    <label className="block text-[10px] text-navy/80 tracking-[0.2em] uppercase font-semibold mb-3">
+                      Verification Code
+                    </label>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      maxLength={6}
+                      value={twoFaCode}
+                      onChange={(e) => {
+                        const v = e.target.value.replace(/\D/g, '').slice(0, 6);
+                        setTwoFaCode(v);
+                        setTwoFaError('');
+                        if (v.length === 6) {
+                          setTimeout(() => { if (!twoFaSubmitting) handleVerify2FA(); }, 150);
+                        }
+                      }}
+                      autoFocus
+                      autoComplete="one-time-code"
+                      placeholder="000000"
+                      className="w-full bg-transparent border-0 border-b-2 border-navy/40 px-0 py-3 text-navy text-3xl font-light tracking-[0.5em] text-center placeholder-navy/20 focus:outline-none focus:border-gold transition-colors"
+                    />
+                    <p className="mt-3 text-[10px] text-navy/50 tracking-wide font-light text-center">
+                      Code expires in 10 minutes
+                    </p>
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={twoFaSubmitting || twoFaCode.length !== 6}
+                    className="group relative w-full bg-gold text-navy font-bold py-4 text-xs tracking-[0.3em] uppercase overflow-hidden transition-all duration-300 hover:bg-[#d4ae2f] active:scale-[0.99] shadow-lg shadow-gold/20 disabled:opacity-60 disabled:cursor-not-allowed"
+                  >
+                    <span className="relative z-10 flex items-center justify-center gap-3">
+                      {twoFaSubmitting ? (
+                        <>
+                          <svg className="animate-spin w-3.5 h-3.5" viewBox="0 0 24 24" fill="none">
+                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/>
+                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"/>
+                          </svg>
+                          Verifying
+                        </>
+                      ) : (
+                        <>
+                          Verify & Sign In
+                          <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+                        </>
+                      )}
+                    </span>
+                  </button>
+
+                  <div className="flex items-center justify-between pt-2">
+                    <button
+                      type="button"
+                      onClick={handleBackToCredentials}
+                      disabled={twoFaSubmitting}
+                      className="text-navy/70 text-xs font-semibold tracking-wide hover:text-gold transition-colors disabled:opacity-40"
+                    >
+                      ← Use different account
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleResend2FA}
+                      disabled={resending || twoFaSubmitting}
+                      className="text-navy/70 text-xs font-semibold tracking-wide hover:text-gold transition-colors disabled:opacity-40"
+                    >
+                      {resending ? 'Sending...' : 'Resend code'}
+                    </button>
+                  </div>
+                </form>
+              </motion.div>
+            )}
 
             {/* Trust footer */}
             <motion.div

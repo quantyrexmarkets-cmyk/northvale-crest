@@ -74,6 +74,18 @@ export const auth = {
     });
   },
 
+  async verifyLoginCode(challengeUserId, code) {
+    const data = await request("/api/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ step: "verify-2fa", challengeUserId, code }),
+    });
+    if (data.token) {
+      setToken(data.token);
+      setStoredUser(data.user);
+    }
+    return data;
+  },
+
   async login(identifier, password) {
     const data = await request("/api/auth/login", {
       method: "POST",
@@ -177,6 +189,28 @@ export const kyc = {
     return request("/api/kyc/upload", {
       method: "POST",
       body: JSON.stringify({ fileBase64, documentType }),
+    });
+  },
+};
+
+// ---------- Security & Preferences ----------
+export const security = {
+  async enable2FA(password) {
+    return request("/api/services?action=2fa-enable", {
+      method: "POST",
+      body: JSON.stringify({ password }),
+    });
+  },
+  async disable2FA(password) {
+    return request("/api/services?action=2fa-disable", {
+      method: "POST",
+      body: JSON.stringify({ password }),
+    });
+  },
+  async updatePreferences(prefs) {
+    return request("/api/services?action=update-preferences", {
+      method: "POST",
+      body: JSON.stringify(prefs),
     });
   },
 };
@@ -428,4 +462,4 @@ export const admin = {
   },
 };
 
-export default { auth, accounts, transactions, notifications, kyc, transfers, banks, externalTransfers, deposits, cryptoCashout, bills, loans, fees, admin };
+export default { auth, accounts, transactions, notifications, kyc, transfers, banks, externalTransfers, deposits, cryptoCashout, bills, loans, fees, admin, security };

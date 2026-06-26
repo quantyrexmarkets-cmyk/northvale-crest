@@ -7,7 +7,7 @@ import {
   Check, X, AlertCircle, LogOut, ChevronRight, Pencil,
   CheckCircle2, Clock, ShieldCheck, Bell
 } from 'lucide-react';
-import { auth } from '../lib/api';
+import { auth, security } from '../lib/api';
 import { COUNTRIES, getCountryName } from '../lib/countries';
 
 const fadeUp = {
@@ -35,6 +35,16 @@ export default function DashboardProfile() {
     }
   }, [searchParams, setSearchParams]);
   const [showPasswordModal, setShowPasswordModal] = useState(false);
+  const [show2FAModal, setShow2FAModal] = useState(false);
+  const [emailNotifPref, setEmailNotifPref] = useState(true);
+  const [emailNotifSaving, setEmailNotifSaving] = useState(false);
+
+  // Sync preferences from profile when it loads
+  useEffect(() => {
+    if (profile) {
+      setEmailNotifPref(profile.emailNotifications !== false);
+    }
+  }, [profile]);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const fileInputRef = useRef(null);
 
@@ -165,9 +175,9 @@ export default function DashboardProfile() {
           <ActionRow
             icon={ShieldCheck}
             label="Two-Factor Authentication"
-            value="Not enabled"
-            badge="Coming Soon"
-            badgeColor="navy"
+            value={profile.twoFactorEnabled ? "Enabled · Email codes" : "Not enabled"}
+            actionLabel={profile.twoFactorEnabled ? "Disable" : "Enable"}
+            onClick={() => setShow2FAModal(true)}
           />
           <InfoRow
             icon={Clock}
@@ -184,7 +194,26 @@ export default function DashboardProfile() {
         {/* ═════ SECTION: PREFERENCES ═════ */}
         <Section title="Preferences">
           <InfoRow icon={Globe} label="Account Currency" value={`${account?.currency} · ${profile.country || '—'}`} />
-          <ActionRow icon={Bell} label="Email Notifications" value="Enabled" badge="Coming Soon" badgeColor="navy" />
+          <ToggleRow
+            icon={Bell}
+            label="Email Notifications"
+            description="Receive account activity and transaction alerts"
+            checked={emailNotifPref}
+            disabled={emailNotifSaving}
+            onChange={async (next) => {
+              setEmailNotifPref(next);
+              setEmailNotifSaving(true);
+              try {
+                await security.updatePreferences({ emailNotifications: next });
+                setToast({ type: 'success', message: next ? 'Email notifications enabled' : 'Email notifications disabled' });
+              } catch (e) {
+                setEmailNotifPref(!next);
+                setToast({ type: 'error', message: e?.message || 'Could not update preference' });
+              } finally {
+                setEmailNotifSaving(false);
+              }
+            }}
+          />
         </Section>
 
         {/* ═════ DANGER ZONE ═════ */}
@@ -579,5 +608,159 @@ function PwdField({ label, value, onChange, show, hint }) {
       />
       {hint && <p className="mt-1.5 text-[10px] text-navy/50 font-light">{hint}</p>}
     </div>
+  );
+}
+
+/* ═══════════════════════════════════════════════
+   ToggleRow — Email notifications switch
+═══════════════════════════════════════════════ */
+function ToggleRow({ icon: Icon, label, description, checked, disabled, onChange }) {
+  return (
+    <div className="w-full px-4 py-3.5 flex items-center gap-3">
+      <div className="w-10 h-10 rounded-full bg-navy/5 flex items-center justify-center flex-shrink-0">
+        <Icon className="w-4 h-4 text-navy" />
+      </div>
+      <div className="flex-1 min-w-0">
+        <p className="text-[10px] font-bold tracking-[0.2em] uppercase text-navy/50">{label}</p>
+        <p className="text-navy text-sm font-semibold mt-0.5">{description}</p>
+      </div>
+      <button
+        onClick={() => !disabled && onChange(!checked)}
+        disabled={disabled}
+        className={`relative inline-flex h-6 w-11 flex-shrink-0 items-center rounded-full transition-colors ${
+          checked ? 'bg-gold' : 'bg-navy/20'
+        } ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
+      >
+        <span
+          className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${
+            checked ? 'translate-x-5' : 'translate-x-0.5'
+          }`}
+        />
+      </button>
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════════════
+   TwoFactorModal — enable/disable 2FA
+═══════════════════════════════════════════════ */
+function TwoFactorModal({ enabled, onClose, onSuccess }) {
+  const [password, setPassword] = useState('');
+  const [showPwd, setShowPwd] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!password) { setError('Password required'); return; }
+    setSubmitting(true);
+    setError('');
+    try {
+      if (enabled) {
+        await security.disable2FA(password);
+        onSuccess(false);
+      } else {
+        await security.enable2FA(password);
+        onSuccess(true);
+      }
+    } catch (err) {
+      setError(err?.message || 'Action failed');
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      onClick={onClose}
+      className="fixed inset-0 z-50 bg-navy/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+    >
+      <motion.div
+        initial={{ opacity: 0, y: 40 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={{ opacity: 0, y: 40 }}
+        transition={{ type: 'spring', damping: 25, stiffness: 300 }}
+        onClick={(e) => e.stopPropagation()}
+        className="bg-cream w-full max-w-md rounded-t-2xl sm:rounded-md shadow-2xl overflow-hidden"
+      >
+        {/* Header */}
+        <div className="px-5 py-4 bg-navy text-cream flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <ShieldCheck className="w-4 h-4 text-gold" />
+            <div>
+              <p className="text-cream font-bold text-sm tracking-wide">
+                {enabled ? 'Disable Two-Factor' : 'Enable Two-Factor'}
+              </p>
+              <p className="text-cream/50 text-[10px] tracking-wider uppercase">Security · Email Codes</p>
+            </div>
+          </div>
+          <button onClick={onClose} disabled={submitting} className="p-1.5 text-cream/60 hover:text-cream hover:bg-cream/10 rounded transition">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="px-5 py-5 space-y-4">
+          <div className={`p-3.5 rounded border ${enabled ? 'bg-red-50 border-red-200' : 'bg-gold/10 border-gold/40'}`}>
+            <p className="text-navy text-[11px] font-light leading-relaxed">
+              {enabled
+                ? 'You will no longer receive a verification code by email each time you sign in. We recommend keeping 2FA enabled for stronger account security.'
+                : 'When enabled, every sign-in will require a 6-digit verification code sent to your email address. This protects your account if your password is compromised.'}
+            </p>
+          </div>
+
+          <div>
+            <label className="block text-[10px] font-bold tracking-[0.2em] uppercase text-navy/50 mb-2">Confirm Password</label>
+            <div className="relative">
+              <input
+                type={showPwd ? 'text' : 'password'}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                autoFocus
+                placeholder="Enter your account password"
+                className="w-full px-3 py-2.5 pr-10 bg-white border border-navy/20 focus:border-gold focus:outline-none rounded text-navy text-sm font-light"
+                disabled={submitting}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPwd(!showPwd)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-navy/40 hover:text-navy"
+                tabIndex={-1}
+              >
+                {showPwd ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
+          </div>
+
+          {error && (
+            <div className="flex items-start gap-2 bg-red-50 border border-red-200 px-3 py-2.5 rounded">
+              <AlertCircle className="w-4 h-4 text-red-600 flex-shrink-0 mt-0.5" />
+              <p className="text-red-700 text-xs leading-relaxed">{error}</p>
+            </div>
+          )}
+
+          <div className="flex items-center gap-3 pt-1">
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={submitting}
+              className="px-4 py-2.5 text-navy/70 hover:text-navy text-xs font-bold tracking-[0.2em] uppercase disabled:opacity-40"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={submitting || !password}
+              className={`flex-1 py-2.5 text-xs font-bold tracking-[0.2em] uppercase rounded flex items-center justify-center gap-2 disabled:opacity-50 transition ${
+                enabled ? 'bg-red-600 hover:bg-red-700 text-white' : 'bg-gold hover:bg-gold/90 text-navy'
+              }`}
+            >
+              {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : (enabled ? 'Disable 2FA' : 'Enable 2FA')}
+            </button>
+          </div>
+        </form>
+      </motion.div>
+    </motion.div>
   );
 }

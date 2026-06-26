@@ -161,6 +161,8 @@ export default async function handler(req, res) {
           avatarUrl: user.avatarUrl || null,
           createdAt: user.createdAt,
           lastSignIn: user.lastSignIn || null,
+          twoFactorEnabled: user.twoFactorEnabled === true,
+          emailNotifications: user.emailNotifications !== false,
         },
         account: account
           ? {
