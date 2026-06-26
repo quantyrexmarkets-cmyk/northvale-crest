@@ -81,7 +81,7 @@ export default function FeeBlockerPanel({ onAllCleared, balance, currency = 'USD
   return (
     <div className="space-y-5">
       {/* Header */}
-      <div className="bg-gradient-to-br from-red-600 via-red-700 to-red-800 border border-red-800 rounded-xl p-5 relative overflow-hidden shadow-lg shadow-red-900/20">
+      <div className="bg-gradient-to-br from-red-500/95 via-red-600/95 to-red-700/90 border border-red-600/40 rounded-xl p-5 relative overflow-hidden shadow-lg shadow-red-600/15">
         <div className="absolute -top-16 -right-16 w-40 h-40 bg-red-400/40 rounded-full blur-3xl pointer-events-none" />
         <div className="relative">
           <div className="flex items-center gap-2 mb-2">
