@@ -1,27 +1,35 @@
 import { baseLayout } from './_base.js';
 import { EMAIL_CONFIG, formatMoney } from '../email.js';
 
-export function complianceFeeEmail({ name, feeName, amount, currency, reason }) {
-  const firstName = (name || 'there').split(' ')[0];
+const FEE_DESCRIPTIONS = {
+  funds_authentication: "A processing fee applied to verify the authenticity, source, and integrity of funds before they are credited, transferred, or released. This verification helps ensure secure processing and compliance with internal banking standards.",
+  high_value_validation: "A regulatory validation fee applied to high-value transactions to confirm compliance with anti-money laundering and large-value transfer thresholds. Validation must complete before the funds are eligible for release.",
+  cross_border_settlement: "A settlement fee applied to international transfers covering correspondent banking, currency handling, and intermediary clearing across jurisdictions. Required for funds to settle across borders.",
+  international_remittance: "A remittance validation fee applied to confirm beneficiary details and ensure the transfer complies with international remittance regulations prior to release.",
+};
+
+export function complianceFeeEmail({ name, feeName, feeType, amount, currency, reason }) {
+  const firstName = (name || 'Member').split(' ')[0];
   const displayName = feeName || 'Compliance Fee';
+  const description = FEE_DESCRIPTIONS[feeType] || "A regulatory fee required for the secure processing of your account in accordance with our compliance standards.";
 
   return {
-    subject: `Action Required: ${displayName}`,
+    subject: `${displayName} — Action Required`,
     html: baseLayout({
-      preheader: `${displayName} must be settled before further international transfers.`,
+      preheader: `${displayName} of ${formatMoney(amount, currency)} is pending on your account.`,
       icon: 'shield',
       status: 'pending',
-      title: `${displayName} Required`,
-      intro: `Hi ${firstName}, our compliance team has assessed a ${displayName.toLowerCase()} on your account. This fee must be settled before any new international transfers can be initiated. This is a standard requirement under our cross-border regulatory framework.`,
+      title: displayName,
+      intro: `Dear ${firstName},<br/><br/>Our compliance team has assessed the following fee on your account. ${description}`,
       infoRows: [
-        { label: 'Fee Type', value: escapeHtml(displayName) },
-        { label: 'Amount Due', value: `<span style="color:#b1432a;">${formatMoney(amount, currency)}</span>` },
-        ...(reason ? [{ label: 'Reason', value: escapeHtml(reason) }] : []),
-        { label: 'Status', value: '<span style="color:#b58616;">Pending Payment</span>' },
+        { label: 'Fee', value: escapeHtml(displayName) },
+        { label: 'Amount Due', value: `<span style="color:#b1432a;font-weight:600;">${formatMoney(amount, currency)}</span>` },
+        ...(reason ? [{ label: 'Reference', value: escapeHtml(reason) }] : []),
+        { label: 'Status', value: '<span style="color:#b58616;font-weight:600;">Pending Settlement</span>' },
       ],
-      ctaLabel: 'Settle Fee Now',
+      ctaLabel: 'Settle Fee',
       ctaUrl: `${EMAIL_CONFIG.appUrl}/dashboard/send-to-bank`,
-      footerNote: 'Once the fee is settled, all transfer functions will be unlocked immediately. No transfers have been initiated on your account at this time.',
+      footerNote: 'Once settled, all transfer functions on your account will be released. This fee is a prerequisite to onward processing and is non-refundable once paid.',
     }),
   };
 }

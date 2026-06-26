@@ -1031,6 +1031,7 @@ export default async function handler(req, res) {
           const tpl = complianceFeeEmail({
             name: `${u.firstName || ""} ${u.lastName || ""}`.trim(),
             feeName: String(feeType).replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase()),
+            feeType,
             amount: Number(amount),
             currency: currency || "USD",
             reason: reason || null,

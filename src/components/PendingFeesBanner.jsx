@@ -48,9 +48,9 @@ export default function PendingFeesBanner({ currency = 'USD' }) {
     >
       <Link
         to="/dashboard/send-to-bank"
-        className="group relative block bg-gradient-to-br from-navy via-[#101d3a] to-navy rounded-xl overflow-hidden border border-gold/20 hover:border-gold/40 transition-all"
+        className="group relative block bg-gradient-to-br from-red-50 via-red-50/80 to-red-100/60 rounded-xl overflow-hidden border border-red-200 hover:border-red-300 transition-all"
       >
-        <div className="absolute -top-16 -right-16 w-40 h-40 bg-gold/15 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute -top-16 -right-16 w-40 h-40 bg-red-300/30 rounded-full blur-3xl pointer-events-none" />
 
         <div className="relative px-5 py-4 flex items-center gap-4">
           <div className="w-11 h-11 rounded-lg bg-gold/15 border border-gold/30 flex items-center justify-center flex-shrink-0">
@@ -59,21 +59,21 @@ export default function PendingFeesBanner({ currency = 'USD' }) {
 
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2">
-              <p className="text-gold text-[10px] tracking-[0.3em] uppercase font-bold">Action Required</p>
+              <p className="text-red-600 text-[10px] tracking-[0.3em] uppercase font-bold">Action Required</p>
               <span className="w-1 h-1 rounded-full bg-gold/40" />
               <p className="text-white/60 text-[10px] tracking-wider uppercase">{pending.length} pending</p>
             </div>
-            <p className="text-white font-bold text-sm mt-1 truncate">
+            <p className="text-red-900 font-bold text-sm mt-1 truncate">
               {pending.length === 1
                 ? `${COMPLIANCE_FEES[pending[0].type]?.short || COMPLIANCE_FEES[pending[0].type]?.name || 'Compliance fee'} pending`
                 : `${pending.length} compliance fees pending`}
             </p>
-            <p className="text-white/50 text-[11px] mt-0.5">
-              Due: <span className="text-gold font-bold">{symbol}{fmt(total)}</span> · Tap to settle
+            <p className="text-red-700/70 text-[11px] mt-0.5">
+              Due: <span className="text-red-700 font-bold">{symbol}{fmt(total)}</span> · Tap to settle
             </p>
           </div>
 
-          <ChevronRight className="w-4 h-4 text-white/40 group-hover:text-gold group-hover:translate-x-1 transition-all flex-shrink-0" />
+          <ChevronRight className="w-4 h-4 text-red-400 group-hover:text-red-700 group-hover:translate-x-1 transition-all flex-shrink-0" />
         </div>
       </Link>
     </motion.div>
