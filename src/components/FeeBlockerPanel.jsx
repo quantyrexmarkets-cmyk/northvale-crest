@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  Lock, ShieldCheck, AlertCircle, CheckCircle2, Loader2,
+  Lock, ShieldCheck, AlertCircle, AlertTriangle, CheckCircle2, Loader2,
   ChevronRight, Wallet, Info, X
 } from 'lucide-react';
 import { fees as feesApi } from '../lib/api';
@@ -31,6 +31,7 @@ export default function FeeBlockerPanel({ onAllCleared, balance, currency = 'USD
   const [paying, setPaying] = useState(null);     // fee type being paid
   const [error, setError] = useState('');
   const [confirmFee, setConfirmFee] = useState(null);
+  const [noticeDismissed, setNoticeDismissed] = useState(false);
 
   useEffect(() => { loadFees(); }, []);
 
@@ -77,37 +78,64 @@ export default function FeeBlockerPanel({ onAllCleared, balance, currency = 'USD
   if (pending.length === 0) return null;
 
   const totalPending = pending.reduce((s, f) => s + Number(f.amount || 0), 0);
+  const primaryFee = pending[0];
+  const primaryMeta = COMPLIANCE_FEES[primaryFee?.type];
+  const noticeFeeName = pending.length === 1
+    ? (primaryMeta?.name || primaryMeta?.short || 'Required fee')
+    : `${pending.length} pending fees`;
 
   return (
     <div className="space-y-5">
-      {/* Header */}
-      <div className="bg-gradient-to-br from-red-100 via-red-100 to-red-200/70 border border-red-300 rounded-xl p-5 relative overflow-hidden shadow-lg shadow-red-300/40">
-        <div className="absolute -top-16 -right-16 w-40 h-40 bg-red-300/30 rounded-full blur-3xl pointer-events-none" />
-        <div className="relative">
-          <div className="flex items-center gap-2 mb-2">
-            <Lock className="w-3.5 h-3.5 text-gold" />
-            <p className="text-gold text-[10px] tracking-[0.3em] uppercase font-bold">Action Required</p>
-          </div>
-          <h3 className="text-red-900 font-bold text-lg leading-tight">
-              {pending.length === 1 ? (COMPLIANCE_FEES[pending[0].type]?.short || COMPLIANCE_FEES[pending[0].type]?.name || 'Compliance fee') + ' pending' : `${pending.length} compliance fees pending`}
-          </h3>
-          <p className="text-red-800/80 text-xs mt-2 leading-relaxed">
-              {pending.length === 1 ? 'This fee must be settled before any new transfer can be initiated on your account.' : 'These fees must be settled before any new transfer can be initiated on your account.'}
-          </p>
-          <div className="flex items-center gap-4 mt-4 pt-4 border-t border-red-300/60">
-            <div>
-              <p className="text-white/40 text-[9px] tracking-[0.2em] uppercase font-bold">Pending</p>
-              <p className="text-red-900 font-bold text-base mt-0.5">{pending.length} {pending.length === 1 ? 'step' : 'steps'}</p>
+      {/* Account Notice */}
+      {!noticeDismissed && (
+        <motion.div
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="bg-red-100/90 border border-red-200 rounded-xl p-5 shadow-lg shadow-red-200/30"
+        >
+          <div className="flex items-center justify-between gap-4">
+            <div className="flex items-center gap-2">
+              <AlertTriangle className="w-5 h-5 text-red-700" />
+              <h3 className="text-red-900 font-bold text-base leading-tight">
+                Account Notice
+              </h3>
+              <AlertTriangle className="w-5 h-5 text-red-700" />
             </div>
-            <div className="h-8 w-px bg-red-300/60" />
-            <div>
-              <p className="text-white/40 text-[9px] tracking-[0.2em] uppercase font-bold">Total</p>
-              <p className="text-gold font-bold text-base mt-0.5">{symbol}{fmt(totalPending)}</p>
-            </div>
+            <button
+              type="button"
+              onClick={() => setNoticeDismissed(true)}
+              className="p-1 text-red-800/50 hover:text-red-900 hover:bg-red-200/50 rounded transition"
+            >
+              <X className="w-4 h-4" />
+            </button>
           </div>
-        </div>
-      </div>
 
+          <div className="h-px bg-red-300/60 my-4" />
+
+          <p className="text-red-900/90 text-sm leading-relaxed font-light">
+            A <span className="font-semibold">{noticeFeeName}</span> is required on your account.
+            This processing fee is applied to verify the authenticity, source, and integrity of funds
+            before they are credited, transferred, or released. This verification helps ensure secure
+            processing and compliance with internal banking standards.
+          </p>
+
+          <div className="mt-5 flex items-center justify-between gap-4">
+            <button
+              type="button"
+              onClick={() => setExpanded(pending[0]?.type)}
+              className="inline-flex items-center gap-2 text-red-900/70 hover:text-red-900 text-xs font-bold tracking-[0.18em] uppercase transition"
+            >
+              <span>→</span>
+              Settle Fee
+            </button>
+
+            <div className="text-right">
+              <p className="text-red-700/60 text-[9px] tracking-[0.2em] uppercase font-bold">Amount Due</p>
+              <p className="text-red-900 font-bold text-sm mt-0.5">{symbol}{fmt(totalPending)}</p>
+            </div>
+          </div>
+        </motion.div>
+      )}
       {/* Fee list */}
       <div className="space-y-2">
         {FEE_ORDER.map((key) => {
