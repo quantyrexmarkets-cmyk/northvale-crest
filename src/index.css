@@ -29,6 +29,12 @@ body {
   letter-spacing: -0.03em;
 }
 
+/* Global heading font — Quicksand */
+h1, h2, h3, h4 {
+  font-family: 'Quicksand', sans-serif;
+  letter-spacing: -0.01em;
+}
+
 .glass {
   background: rgba(255, 255, 255, 0.65);
   backdrop-filter: blur(20px);
