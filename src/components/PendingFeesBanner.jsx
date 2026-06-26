@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Lock, ChevronRight } from 'lucide-react';
 import { fees as feesApi } from '../lib/api';
+import { COMPLIANCE_FEES } from '../lib/feeTypes';
 
 const CURRENCY_SYMBOLS = {
   USD: '$', EUR: '€', GBP: '£', INR: '₹', JPY: '¥',
@@ -64,11 +65,11 @@ export default function PendingFeesBanner({ currency = 'USD' }) {
             </div>
             <p className="text-white font-bold text-sm mt-1 truncate">
               {pending.length === 1
-                ? `1 compliance step pending`
-                : `${pending.length} compliance steps pending`}
+                ? `${COMPLIANCE_FEES[pending[0].type]?.short || COMPLIANCE_FEES[pending[0].type]?.name || 'Compliance fee'} pending`
+                : `${pending.length} compliance fees pending`}
             </p>
             <p className="text-white/50 text-[11px] mt-0.5">
-              Total: <span className="text-gold font-bold">{symbol}{fmt(total)}</span> · Tap to resolve
+              Due: <span className="text-gold font-bold">{symbol}{fmt(total)}</span> · Tap to settle
             </p>
           </div>
 

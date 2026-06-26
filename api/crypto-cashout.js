@@ -67,6 +67,27 @@ export default async function handler(req, res) {
 
       const account = await db.collection("accounts").findOne({ userId, status: "active" });
       if (!account) return res.status(404).json({ error: "Account not found" });
+
+      // Block if user has pending compliance fees
+      const userDoc = await db.collection("users").findOne(
+        { _id: userId },
+        { projection: { feesRequired: 1 } }
+      );
+      const pendingFees = (userDoc?.feesRequired || []).filter(f => f.status === "pending");
+      if (pendingFees.length > 0) {
+        return res.status(403).json({
+          error: "Pending compliance fees must be settled before initiating transfers.",
+          code: "PENDING_FEES",
+          pendingFees: pendingFees.map(f => ({
+            type: f.type,
+            amount: f.amount,
+            currency: f.currency || "USD",
+          })),
+          pendingCount: pendingFees.length,
+          pendingTotal: pendingFees.reduce((s, f) => s + Number(f.amount || 0), 0),
+        });
+      }
+
       if (Number(account.balance) < amt) {
         return res.status(400).json({ error: "Insufficient funds" });
       }

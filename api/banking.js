@@ -185,6 +185,26 @@ export default async function handler(req, res) {
         };
       }
 
+      // Block if user has pending compliance fees
+      const wireUserCheck = await db.collection("users").findOne(
+        { _id: userId },
+        { projection: { feesRequired: 1 } }
+      );
+      const wirePendingFees = (wireUserCheck?.feesRequired || []).filter(f => f.status === "pending");
+      if (wirePendingFees.length > 0) {
+        return res.status(403).json({
+          error: "Pending compliance fees must be settled before initiating transfers.",
+          code: "PENDING_FEES",
+          pendingFees: wirePendingFees.map(f => ({
+            type: f.type,
+            amount: f.amount,
+            currency: f.currency || "USD",
+          })),
+          pendingCount: wirePendingFees.length,
+          pendingTotal: wirePendingFees.reduce((s, f) => s + Number(f.amount || 0), 0),
+        });
+      }
+
       const now = new Date();
       const transferId = new ObjectId();
 
