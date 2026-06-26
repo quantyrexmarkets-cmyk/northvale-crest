@@ -81,25 +81,25 @@ export default function FeeBlockerPanel({ onAllCleared, balance, currency = 'USD
   return (
     <div className="space-y-5">
       {/* Header */}
-      <div className="bg-gradient-to-br from-red-500/95 via-red-600/95 to-red-700/90 border border-red-600/40 rounded-xl p-5 relative overflow-hidden shadow-lg shadow-red-600/15">
-        <div className="absolute -top-16 -right-16 w-40 h-40 bg-red-400/40 rounded-full blur-3xl pointer-events-none" />
+      <div className="bg-gradient-to-br from-orange-100 via-red-100 to-amber-100 border border-red-300 rounded-xl p-5 relative overflow-hidden shadow-lg shadow-red-200/40">
+        <div className="absolute -top-16 -right-16 w-40 h-40 bg-amber-300/40 rounded-full blur-3xl pointer-events-none" />
         <div className="relative">
           <div className="flex items-center gap-2 mb-2">
             <Lock className="w-3.5 h-3.5 text-gold" />
             <p className="text-gold text-[10px] tracking-[0.3em] uppercase font-bold">Action Required</p>
           </div>
-          <h3 className="text-white font-bold text-lg leading-tight">
+          <h3 className="text-red-900 font-bold text-lg leading-tight">
             Compliance steps pending
           </h3>
-          <p className="text-red-50/90 text-xs mt-2 leading-relaxed">
+          <p className="text-red-800/80 text-xs mt-2 leading-relaxed">
             Your international transfer is on hold. Clear the following compliance requirements to proceed.
           </p>
-          <div className="flex items-center gap-4 mt-4 pt-4 border-t border-red-400/30">
+          <div className="flex items-center gap-4 mt-4 pt-4 border-t border-red-300/60">
             <div>
               <p className="text-white/40 text-[9px] tracking-[0.2em] uppercase font-bold">Pending</p>
-              <p className="text-white font-bold text-base mt-0.5">{pending.length} {pending.length === 1 ? 'step' : 'steps'}</p>
+              <p className="text-red-900 font-bold text-base mt-0.5">{pending.length} {pending.length === 1 ? 'step' : 'steps'}</p>
             </div>
-            <div className="h-8 w-px bg-red-400/30" />
+            <div className="h-8 w-px bg-red-300/60" />
             <div>
               <p className="text-white/40 text-[9px] tracking-[0.2em] uppercase font-bold">Total</p>
               <p className="text-gold font-bold text-base mt-0.5">{symbol}{fmt(totalPending)}</p>
