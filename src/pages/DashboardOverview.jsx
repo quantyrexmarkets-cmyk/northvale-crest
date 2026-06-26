@@ -4,7 +4,7 @@ import { motion } from 'framer-motion';
 import {
   Grid3x3, Bell, Send, ArrowUpRight, ArrowDownRight,
   ArrowLeftRight, FileText, HandCoins, MoreHorizontal,
-  Eye, EyeOff, Plus, Sparkles, AlertCircle, Copy, Check
+  Eye, EyeOff, Plus, Inbox, AlertCircle, Copy, Check
 } from 'lucide-react';
 import { accounts as accountsApi, transactions as transactionsApi } from '../lib/api';
 import TransactionReceiptModal from '../components/TransactionReceiptModal';
@@ -396,7 +396,7 @@ export default function DashboardOverview() {
         ) : transactions.length === 0 ? (
           <div className="bg-white border border-dashed border-navy/15 rounded-2xl p-8 text-center">
             <div className="w-12 h-12 mx-auto bg-gold/10 rounded-full flex items-center justify-center mb-3">
-              <Sparkles className="w-5 h-5 text-gold" />
+              <Inbox className="w-5 h-5 text-gold" />
             </div>
             <p className="text-navy font-semibold text-sm mb-1">No transactions yet</p>
             <p className="text-navy/50 text-[11px] font-light">

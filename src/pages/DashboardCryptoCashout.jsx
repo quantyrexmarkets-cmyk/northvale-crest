@@ -3,7 +3,7 @@ import { useOutletContext, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Bitcoin, Loader2, Clock, CheckCircle2, XCircle, AlertCircle,
-  ArrowUpFromLine, ArrowRight, X, Sparkles, ExternalLink
+  ArrowUpFromLine, ArrowRight, X, Inbox, ExternalLink
 } from 'lucide-react';
 import { cryptoCashout } from '../lib/api';
 import { getNetworkFee } from '../lib/feeTypes';
@@ -288,7 +288,7 @@ export default function DashboardCryptoCashout() {
             <p className="text-navy/40 text-xs tracking-[0.2em] uppercase font-semibold text-center py-8">Loading…</p>
           ) : history.length === 0 ? (
             <div className="text-center py-10 border border-dashed border-navy/20">
-              <Sparkles className="w-7 h-7 text-navy/30 mx-auto mb-3" />
+              <Inbox className="w-7 h-7 text-navy/30 mx-auto mb-3" />
               <p className="text-navy/60 text-sm font-light">No cashouts yet</p>
             </div>
           ) : (

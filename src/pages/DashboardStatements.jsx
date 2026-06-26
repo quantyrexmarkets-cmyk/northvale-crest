@@ -3,7 +3,7 @@ import { useOutletContext } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Search, Filter, Download, FileText, Loader2, X,
-  ArrowDownLeft, ArrowUpRight, Calendar, ChevronDown, Sparkles
+  ArrowDownLeft, ArrowUpRight, Calendar, ChevronDown, Inbox
 } from 'lucide-react';
 import { transactions as txApi } from '../lib/api';
 import { downloadCSV, previewPDF } from '../lib/exportUtils';
@@ -289,7 +289,7 @@ export default function DashboardStatements() {
           <p className="text-navy/40 text-xs tracking-[0.2em] uppercase font-semibold text-center py-16">Loading…</p>
         ) : list.length === 0 ? (
           <div className="text-center py-16 border border-dashed border-navy/20">
-            <Sparkles className="w-7 h-7 text-navy/30 mx-auto mb-3" />
+            <Inbox className="w-7 h-7 text-navy/30 mx-auto mb-3" />
             <p className="text-navy/60 text-sm font-light">No transactions match your filters</p>
           </div>
         ) : (

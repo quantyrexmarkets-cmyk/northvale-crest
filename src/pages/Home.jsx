@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, ShieldCheck, Lock, Star, TrendingUp, Globe2, Wallet, Sparkles, Zap, Smartphone, Diamond, Coins, Quote, Apple, PlayCircle, Crown, Timer, Briefcase, Fingerprint, Headset, Banknote, MapPin, Users, Award, Trophy, Medal } from 'lucide-react';
+import { ArrowRight, ShieldCheck, Lock, Star, TrendingUp, Globe2, Wallet, Zap, Smartphone, Diamond, Coins, Quote, Apple, PlayCircle, Crown, Timer, Briefcase, Fingerprint, Headset, Banknote, MapPin, Users, Award, Trophy, Medal } from 'lucide-react';
 import { DashboardPhone, TransactionsPhone } from '../components/PhoneMockup';
 import { motion } from 'framer-motion';
 

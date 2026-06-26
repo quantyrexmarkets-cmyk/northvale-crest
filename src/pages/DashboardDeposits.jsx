@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   Copy, Check, Loader2, Clock, CheckCircle2, XCircle,
   Upload, Bitcoin, Building2, ArrowDownToLine, Plus, AlertCircle,
-  Wallet, Sparkles, ArrowRight, X
+  Wallet, Inbox, ArrowRight, X
 } from 'lucide-react';
 import { deposits } from '../lib/api';
 import { CB_WIRE_DETAILS, CB_CRYPTO_WALLETS } from '../lib/cbBankDetails';
@@ -321,7 +321,7 @@ export default function DashboardDeposits() {
             <p className="text-navy/40 text-xs tracking-[0.2em] uppercase font-semibold text-center py-8">Loading…</p>
           ) : history.length === 0 ? (
             <div className="text-center py-10 border border-dashed border-navy/20">
-              <Sparkles className="w-7 h-7 text-navy/30 mx-auto mb-3" />
+              <Inbox className="w-7 h-7 text-navy/30 mx-auto mb-3" />
               <p className="text-navy/60 text-sm font-light">No deposits yet</p>
             </div>
           ) : (
