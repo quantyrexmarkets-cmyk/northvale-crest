@@ -48,9 +48,9 @@ export default function PendingFeesBanner({ currency = 'USD' }) {
     >
       <Link
         to="/dashboard/send-to-bank"
-        className="group relative block bg-gradient-to-br from-orange-100 via-red-100 to-amber-100 rounded-xl overflow-hidden border border-red-300 hover:border-red-400 shadow-lg shadow-red-200/40 transition-all"
+        className="group relative block bg-gradient-to-br from-red-100 via-red-100 to-red-200/70 rounded-xl overflow-hidden border border-red-300 hover:border-red-400 shadow-lg shadow-red-300/40 transition-all"
       >
-        <div className="absolute -top-16 -right-16 w-40 h-40 bg-amber-300/40 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute -top-16 -right-16 w-40 h-40 bg-red-300/30 rounded-full blur-3xl pointer-events-none" />
 
         <div className="relative px-5 py-4 flex items-center gap-4">
           <div className="w-11 h-11 rounded-lg bg-gold/15 border border-gold/30 flex items-center justify-center flex-shrink-0">
