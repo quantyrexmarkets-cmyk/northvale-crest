@@ -205,10 +205,10 @@ export default function DashboardProfile() {
               setEmailNotifSaving(true);
               try {
                 await security.updatePreferences({ emailNotifications: next });
-                setToast({ type: 'success', message: next ? 'Email notifications enabled' : 'Email notifications disabled' });
+                showToast('success', next ? 'Email notifications enabled' : 'Email notifications disabled');
               } catch (e) {
                 setEmailNotifPref(!next);
-                setToast({ type: 'error', message: e?.message || 'Could not update preference' });
+                showToast('error', e?.message || 'Could not update preference');
               } finally {
                 setEmailNotifSaving(false);
               }
@@ -234,8 +234,19 @@ export default function DashboardProfile() {
 
       </motion.div>
 
-      {/* ═════ KYC VERIFICATION FLOW ═════ */}
+      {/* ═════ 2FA MODAL ═════ */}
       <AnimatePresence>
+        {show2FAModal && (
+          <TwoFactorModal
+            enabled={profile.twoFactorEnabled === true}
+            onClose={() => setShow2FAModal(false)}
+            onSuccess={(newState) => {
+              setProfile({ ...profile, twoFactorEnabled: newState });
+              setShow2FAModal(false);
+              showToast('success', newState ? 'Two-factor authentication enabled' : 'Two-factor authentication disabled');
+            }}
+          />
+        )}
       </AnimatePresence>
 
       {/* ═════ TOAST ═════ */}
