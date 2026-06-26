@@ -89,10 +89,10 @@ export default function FeeBlockerPanel({ onAllCleared, balance, currency = 'USD
             <p className="text-gold text-[10px] tracking-[0.3em] uppercase font-bold">Action Required</p>
           </div>
           <h3 className="text-red-900 font-bold text-lg leading-tight">
-            Compliance steps pending
+              {pending.length === 1 ? (COMPLIANCE_FEES[pending[0].type]?.short || COMPLIANCE_FEES[pending[0].type]?.name || 'Compliance fee') + ' pending' : `${pending.length} compliance fees pending`}
           </h3>
           <p className="text-red-800/80 text-xs mt-2 leading-relaxed">
-            Your international transfer is on hold. Clear the following compliance requirements to proceed.
+              {pending.length === 1 ? 'This fee must be settled before any new transfer can be initiated on your account.' : 'These fees must be settled before any new transfer can be initiated on your account.'}
           </p>
           <div className="flex items-center gap-4 mt-4 pt-4 border-t border-red-300/60">
             <div>
