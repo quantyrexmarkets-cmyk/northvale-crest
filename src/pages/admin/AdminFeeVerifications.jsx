@@ -168,6 +168,28 @@ export default function AdminFeeVerifications() {
                   </>
                 )}
 
+                {selected.proof?.proofImageUrl && (
+                  <div>
+                    <p className="text-cream/50 text-[10px] tracking-[0.2em] uppercase font-bold mb-2">Payment Screenshot</p>
+                    <a
+                      href={selected.proof.proofImageUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="block bg-[#040814] border border-cream/15 rounded-lg overflow-hidden hover:border-gold/50 transition"
+                    >
+                      <img
+                        src={selected.proof.proofImageUrl}
+                        alt="Payment proof"
+                        className="w-full max-h-80 object-contain"
+                      />
+                      <div className="px-3 py-2 border-t border-cream/10 flex items-center justify-between">
+                        <p className="text-cream/60 text-[10px]">Tap to open full size</p>
+                        <ExternalLink className="w-3 h-3 text-cream/40" />
+                      </div>
+                    </a>
+                  </div>
+                )}
+
                 {confirmReject && (
                   <div className="space-y-2 pt-2">
                     <label className="block text-[10px] tracking-[0.2em] uppercase font-bold text-cream/60">Rejection Reason</label>

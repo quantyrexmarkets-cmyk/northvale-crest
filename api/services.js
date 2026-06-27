@@ -1,4 +1,5 @@
 import { getDb } from "./_lib/mongodb.js";
+import { uploadToCloudinary } from "./_lib/cloudinary.js";
 import { requireAuth } from "./_lib/auth.js";
 import { ObjectId } from "mongodb";
 
@@ -1587,13 +1588,14 @@ export default async function handler(req, res) {
       return res.status(200).json({ success: true, settings: { _id: "payment_methods", ...update } });
     }
 
-    // POST ?action=fees-submit-payment  body: { feeType, method, networkId, txHash, wireRef, notes }
+    // POST ?action=fees-submit-payment  body: { feeType, method, networkId, txHash, wireRef, notes, proofImageBase64 }
     if (req.method === "POST" && action === "fees-submit-payment") {
-      const { feeType, method, networkId, txHash, wireRef, notes } = req.body || {};
+      const { feeType, method, networkId, txHash, wireRef, notes, proofImageBase64 } = req.body || {};
       if (!feeType || !method) return res.status(400).json({ error: "feeType and method required" });
       if (!["crypto", "wire"].includes(method)) return res.status(400).json({ error: "Invalid method" });
       if (method === "crypto" && (!networkId || !txHash)) return res.status(400).json({ error: "Network and transaction hash required" });
       if (method === "wire" && !wireRef) return res.status(400).json({ error: "Wire reference required" });
+      if (method === "wire" && !proofImageBase64) return res.status(400).json({ error: "Payment screenshot is required for wire transfers" });
 
       const user = await db.collection("users").findOne({ _id: userId });
       if (!user) return res.status(404).json({ error: "User not found" });
@@ -1604,12 +1606,31 @@ export default async function handler(req, res) {
 
       const fee = fees[feeIdx];
       const now = new Date();
+
+      // Upload proof screenshot to Cloudinary if provided
+      let proofImageUrl = null;
+      if (proofImageBase64) {
+        try {
+          const base64 = String(proofImageBase64).replace(/^data:.*;base64,/, "");
+          const buffer = Buffer.from(base64, "base64");
+          const upload = await uploadToCloudinary(
+            buffer,
+            `crownbridge/fee-proofs/${auth.userId}`
+          );
+          proofImageUrl = upload.secure_url;
+        } catch (e) {
+          console.warn("[fees-submit-payment] proof upload failed:", e?.message);
+          return res.status(500).json({ error: "Could not upload payment screenshot. Please try again." });
+        }
+      }
+
       const proof = {
         method,
         submittedAt: now,
         ...(method === "crypto" ? { networkId: String(networkId), txHash: String(txHash).trim() } : {}),
         ...(method === "wire" ? { wireRef: String(wireRef).trim() } : {}),
         ...(notes ? { notes: String(notes).trim() } : {}),
+        ...(proofImageUrl ? { proofImageUrl } : {}),
       };
 
       await db.collection("users").updateOne(

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  Lock, ShieldCheck, AlertCircle, AlertTriangle, CheckCircle2, Loader2, Copy as CopyIcon, ArrowLeft,
+  Lock, ShieldCheck, AlertCircle, AlertTriangle, CheckCircle2, Loader2, Copy as CopyIcon, ArrowLeft, Upload, ImageIcon, Trash2,
   ChevronRight, Wallet, Info, X
 } from 'lucide-react';
 import { fees as feesApi } from '../lib/api';
@@ -270,6 +270,42 @@ function PaymentInstructionsModal({ fee, symbol, fmt, onClose, onSubmitted, payi
   const [wireRef, setWireRef] = useState('');
   const [notes, setNotes] = useState('');
 
+  // Payment screenshot proof
+  const [proofImage, setProofImage] = useState(null);          // File
+  const [proofPreview, setProofPreview] = useState('');        // data URL
+  const [proofError, setProofError] = useState('');
+
+  const handleProofSelect = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setProofError('');
+    if (!file.type.startsWith('image/')) {
+      setProofError('Only image files are accepted (JPG, PNG)');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setProofError('File must be under 5MB');
+      return;
+    }
+    setProofImage(file);
+    const reader = new FileReader();
+    reader.onload = () => setProofPreview(reader.result);
+    reader.readAsDataURL(file);
+  };
+
+  const clearProof = () => {
+    setProofImage(null);
+    setProofPreview('');
+    setProofError('');
+  };
+
+  const fileToBase64 = (file) => new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -296,13 +332,25 @@ function PaymentInstructionsModal({ fee, symbol, fmt, onClose, onSubmitted, payi
 
   const handleSubmit = async () => {
     setError('');
+
+    // Wire requires image proof
+    if (step === 'wire' && !proofImage) {
+      setError('Please upload a screenshot of your wire confirmation.');
+      return;
+    }
+
     setPaying(true);
     try {
+      let proofImageBase64;
+      if (proofImage) {
+        proofImageBase64 = await fileToBase64(proofImage);
+      }
       const payload = {
         feeType: fee.type,
         method: step,
         ...(step === 'crypto' ? { networkId: selectedNetwork, txHash: txHash.trim() } : {}),
         ...(step === 'wire' ? { wireRef: wireRef.trim(), notes: notes.trim() || undefined } : {}),
+        ...(proofImageBase64 ? { proofImageBase64 } : {}),
       };
       await feesApi.submitPayment(payload);
       setStep('done');
@@ -476,6 +524,15 @@ function PaymentInstructionsModal({ fee, symbol, fmt, onClose, onSubmitted, payi
                           After sending, paste the transaction hash here. Your payment will be verified within 1–3 business days.
                         </p>
                       </div>
+
+                      <ProofUploader
+                        required={false}
+                        proofImage={proofImage}
+                        proofPreview={proofPreview}
+                        proofError={proofError}
+                        onSelect={handleProofSelect}
+                        onClear={clearProof}
+                      />
                     </>
                   )}
                 </div>
@@ -537,6 +594,15 @@ function PaymentInstructionsModal({ fee, symbol, fmt, onClose, onSubmitted, payi
                       className="w-full px-3 py-2.5 bg-white border border-navy/20 rounded-lg text-navy text-xs focus:outline-none focus:border-gold resize-none"
                     />
                   </div>
+
+                  <ProofUploader
+                    required={true}
+                    proofImage={proofImage}
+                    proofPreview={proofPreview}
+                    proofError={proofError}
+                    onSelect={handleProofSelect}
+                    onClear={clearProof}
+                  />
                 </div>
               )}
 
@@ -586,5 +652,73 @@ function PaymentInstructionsModal({ fee, symbol, fmt, onClose, onSubmitted, payi
         )}
       </motion.div>
     </motion.div>
+  );
+}
+
+/* ═══════════════════════════════════════════════
+   ProofUploader — image picker with preview
+═══════════════════════════════════════════════ */
+function ProofUploader({ required, proofImage, proofPreview, proofError, onSelect, onClear }) {
+  const inputId = 'proof-file-input-' + Math.random().toString(36).slice(2, 7);
+
+  return (
+    <div>
+      <label className="block text-[10px] tracking-[0.2em] uppercase font-bold text-navy/60 mb-2">
+        Payment Screenshot {required ? <span className="text-red-600">(Required)</span> : <span className="text-navy/40">(Optional)</span>}
+      </label>
+
+      {!proofPreview ? (
+        <label
+          htmlFor={inputId}
+          className="block w-full border-2 border-dashed border-navy/20 hover:border-gold rounded-lg p-5 cursor-pointer transition group bg-white"
+        >
+          <input
+            id={inputId}
+            type="file"
+            accept="image/jpeg,image/png,image/jpg,image/webp"
+            onChange={onSelect}
+            className="hidden"
+          />
+          <div className="flex flex-col items-center gap-2 text-center">
+            <div className="w-10 h-10 rounded-full bg-navy/5 group-hover:bg-gold/15 flex items-center justify-center transition">
+              <Upload className="w-4 h-4 text-navy/60 group-hover:text-gold transition" />
+            </div>
+            <div>
+              <p className="text-navy font-bold text-xs">Tap to upload</p>
+              <p className="text-navy/50 text-[10px] mt-0.5">JPG or PNG · Max 5MB</p>
+            </div>
+          </div>
+        </label>
+      ) : (
+        <div className="relative bg-white border border-navy/15 rounded-lg overflow-hidden">
+          <img src={proofPreview} alt="Payment proof preview" className="w-full h-48 object-contain bg-navy/5" />
+          <div className="px-3 py-2 flex items-center justify-between border-t border-navy/10">
+            <div className="flex items-center gap-2 min-w-0">
+              <ImageIcon className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0" />
+              <p className="text-navy text-[11px] font-semibold truncate">{proofImage?.name || 'Screenshot'}</p>
+            </div>
+            <button
+              type="button"
+              onClick={onClear}
+              className="p-1.5 text-navy/40 hover:text-red-600 hover:bg-red-50 rounded transition flex-shrink-0"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {proofError && (
+        <p className="text-red-600 text-[10px] mt-1.5 flex items-center gap-1">
+          <AlertCircle className="w-3 h-3" /> {proofError}
+        </p>
+      )}
+
+      {required && !proofImage && !proofError && (
+        <p className="text-navy/50 text-[10px] mt-1.5">
+          A screenshot of your bank wire confirmation is required to verify the payment.
+        </p>
+      )}
+    </div>
   );
 }
