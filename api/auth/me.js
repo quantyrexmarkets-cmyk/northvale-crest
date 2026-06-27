@@ -5,6 +5,9 @@ import { ObjectId } from "mongodb";
 import { sendEmail } from "../_lib/email.js";
 import { passwordChangedEmail } from "../_lib/emailTemplates/passwordChanged.js";
 import { emailVerificationEmail } from "../_lib/emailTemplates/emailVerification.js";
+import bcrypt from "bcryptjs";
+import crypto from "crypto";
+import { passwordResetCodeEmail } from "../_lib/emailTemplates/passwordResetCode.js";
 
 export const config = {
   api: { bodyParser: { sizeLimit: "8mb" } },
@@ -26,7 +29,7 @@ export default async function handler(req, res) {
   // ─────────────────────────────────────────────────────
   // PUBLIC ACTIONS (no auth required)
   // ─────────────────────────────────────────────────────
-  if (req.method === "POST" && (req.query.action === "verify-email" || req.query.action === "resend-code")) {
+  if (req.method === "POST" && ["verify-email", "resend-code", "forgot-password", "reset-password"].includes(req.query.action)) {
     try {
       const db = await getDb();
       const users = db.collection("users");
@@ -249,6 +252,137 @@ export default async function handler(req, res) {
         return res.status(200).json({ success: true });
       }
 
+
+      // ── FORGOT PASSWORD: send reset code ──
+      if (action === "forgot-password") {
+        const { email } = req.body || {};
+        if (!email) return res.status(400).json({ error: "Email required" });
+
+        const normalizedEmail = String(email).toLowerCase().trim();
+        const user = await users.findOne({ email: normalizedEmail });
+
+        // Always return success to prevent email enumeration
+        if (!user) {
+          return res.status(200).json({
+            success: true,
+            message: "If an account exists with that email, a reset code has been sent.",
+          });
+        }
+
+        // Don't allow reset for suspended accounts
+        if (user.suspended === true) {
+          return res.status(403).json({
+            error: "This account is suspended. Please contact support.",
+          });
+        }
+
+        const code = String(crypto.randomInt(0, 1000000)).padStart(6, "0");
+        const codeHash = await bcrypt.hash(code, 10);
+        const expiresAt = new Date(Date.now() + 15 * 60 * 1000); // 15 min
+
+        await users.updateOne(
+          { _id: user._id },
+          {
+            $set: {
+              passwordResetChallenge: {
+                codeHash,
+                expiresAt,
+                attempts: 0,
+                createdAt: new Date(),
+              },
+            },
+          }
+        );
+
+        const ip = req.headers["x-forwarded-for"]?.split(",")[0]?.trim() || req.socket?.remoteAddress || "unknown";
+        const ua = req.headers["user-agent"] || "unknown device";
+
+        const tpl = passwordResetCodeEmail({
+          name: `${user.firstName || ""} ${user.lastName || ""}`.trim(),
+          code,
+          ip,
+          userAgent: ua,
+        });
+
+        sendEmail({ to: user.email, subject: tpl.subject, html: tpl.html })
+          .catch((e) => console.error("[forgot-password] email failed:", e?.message));
+
+        return res.status(200).json({
+          success: true,
+          message: "If an account exists with that email, a reset code has been sent.",
+        });
+      }
+
+      // ── RESET PASSWORD: verify code + set new password ──
+      if (action === "reset-password") {
+        const { email, code, newPassword } = req.body || {};
+        if (!email || !code || !newPassword) {
+          return res.status(400).json({ error: "Email, code, and new password required" });
+        }
+        if (String(newPassword).length < 8) {
+          return res.status(400).json({ error: "Password must be at least 8 characters" });
+        }
+
+        const user = await users.findOne({ email: String(email).toLowerCase().trim() });
+        if (!user || !user.passwordResetChallenge) {
+          return res.status(400).json({ error: "Invalid or expired reset code. Please request a new one." });
+        }
+
+        const ch = user.passwordResetChallenge;
+        if (new Date(ch.expiresAt).getTime() < Date.now()) {
+          await users.updateOne({ _id: user._id }, { $unset: { passwordResetChallenge: "" } });
+          return res.status(400).json({ error: "Reset code expired. Please request a new one." });
+        }
+        if ((ch.attempts || 0) >= 5) {
+          await users.updateOne({ _id: user._id }, { $unset: { passwordResetChallenge: "" } });
+          return res.status(429).json({ error: "Too many attempts. Please request a new code." });
+        }
+
+        const ok = await bcrypt.compare(String(code).trim(), ch.codeHash);
+        if (!ok) {
+          await users.updateOne(
+            { _id: user._id },
+            { $inc: { "passwordResetChallenge.attempts": 1 } }
+          );
+          return res.status(401).json({ error: "Incorrect code. Please try again." });
+        }
+
+        // Success — hash new password, clear challenge + any login challenge
+        const passwordHash = await bcrypt.hash(String(newPassword), 12);
+        await users.updateOne(
+          { _id: user._id },
+          {
+            $set: {
+              passwordHash,
+              passwordResetAt: new Date(),
+              updatedAt: new Date(),
+            },
+            $unset: {
+              passwordResetChallenge: "",
+              loginChallenge: "",
+            },
+          }
+        );
+
+        // Send confirmation email (non-blocking)
+        const ip = req.headers["x-forwarded-for"]?.split(",")[0]?.trim() || req.socket?.remoteAddress || "unknown";
+        try {
+          const tpl = passwordChangedEmail({
+            name: `${user.firstName || ""} ${user.lastName || ""}`.trim(),
+            when: new Date(),
+            ip,
+          });
+          sendEmail({ to: user.email, subject: tpl.subject, html: tpl.html })
+            .catch((e) => console.error("[reset-password] confirmation email failed:", e?.message));
+        } catch (e) {
+          console.warn("[reset-password] template build failed:", e?.message);
+        }
+
+        return res.status(200).json({
+          success: true,
+          message: "Password reset successfully. You can now sign in with your new password.",
+        });
+      }
       // ── Upload avatar ──
       if (action === "upload-avatar") {
         const { fileBase64 } = req.body || {};

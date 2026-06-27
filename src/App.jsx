@@ -4,6 +4,7 @@ import SignIn from './pages/SignIn';
 import SignUp from './pages/SignUp';
 import VerifyEmail from './pages/VerifyEmail';
 import AccountPending from './pages/AccountPending';
+import ForgotPassword from './pages/ForgotPassword';
 import DashboardLayout from './pages/DashboardLayout';
 import DashboardOverview from './pages/DashboardOverview';
 import DashboardTransfers from './pages/DashboardTransfers';
@@ -72,7 +73,7 @@ function App() {
           <Route path="/signup" element={<SignUp />} />
             <Route path="/verify-email" element={<VerifyEmail />} />
             <Route path="/account-pending" element={<AccountPending />} />
-          <Route path="/forgot-password" element={<div className="min-h-screen flex items-center justify-center bg-cream text-navy font-bold">Forgot Password — coming next</div>} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/admin/signin" element={<AdminSignIn />} />
           <Route path="/dashboard/verify-identity" element={<KycVerifyIdentity />} />
           <Route path="/dashboard" element={<DashboardLayout />}>

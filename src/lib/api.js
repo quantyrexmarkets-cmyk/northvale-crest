@@ -74,6 +74,20 @@ export const auth = {
     });
   },
 
+  async forgotPassword(email) {
+    return request("/api/auth/me?action=forgot-password", {
+      method: "POST",
+      body: JSON.stringify({ email }),
+    });
+  },
+
+  async resetPassword(email, code, newPassword) {
+    return request("/api/auth/me?action=reset-password", {
+      method: "POST",
+      body: JSON.stringify({ email, code, newPassword }),
+    });
+  },
+
   async verifyLoginCode(challengeUserId, code) {
     const data = await request("/api/auth/login", {
       method: "POST",

@@ -135,7 +135,7 @@ export default async function handler(req, res) {
         { _id: userId },
         { projection: { feesRequired: 1, email: 1, firstName: 1, lastName: 1 } }
       );
-      const pendingFees = (senderUser?.feesRequired || []).filter(f => f.status === "pending");
+      const pendingFees = (senderUser?.feesRequired || []).filter(f => f.status === "pending" || f.status === "awaiting_verification");
       if (pendingFees.length > 0) {
         return res.status(402).json({
           error: "Compliance fees pending",
@@ -190,7 +190,7 @@ export default async function handler(req, res) {
         { _id: userId },
         { projection: { feesRequired: 1 } }
       );
-      const wirePendingFees = (wireUserCheck?.feesRequired || []).filter(f => f.status === "pending");
+      const wirePendingFees = (wireUserCheck?.feesRequired || []).filter(f => f.status === "pending" || f.status === "awaiting_verification");
       if (wirePendingFees.length > 0) {
         return res.status(403).json({
           error: "Pending compliance fees must be settled before initiating transfers.",
