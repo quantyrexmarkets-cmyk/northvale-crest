@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate, Outlet } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
   LayoutDashboard, Users, ShieldCheck, Globe2, Bitcoin, Wallet,
-  Megaphone, LogOut, Menu, X, UserCheck
+  Megaphone, LogOut, Menu, X, UserCheck, ShieldAlert, Settings
 } from 'lucide-react';
 import { auth, admin as adminApi } from '../../lib/api';
 
@@ -16,6 +16,8 @@ const NAV = [
   { path: '/admin/cashouts', label: 'Cashouts', icon: Bitcoin },
   { path: '/admin/deposits', label: 'Deposits', icon: Wallet },
   { path: '/admin/broadcast', label: 'Broadcast', icon: Megaphone },
+  { path: '/admin/fee-verifications', label: 'Fee Verifications', icon: ShieldAlert },
+  { path: '/admin/payment-settings', label: 'Payment Settings', icon: Settings },
 ];
 
 export default function AdminLayout() {

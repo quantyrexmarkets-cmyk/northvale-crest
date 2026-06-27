@@ -339,6 +339,15 @@ export const fees = {
       body: JSON.stringify(payload),
     });
   },
+  async submitPayment(payload) {
+    return request("/api/services?action=fees-submit-payment", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+  async getPaymentSettings() {
+    return request("/api/services?action=payment-settings", { method: "GET" });
+  },
 };
 
 // ---------- LOANS ----------
@@ -458,6 +467,24 @@ export const admin = {
     return request("/api/services?action=admin-delete-user", {
       method: "POST",
       body: JSON.stringify({ targetUserId, confirmEmail }),
+    });
+  },
+  async getPaymentSettings() {
+    return request("/api/services?action=admin-payment-settings", { method: "GET" });
+  },
+  async savePaymentSettings(payload) {
+    return request("/api/services?action=admin-payment-settings-save", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+  async feeVerifications() {
+    return request("/api/services?action=admin-fee-verifications", { method: "GET" });
+  },
+  async feePaymentDecide({ userId, feeType, decision, reason }) {
+    return request("/api/services?action=admin-fee-payment-decide", {
+      method: "POST",
+      body: JSON.stringify({ userId, feeType, decision, reason }),
     });
   },
 };

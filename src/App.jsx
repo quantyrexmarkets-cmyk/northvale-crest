@@ -27,6 +27,8 @@ import AdminWires from './pages/admin/AdminWires';
 import AdminCashouts from './pages/admin/AdminCashouts';
 import AdminDeposits from './pages/admin/AdminDeposits';
 import AdminBroadcast from './pages/admin/AdminBroadcast';
+import AdminPaymentSettings from './pages/admin/AdminPaymentSettings';
+import AdminFeeVerifications from './pages/admin/AdminFeeVerifications';
 import AdminPendingApprovals from './pages/admin/AdminPendingApprovals';
 import AdminSignIn from './pages/admin/AdminSignIn';
 import PromoBar from './components/PromoBar';
@@ -97,6 +99,8 @@ function App() {
             <Route path="cashouts" element={<AdminCashouts />} />
             <Route path="deposits" element={<AdminDeposits />} />
             <Route path="broadcast" element={<AdminBroadcast />} />
+            <Route path="fee-verifications" element={<AdminFeeVerifications />} />
+            <Route path="payment-settings" element={<AdminPaymentSettings />} />
           </Route>
         </Routes>
       </Layout>

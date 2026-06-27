@@ -430,8 +430,15 @@ export default async function handler(req, res) {
       });
     }
 
-    // POST ?action=fees-pay — pay a specific fee
+    // POST ?action=fees-pay — DEPRECATED, use fees-submit-payment with crypto/wire proof
     if (req.method === "POST" && action === "fees-pay") {
+      return res.status(410).json({
+        error: "This action is no longer supported. Please use the new payment instructions to settle fees via crypto or bank wire.",
+        code: "FEES_PAY_DEPRECATED",
+      });
+    }
+    // POST ?action=fees-pay-legacy — kept for historical reference, disabled
+    if (req.method === "POST" && action === "fees-pay-legacy-disabled") {
       const { feeType } = req.body || {};
       if (!feeType) return res.status(400).json({ error: "feeType required" });
 
@@ -1504,6 +1511,226 @@ export default async function handler(req, res) {
       }).catch((e) => console.error("[2fa-disable] email failed:", e?.message));
 
       return res.status(200).json({ success: true, twoFactorEnabled: false });
+    }
+
+    // ═══════════════════════════════════════════════
+    // PAYMENT SETTINGS (admin-managed wallet + wire details)
+    // ═══════════════════════════════════════════════
+
+    // GET ?action=payment-settings — public-ish (user fetches enabled methods)
+    if (req.method === "GET" && action === "payment-settings") {
+      const settings = await db.collection("settings").findOne({ _id: "payment_methods" });
+      const safe = {
+        crypto: {
+          enabled: settings?.crypto?.enabled !== false,
+          networks: (settings?.crypto?.networks || []).filter(n => n.enabled && n.address),
+        },
+        wire: {
+          enabled: settings?.wire?.enabled === true && !!settings?.wire?.accountNumber,
+          beneficiaryName: settings?.wire?.beneficiaryName || "",
+          bankName: settings?.wire?.bankName || "",
+          bankAddress: settings?.wire?.bankAddress || "",
+          accountNumber: settings?.wire?.accountNumber || "",
+          routingNumber: settings?.wire?.routingNumber || "",
+          swift: settings?.wire?.swift || "",
+          iban: settings?.wire?.iban || "",
+          referencePrefix: settings?.wire?.referencePrefix || "CB-FEE-",
+        },
+      };
+      return res.status(200).json({ settings: safe });
+    }
+
+    // GET ?action=admin-payment-settings — full config (admin only)
+    if (req.method === "GET" && action === "admin-payment-settings") {
+      const me = await db.collection("users").findOne({ _id: userId }, { projection: { role: 1 } });
+      if (me?.role !== "admin") return res.status(403).json({ error: "Admin only" });
+      const settings = await db.collection("settings").findOne({ _id: "payment_methods" });
+      return res.status(200).json({ settings: settings || null });
+    }
+
+    // POST ?action=admin-payment-settings-save  body: { crypto, wire }
+    if (req.method === "POST" && action === "admin-payment-settings-save") {
+      const me = await db.collection("users").findOne({ _id: userId }, { projection: { role: 1 } });
+      if (me?.role !== "admin") return res.status(403).json({ error: "Admin only" });
+
+      const { crypto, wire } = req.body || {};
+      const update = {
+        crypto: {
+          enabled: crypto?.enabled !== false,
+          networks: Array.isArray(crypto?.networks) ? crypto.networks.map(n => ({
+            id: String(n.id || "").trim(),
+            name: String(n.name || "").trim(),
+            address: String(n.address || "").trim(),
+            enabled: n.enabled !== false,
+          })).filter(n => n.id && n.name) : [],
+        },
+        wire: {
+          enabled: wire?.enabled === true,
+          beneficiaryName: String(wire?.beneficiaryName || "").trim(),
+          bankName: String(wire?.bankName || "").trim(),
+          bankAddress: String(wire?.bankAddress || "").trim(),
+          accountNumber: String(wire?.accountNumber || "").trim(),
+          routingNumber: String(wire?.routingNumber || "").trim(),
+          swift: String(wire?.swift || "").trim(),
+          iban: String(wire?.iban || "").trim(),
+          referencePrefix: String(wire?.referencePrefix || "CB-FEE-").trim(),
+        },
+        updatedAt: new Date(),
+        updatedBy: userId,
+      };
+
+      await db.collection("settings").updateOne(
+        { _id: "payment_methods" },
+        { $set: update },
+        { upsert: true }
+      );
+      return res.status(200).json({ success: true, settings: { _id: "payment_methods", ...update } });
+    }
+
+    // POST ?action=fees-submit-payment  body: { feeType, method, networkId, txHash, wireRef, notes }
+    if (req.method === "POST" && action === "fees-submit-payment") {
+      const { feeType, method, networkId, txHash, wireRef, notes } = req.body || {};
+      if (!feeType || !method) return res.status(400).json({ error: "feeType and method required" });
+      if (!["crypto", "wire"].includes(method)) return res.status(400).json({ error: "Invalid method" });
+      if (method === "crypto" && (!networkId || !txHash)) return res.status(400).json({ error: "Network and transaction hash required" });
+      if (method === "wire" && !wireRef) return res.status(400).json({ error: "Wire reference required" });
+
+      const user = await db.collection("users").findOne({ _id: userId });
+      if (!user) return res.status(404).json({ error: "User not found" });
+
+      const fees = user.feesRequired || [];
+      const feeIdx = fees.findIndex(f => f.type === feeType && f.status === "pending");
+      if (feeIdx === -1) return res.status(404).json({ error: "Pending fee not found" });
+
+      const fee = fees[feeIdx];
+      const now = new Date();
+      const proof = {
+        method,
+        submittedAt: now,
+        ...(method === "crypto" ? { networkId: String(networkId), txHash: String(txHash).trim() } : {}),
+        ...(method === "wire" ? { wireRef: String(wireRef).trim() } : {}),
+        ...(notes ? { notes: String(notes).trim() } : {}),
+      };
+
+      await db.collection("users").updateOne(
+        { _id: userId, "feesRequired.type": feeType, "feesRequired.status": "pending" },
+        {
+          $set: {
+            "feesRequired.$.status": "awaiting_verification",
+            "feesRequired.$.proof": proof,
+            "feesRequired.$.submittedAt": now,
+          },
+        }
+      );
+
+      await db.collection("notifications").insertOne({
+        userId,
+        type: "info",
+        title: "Payment Submitted",
+        preview: `${String(feeType).replace(/_/g, " ")} — under review`,
+        message: `Your payment for ${String(feeType).replace(/_/g, " ")} has been submitted and is now under review by our compliance team. You will be notified once verification is complete (typically 1-3 business days).`,
+        link: "/dashboard/send-to-bank",
+        read: false,
+        createdAt: now,
+      });
+
+      return res.status(200).json({ success: true, status: "awaiting_verification" });
+    }
+
+    // GET ?action=admin-fee-verifications — queue of awaiting_verification fees
+    if (req.method === "GET" && action === "admin-fee-verifications") {
+      const me = await db.collection("users").findOne({ _id: userId }, { projection: { role: 1 } });
+      if (me?.role !== "admin") return res.status(403).json({ error: "Admin only" });
+
+      const users = await db.collection("users").find(
+        { "feesRequired.status": "awaiting_verification" },
+        { projection: { firstName: 1, lastName: 1, email: 1, feesRequired: 1 } }
+      ).toArray();
+
+      const items = [];
+      for (const u of users) {
+        for (const f of (u.feesRequired || [])) {
+          if (f.status === "awaiting_verification") {
+            items.push({
+              userId: u._id.toString(),
+              userEmail: u.email,
+              userName: `${u.firstName || ""} ${u.lastName || ""}`.trim(),
+              feeType: f.type,
+              amount: f.amount,
+              currency: f.currency || "USD",
+              proof: f.proof || null,
+              submittedAt: f.submittedAt || null,
+            });
+          }
+        }
+      }
+      items.sort((a, b) => new Date(b.submittedAt || 0) - new Date(a.submittedAt || 0));
+      return res.status(200).json({ items });
+    }
+
+    // POST ?action=admin-fee-payment-decide  body: { userId, feeType, decision, reason }
+    if (req.method === "POST" && action === "admin-fee-payment-decide") {
+      const me = await db.collection("users").findOne({ _id: userId }, { projection: { role: 1 } });
+      if (me?.role !== "admin") return res.status(403).json({ error: "Admin only" });
+
+      const { userId: targetUserId, feeType, decision, reason } = req.body || {};
+      if (!targetUserId || !feeType || !["approve", "reject"].includes(decision)) {
+        return res.status(400).json({ error: "userId, feeType, decision required" });
+      }
+
+      const target = await db.collection("users").findOne({ _id: new ObjectId(targetUserId) });
+      if (!target) return res.status(404).json({ error: "User not found" });
+
+      const fee = (target.feesRequired || []).find(f => f.type === feeType && f.status === "awaiting_verification");
+      if (!fee) return res.status(404).json({ error: "No awaiting payment found for this fee" });
+
+      const now = new Date();
+      if (decision === "approve") {
+        await db.collection("users").updateOne(
+          { _id: target._id, "feesRequired.type": feeType, "feesRequired.status": "awaiting_verification" },
+          {
+            $set: {
+              "feesRequired.$.status": "paid",
+              "feesRequired.$.paidAt": now,
+              "feesRequired.$.verifiedBy": userId,
+            },
+          }
+        );
+        await db.collection("notifications").insertOne({
+          userId: target._id,
+          type: "success",
+          title: "Payment Verified",
+          preview: `${String(feeType).replace(/_/g, " ")} — cleared`,
+          message: `Your payment for ${String(feeType).replace(/_/g, " ")} has been verified by our compliance team. Your account is now cleared for the next step.`,
+          link: "/dashboard/send-to-bank",
+          read: false,
+          createdAt: now,
+        });
+      } else {
+        await db.collection("users").updateOne(
+          { _id: target._id, "feesRequired.type": feeType, "feesRequired.status": "awaiting_verification" },
+          {
+            $set: {
+              "feesRequired.$.status": "pending",
+              "feesRequired.$.rejectionReason": reason || "Payment could not be verified.",
+              "feesRequired.$.rejectedAt": now,
+            },
+            $unset: { "feesRequired.$.proof": "", "feesRequired.$.submittedAt": "" },
+          }
+        );
+        await db.collection("notifications").insertOne({
+          userId: target._id,
+          type: "warning",
+          title: "Payment Not Verified",
+          preview: `${String(feeType).replace(/_/g, " ")} — please resubmit`,
+          message: `Your payment for ${String(feeType).replace(/_/g, " ")} could not be verified. ${reason || ""} Please resubmit with the correct details.`,
+          link: "/dashboard/send-to-bank",
+          read: false,
+          createdAt: now,
+        });
+      }
+
+      return res.status(200).json({ success: true });
     }
 
     return res.status(400).json({ error: "Unknown action" });
