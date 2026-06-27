@@ -115,143 +115,6 @@ export default async function handler(req, res) {
 
         return res.status(200).json({ success: true, message: "Code resent." });
       }
-    } catch (err) {
-      console.error("verify-email/resend-code error:", err);
-      return res.status(500).json({ error: "Internal server error" });
-    }
-  }
-
-  // ─────────────────────────────────────────────────────
-  // AUTHENTICATED ROUTES BELOW
-  // ─────────────────────────────────────────────────────
-  const auth = requireAuth(req, res);
-  if (!auth) return;
-
-  const db = await getDb();
-  const users = db.collection("users");
-  const accounts = db.collection("accounts");
-  const userId = new ObjectId(auth.userId);
-
-  try {
-    /* ───── GET: current profile ───── */
-    if (req.method === "GET") {
-      const user = await users.findOne(
-        { _id: userId },
-        { projection: { passwordHash: 0 } }
-      );
-      if (!user) return res.status(404).json({ error: "User not found" });
-
-      const account = await accounts.findOne({ userId: user._id });
-
-      return res.status(200).json({
-        user: {
-          id: user._id.toString(),
-          email: user.email,
-          firstName: user.firstName,
-          lastName: user.lastName,
-          phone: user.phone,
-          country: user.country,
-          dob: user.dob,
-          nationality: user.nationality,
-          addressLine1: user.addressLine1,
-          city: user.city,
-          postalCode: user.postalCode,
-          role: user.role,
-          kycStatus: user.kycStatus,
-          verified: user.verified,
-          language: user.language || "en",
-          hideBalanceDefault: user.hideBalanceDefault || false,
-          avatarUrl: user.avatarUrl || null,
-          createdAt: user.createdAt,
-          lastSignIn: user.lastSignIn || null,
-          twoFactorEnabled: user.twoFactorEnabled === true,
-          emailNotifications: user.emailNotifications !== false,
-        },
-        account: account
-          ? {
-              accountId: account.accountId,
-              currency: account.currency,
-              balance: account.balance,
-            }
-          : null,
-      });
-    }
-
-    /* ───── PATCH: update profile fields ───── */
-    if (req.method === "PATCH") {
-      const body = req.body || {};
-      const update = {};
-      for (const key of EDITABLE_FIELDS) {
-        if (key in body) {
-          update[key] = typeof body[key] === "string" ? body[key].trim() : body[key];
-        }
-      }
-      if (Object.keys(update).length === 0) {
-        return res.status(400).json({ error: "No editable fields provided" });
-      }
-      update.updatedAt = new Date();
-      await users.updateOne({ _id: userId }, { $set: update });
-      return res.status(200).json({ success: true, updated: update });
-    }
-
-    /* ───── POST routes via ?action= ───── */
-    if (req.method === "POST") {
-      const action = req.query.action;
-
-      // ── Change password ──
-      if (action === "change-password") {
-        const { currentPassword, newPassword } = req.body || {};
-        if (!currentPassword || !newPassword) {
-          return res.status(400).json({ error: "Both passwords required" });
-        }
-        if (newPassword.length < 8) {
-          return res.status(400).json({ error: "New password must be at least 8 characters" });
-        }
-
-        const user = await users.findOne({ _id: userId });
-        if (!user) return res.status(404).json({ error: "User not found" });
-
-        const ok = await verifyPassword(currentPassword, user.passwordHash);
-        if (!ok) return res.status(401).json({ error: "Current password is incorrect" });
-
-        const same = await verifyPassword(newPassword, user.passwordHash);
-        if (same) return res.status(400).json({ error: "New password must be different" });
-
-        const newHash = await hashPassword(newPassword);
-        const now = new Date();
-        await users.updateOne(
-          { _id: userId },
-          { $set: { passwordHash: newHash, updatedAt: now } }
-        );
-
-        await db.collection("notifications").insertOne({
-          userId,
-          type: "password_changed",
-          title: "Password updated",
-          message: "Your password was changed successfully",
-          read: false,
-          createdAt: now,
-        });
-
-        try {
-          if (user.email) {
-            const ip =
-              (req.headers["x-forwarded-for"] || "").split(",")[0].trim() ||
-              req.headers["x-real-ip"] ||
-              req.socket?.remoteAddress ||
-              null;
-            const fullName = ((user.firstName || "") + " " + (user.lastName || "")).trim();
-            const tpl = passwordChangedEmail({ name: fullName, when: now, ip });
-            sendEmail({ to: user.email, subject: tpl.subject, html: tpl.html })
-              .catch((e) => console.error("[me] password email failed:", e?.message));
-          }
-        } catch (e) {
-          console.error("[me] password email build failed:", e?.message);
-        }
-
-        return res.status(200).json({ success: true });
-      }
-
 
       // ── FORGOT PASSWORD: send reset code ──
       if (action === "forgot-password") {
@@ -399,6 +262,143 @@ export default async function handler(req, res) {
 
         return res.status(200).json({ success: true, avatarUrl: upload.secure_url });
       }
+    } catch (err) {
+      console.error("verify-email/resend-code/forgot-password error:", err);
+      return res.status(500).json({ error: "Internal server error" });
+    }
+  }
+
+  // ─────────────────────────────────────────────────────
+  // AUTHENTICATED ROUTES BELOW
+  // ─────────────────────────────────────────────────────
+  const auth = requireAuth(req, res);
+  if (!auth) return;
+
+  const db = await getDb();
+  const users = db.collection("users");
+  const accounts = db.collection("accounts");
+  const userId = new ObjectId(auth.userId);
+
+  try {
+    /* ───── GET: current profile ───── */
+    if (req.method === "GET") {
+      const user = await users.findOne(
+        { _id: userId },
+        { projection: { passwordHash: 0 } }
+      );
+      if (!user) return res.status(404).json({ error: "User not found" });
+
+      const account = await accounts.findOne({ userId: user._id });
+
+      return res.status(200).json({
+        user: {
+          id: user._id.toString(),
+          email: user.email,
+          firstName: user.firstName,
+          lastName: user.lastName,
+          phone: user.phone,
+          country: user.country,
+          dob: user.dob,
+          nationality: user.nationality,
+          addressLine1: user.addressLine1,
+          city: user.city,
+          postalCode: user.postalCode,
+          role: user.role,
+          kycStatus: user.kycStatus,
+          verified: user.verified,
+          language: user.language || "en",
+          hideBalanceDefault: user.hideBalanceDefault || false,
+          avatarUrl: user.avatarUrl || null,
+          createdAt: user.createdAt,
+          lastSignIn: user.lastSignIn || null,
+          twoFactorEnabled: user.twoFactorEnabled === true,
+          emailNotifications: user.emailNotifications !== false,
+        },
+        account: account
+          ? {
+              accountId: account.accountId,
+              currency: account.currency,
+              balance: account.balance,
+            }
+          : null,
+      });
+    }
+
+    /* ───── PATCH: update profile fields ───── */
+    if (req.method === "PATCH") {
+      const body = req.body || {};
+      const update = {};
+      for (const key of EDITABLE_FIELDS) {
+        if (key in body) {
+          update[key] = typeof body[key] === "string" ? body[key].trim() : body[key];
+        }
+      }
+      if (Object.keys(update).length === 0) {
+        return res.status(400).json({ error: "No editable fields provided" });
+      }
+      update.updatedAt = new Date();
+      await users.updateOne({ _id: userId }, { $set: update });
+      return res.status(200).json({ success: true, updated: update });
+    }
+
+    /* ───── POST routes via ?action= ───── */
+    if (req.method === "POST") {
+      const action = req.query.action;
+
+      // ── Change password ──
+      if (action === "change-password") {
+        const { currentPassword, newPassword } = req.body || {};
+        if (!currentPassword || !newPassword) {
+          return res.status(400).json({ error: "Both passwords required" });
+        }
+        if (newPassword.length < 8) {
+          return res.status(400).json({ error: "New password must be at least 8 characters" });
+        }
+
+        const user = await users.findOne({ _id: userId });
+        if (!user) return res.status(404).json({ error: "User not found" });
+
+        const ok = await verifyPassword(currentPassword, user.passwordHash);
+        if (!ok) return res.status(401).json({ error: "Current password is incorrect" });
+
+        const same = await verifyPassword(newPassword, user.passwordHash);
+        if (same) return res.status(400).json({ error: "New password must be different" });
+
+        const newHash = await hashPassword(newPassword);
+        const now = new Date();
+        await users.updateOne(
+          { _id: userId },
+          { $set: { passwordHash: newHash, updatedAt: now } }
+        );
+
+        await db.collection("notifications").insertOne({
+          userId,
+          type: "password_changed",
+          title: "Password updated",
+          message: "Your password was changed successfully",
+          read: false,
+          createdAt: now,
+        });
+
+        try {
+          if (user.email) {
+            const ip =
+              (req.headers["x-forwarded-for"] || "").split(",")[0].trim() ||
+              req.headers["x-real-ip"] ||
+              req.socket?.remoteAddress ||
+              null;
+            const fullName = ((user.firstName || "") + " " + (user.lastName || "")).trim();
+            const tpl = passwordChangedEmail({ name: fullName, when: now, ip });
+            sendEmail({ to: user.email, subject: tpl.subject, html: tpl.html })
+              .catch((e) => console.error("[me] password email failed:", e?.message));
+          }
+        } catch (e) {
+          console.error("[me] password email build failed:", e?.message);
+        }
+
+        return res.status(200).json({ success: true });
+      }
+
 
       return res.status(400).json({ error: "Unknown action" });
     }
