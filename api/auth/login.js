@@ -104,10 +104,11 @@ export default async function handler(req, res) {
       const ip = req.headers["x-forwarded-for"]?.split(",")[0]?.trim() || req.socket?.remoteAddress || "unknown";
       const ua = req.headers["user-agent"] || "unknown device";
 
+      const loginTpl = loginCodeEmail({ firstName: user.firstName, code, ip, userAgent: ua });
       sendEmail({
         to: user.email,
-        subject: `Your CrownBridge Pro sign-in code: ${code}`,
-        html: loginCodeEmail({ firstName: user.firstName, code, ip, userAgent: ua }),
+        subject: loginTpl.subject,
+        html: loginTpl.html,
       }).catch((e) => console.error("[2fa] email send failed:", e));
 
       return res.status(200).json({
