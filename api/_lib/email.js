@@ -35,8 +35,18 @@ export async function sendEmail({ to, subject, html, text }) {
       text: text || stripHtml(html),
       reply_to: EMAIL_CONFIG.replyTo,
     });
-    console.log('[email] sent:', subject, '->', to, 'id:', result?.data?.id);
-    return { ok: true, id: result?.data?.id };
+    // Resend SDK returns { data, error } — error doesn't throw
+    if (result?.error) {
+      console.error('[email] Resend API error:', subject, '->', to);
+      console.error('[email] error details:', JSON.stringify(result.error, null, 2));
+      return { error: result.error.message || 'Resend rejected the email', details: result.error };
+    }
+    if (!result?.data?.id) {
+      console.error('[email] no id returned:', subject, '->', to, 'raw:', JSON.stringify(result));
+      return { error: 'No email ID returned from Resend' };
+    }
+    console.log('[email] sent:', subject, '->', to, 'id:', result.data.id);
+    return { ok: true, id: result.data.id };
   } catch (err) {
     console.error('[email] send failed:', subject, err?.message || err);
     return { error: err?.message || 'send failed' };
