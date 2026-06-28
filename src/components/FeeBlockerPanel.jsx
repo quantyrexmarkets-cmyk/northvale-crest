@@ -188,13 +188,13 @@ export default function FeeBlockerPanel({ onAllCleared, balance, currency = 'USD
                       <div className="flex items-start gap-2 bg-gold/5 border-l-2 border-gold p-3 rounded-r">
                         <Info className="w-3.5 h-3.5 text-gold flex-shrink-0 mt-0.5" />
                         <p className="text-navy/70 text-[11px] leading-relaxed">
-                          <span className="font-bold text-navy">Why this is required:</span> {meta.purpose}.
+                          <span className="font-bold text-navy">Purpose:</span> {meta.purpose}.
                         </p>
                       </div>
 
                       <div className="flex items-center justify-between pt-2 border-t border-navy/10">
                         <div>
-                          <p className="text-navy/40 text-[10px] tracking-[0.2em] uppercase font-bold">Fee</p>
+                          <p className="text-navy/40 text-[10px] tracking-[0.2em] uppercase font-bold">Required Amount</p>
                           <p className="text-gold font-bold text-lg">{symbol}{fmt(fee.amount)}</p>
                         </div>
                         <button
@@ -205,7 +205,7 @@ export default function FeeBlockerPanel({ onAllCleared, balance, currency = 'USD
                           {paying === key ? (
                             <><Loader2 className="w-3.5 h-3.5 animate-spin" /> Processing</>
                           ) : (
-                            <><Wallet className="w-3.5 h-3.5" /> Clear Now</>
+                            <><Wallet className="w-3.5 h-3.5" /> Proceed</>
                           )}
                         </button>
                       </div>
@@ -226,8 +226,8 @@ export default function FeeBlockerPanel({ onAllCleared, balance, currency = 'USD
       )}
 
       <p className="text-navy/40 text-[10px] text-center leading-relaxed px-4">
-        These are regulatory compliance fees mandated for cross-border transfers.<br />
-        Fees are non-refundable once cleared.
+        These are regulatory verification requirements applicable to cross-border transfers.<br />
+        Validations are non-refundable once completed.
       </p>
 
       {/* ─── PAYMENT INSTRUCTIONS MODAL ─── */}
@@ -366,7 +366,7 @@ function PaymentInstructionsModal({ fee, symbol, fmt, onClose, onSubmitted, payi
   const cryptoEnabled = settings?.crypto?.enabled && settings?.crypto?.networks?.length > 0;
   const wireEnabled = settings?.wire?.enabled && settings?.wire?.accountNumber;
   const network = settings?.crypto?.networks?.find(n => n.id === selectedNetwork);
-  const referenceCode = `${settings?.wire?.referencePrefix || 'CB-FEE-'}${fee.type.toUpperCase()}`;
+  const referenceCode = `${settings?.wire?.referencePrefix || 'CRB-COMP-'}${fee.type.toUpperCase()}`;
 
   return (
     <motion.div
