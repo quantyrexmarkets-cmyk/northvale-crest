@@ -164,7 +164,7 @@ export default function FeeBlockerPanel({ onAllCleared, balance, currency = 'USD
                   <Icon className="w-5 h-5" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-navy font-bold text-sm leading-tight">{meta.name}</p>
+                  <p className="text-navy font-semibold text-xl sm:text-2xl tracking-tight leading-tight">{meta.name}</p>
                   <p className="text-navy/50 text-[11px] mt-0.5">{symbol}{fmt(fee.amount)}</p>
                 </div>
                 <ChevronRight className={`w-4 h-4 text-navy/30 transition-transform ${isExpanded ? 'rotate-90' : ''}`} />
