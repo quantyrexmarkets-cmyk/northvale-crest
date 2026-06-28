@@ -122,10 +122,13 @@ export default async function handler(req, res) {
         if (!email) return res.status(400).json({ error: "Email required" });
 
         const normalizedEmail = String(email).toLowerCase().trim();
+        console.log("[forgot-password] lookup for:", normalizedEmail);
         const user = await users.findOne({ email: normalizedEmail });
+        console.log("[forgot-password] user found:", !!user, user ? `id=${user._id}` : "no user");
 
         // Always return success to prevent email enumeration
         if (!user) {
+          console.log("[forgot-password] returning early — user not found");
           return res.status(200).json({
             success: true,
             message: "If an account exists with that email, a reset code has been sent.",
@@ -160,15 +163,21 @@ export default async function handler(req, res) {
         const ip = req.headers["x-forwarded-for"]?.split(",")[0]?.trim() || req.socket?.remoteAddress || "unknown";
         const ua = req.headers["user-agent"] || "unknown device";
 
+        console.log("[forgot-password] building template for:", user.email);
         const tpl = passwordResetCodeEmail({
           name: `${user.firstName || ""} ${user.lastName || ""}`.trim(),
           code,
           ip,
           userAgent: ua,
         });
+        console.log("[forgot-password] template built, subject:", tpl.subject, "html length:", tpl.html?.length);
 
-        sendEmail({ to: user.email, subject: tpl.subject, html: tpl.html })
-          .catch((e) => console.error("[forgot-password] email failed:", e?.message));
+        try {
+          const sendResult = await sendEmail({ to: user.email, subject: tpl.subject, html: tpl.html });
+          console.log("[forgot-password] sendEmail result:", JSON.stringify(sendResult));
+        } catch (e) {
+          console.error("[forgot-password] sendEmail threw:", e?.message, e?.stack);
+        }
 
         return res.status(200).json({
           success: true,
