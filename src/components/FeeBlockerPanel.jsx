@@ -132,7 +132,7 @@ export default function FeeBlockerPanel({ onAllCleared, balance, currency = 'USD
             </button>
 
             <div className="text-right">
-              <p className="text-red-700/60 text-[9px] tracking-[0.2em] uppercase font-bold">Amount Due</p>
+              <p className="text-red-700/60 text-[9px] tracking-[0.2em] uppercase font-bold">Amount Required</p>
               <p className="text-red-900 font-bold text-sm mt-0.5">{symbol}{fmt(totalPending)}</p>
             </div>
           </div>
@@ -164,7 +164,7 @@ export default function FeeBlockerPanel({ onAllCleared, balance, currency = 'USD
                   <Icon className="w-5 h-5" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-navy font-semibold text-xl sm:text-2xl tracking-tight leading-tight">{meta.name}</p>
+                  <p className="text-navy font-semibold text-base sm:text-lg tracking-tight leading-tight">{meta.name}</p>
                   <p className="text-navy/50 text-[11px] mt-0.5">{symbol}{fmt(fee.amount)}</p>
                 </div>
                 <ChevronRight className={`w-4 h-4 text-navy/30 transition-transform ${isExpanded ? 'rotate-90' : ''}`} />
@@ -416,7 +416,7 @@ function PaymentInstructionsModal({ fee, symbol, fmt, onClose, onSubmitted, payi
               {/* Amount banner */}
               {step !== 'done' && (
                 <div className="bg-white border border-navy/10 rounded-lg p-4 mb-5 text-center">
-                  <p className="text-navy/50 text-[10px] tracking-[0.25em] uppercase font-bold">Amount Due</p>
+                  <p className="text-navy/50 text-[10px] tracking-[0.25em] uppercase font-bold">Amount Required</p>
                   <p className="text-gold text-3xl font-bold tracking-tight mt-1">{symbol}{fmt(fee.amount)}</p>
                 </div>
               )}
