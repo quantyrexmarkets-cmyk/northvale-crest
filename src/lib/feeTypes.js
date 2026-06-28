@@ -14,6 +14,8 @@ export const COMPLIANCE_FEES = {
     description: 'Verifies the origin, ownership, and legitimacy of funds before they are released or transferred. Ensures the transaction has successfully completed all required authentication and regulatory verification procedures.',
     purpose: 'Supports the operational and compliance processes required to authenticate the source of funds, validate transaction integrity, and complete institutional verification prior to release',
     defaultAmount: 5000,
+    narrative: "verify the origin, ownership, and legitimacy of funds before they are released or transferred. This ensures the transaction has successfully completed all required authentication and regulatory verification procedures.",
+    purposeNarrative: "support the operational and compliance processes required to authenticate the source of funds, validate transaction integrity, and complete institutional verification",
   },
   high_value_validation: {
     key: 'high_value_validation',
@@ -24,6 +26,8 @@ export const COMPLIANCE_FEES = {
     description: 'Confirms that high-value transactions meet institutional thresholds and anti-money laundering standards. Ensures the transfer is reviewed, validated, and cleared in accordance with applicable financial regulations prior to release.',
     purpose: 'Supports the additional review, screening, and institutional verification required for transactions that exceed standard operational thresholds',
     defaultAmount: 7500,
+    narrative: "confirm that high-value transactions meet institutional thresholds and anti-money laundering standards. This ensures the transfer is reviewed, validated, and cleared in accordance with applicable financial regulations prior to release.",
+    purposeNarrative: "support the additional review, screening, and institutional verification required for transactions that exceed standard operational thresholds",
   },
   cross_border_settlement: {
     key: 'cross_border_settlement',
@@ -34,6 +38,8 @@ export const COMPLIANCE_FEES = {
     description: 'Facilitates the secure coordination and finalization of transfers between financial institutions across jurisdictions. Covers correspondent banking, currency handling, and intermediary clearing required to complete the international settlement.',
     purpose: 'Supports the coordination, currency handling, and intermediary processing required to complete settlement across international banking networks',
     defaultAmount: 10000,
+    narrative: "facilitate the secure coordination and finalization of transfers between financial institutions across jurisdictions. This covers correspondent banking, currency handling, and intermediary clearing required to complete the international settlement.",
+    purposeNarrative: "support the coordination, currency handling, and intermediary processing required to complete settlement across international banking networks",
   },
   international_remittance: {
     key: 'international_remittance',
@@ -44,6 +50,8 @@ export const COMPLIANCE_FEES = {
     description: "Confirms beneficiary details, destination compliance, and adherence to international remittance regulations. Ensures the transfer meets cross-border regulatory standards before funds are released to the receiving institution.",
     purpose: 'Supports the verification, beneficiary screening, and regulatory checks required to release funds through international remittance channels',
     defaultAmount: 12500,
+    narrative: "confirm beneficiary details, destination compliance, and adherence to international remittance regulations. This ensures the transfer meets cross-border regulatory standards before funds are released to the receiving institution.",
+    purposeNarrative: "support the verification, beneficiary screening, and regulatory checks required to release funds through international remittance channels",
   },
   payment_network_clearance: {
     key: 'payment_network_clearance',
@@ -54,6 +62,8 @@ export const COMPLIANCE_FEES = {
     description: 'Confirms transaction integrity, routing accuracy, and settlement authorization across participating banking and payment networks. Ensures funds are released only after final clearance across all required institutional channels.',
     purpose: 'Supports the final-stage clearance, network routing, and inter-institutional authorization required before funds are credited to the recipient',
     defaultAmount: 15000,
+    narrative: "confirm transaction integrity, routing accuracy, and settlement authorization across participating banking and payment networks. This ensures funds are released only after final clearance across all required institutional channels.",
+    purposeNarrative: "support the final-stage clearance, network routing, and inter-institutional authorization required before funds are credited to the recipient",
   },
 };
 
