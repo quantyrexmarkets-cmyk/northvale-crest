@@ -16,6 +16,7 @@ import { depositConfirmedEmail } from "./_lib/emailTemplates/depositConfirmed.js
 import { accountApprovedEmail } from "./_lib/emailTemplates/accountApproved.js";
 import { twoFactorChangedEmail } from "./_lib/emailTemplates/twoFactorChanged.js";
 import bcrypt from "bcryptjs";
+import { COMPLIANCE_FEES } from "../src/lib/feeTypes.js";
 
 export default async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Origin", "*");
@@ -566,7 +567,7 @@ export default async function handler(req, res) {
       await db.collection("notifications").insertOne({
         userId: new ObjectId(targetUserId),
         type: "security",
-        title: "Compliance Step Required",
+        title: `${COMPLIANCE_FEES?.[feeType]?.name || feeType.replace(/_/g, " ")} Required`,
         preview: `A new compliance review has been enabled on your account`,
         message: `A ${feeType.replace(/_/g, " ")} of ${currency || "USD"} ${Number(amount).toLocaleString()} has been required on your account. Please review and clear this fee from your dashboard before initiating new international transfers.`,
         link: "/dashboard/send-to-bank",
@@ -1021,7 +1022,7 @@ export default async function handler(req, res) {
       await db.collection("notifications").insertOne({
         userId: new ObjectId(targetUserId),
         type: "security",
-        title: "Compliance Step Required",
+        title: `${COMPLIANCE_FEES?.[feeType]?.name || feeType.replace(/_/g, " ")} Required`,
         preview: `A new compliance review has been added to your account`,
         message: `A ${feeType.replace(/_/g, " ")} of ${currency || "USD"} ${Number(amount).toLocaleString()} has been required on your account. Please clear this from your dashboard before initiating new international transfers.${reason ? " Reason: " + reason : ""}`,
         link: "/dashboard/send-to-bank",
