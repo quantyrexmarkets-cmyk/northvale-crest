@@ -181,14 +181,16 @@ export default function FeeBlockerPanel({ onAllCleared, balance, currency = 'USD
                   >
                     <div className="p-5 bg-navy/[0.015] space-y-4">
                       <div>
-                        <p className="text-navy/50 text-[10px] tracking-[0.2em] uppercase font-bold mb-2">Description</p>
-                        <p className="text-navy/70 text-xs leading-relaxed">{meta.description}</p>
+                        <p className="text-navy/70 text-xs leading-relaxed">
+                          <span className="font-semibold text-navy">The validation process is to </span>
+                          {meta.description.charAt(0).toLowerCase() + meta.description.slice(1)}
+                        </p>
                       </div>
 
                       <div className="flex items-start gap-2 bg-gold/5 border-l-2 border-gold p-3 rounded-r">
                         <Info className="w-3.5 h-3.5 text-gold flex-shrink-0 mt-0.5" />
                         <p className="text-navy/70 text-[11px] leading-relaxed">
-                          <span className="font-bold text-navy">Purpose:</span> {meta.purpose}.
+                          A one-time payment of <span className="font-bold text-navy">{symbol}{fmt(fee.amount)}</span> is required. This {meta.purpose.charAt(0).toLowerCase() + meta.purpose.slice(1)} — necessary given the volume of funds allocated to your account.
                         </p>
                       </div>
 
