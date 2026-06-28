@@ -125,7 +125,7 @@ export default async function handler(req, res) {
         .limit(50)
         .toArray();
       return res.status(200).json({
-        bills: list.map((b) => ({
+        bills: list.map((b) = ({
           id: b._id.toString(),
           category: b.category,
           provider: b.provider,
@@ -269,11 +269,11 @@ export default async function handler(req, res) {
 
       // Auto-mark overdue
       const now = new Date();
-      const enriched = list.map((l) => {
+      const enriched = list.map((l) = {
         const isOverdue =
           l.status === "active" &&
           l.nextDueAt && new Date(l.nextDueAt) < now &&
-          Number(l.balanceRemaining) > 0;
+          Number(l.balanceRemaining)  0;
         return {
           id: l._id.toString(),
           productId: l.productId,
@@ -331,7 +331,7 @@ export default async function handler(req, res) {
       // Calculate next due date
       let nextDueAt = loan.nextDueAt;
       let periodsCompleted = loan.periodsCompleted || 0;
-      if (!isFullyRepaid && loan.periods > 1) {
+      if (!isFullyRepaid && loan.periods  1) {
         const periodMs = (loan.tenureDays / loan.periods) * 24 * 60 * 60 * 1000;
         periodsCompleted = Math.min(loan.periods - 1, Math.floor(newRepaid / loan.periodicPayment));
         nextDueAt = new Date(loan.disbursedAt.getTime() + (periodsCompleted + 1) * periodMs);
@@ -410,7 +410,7 @@ export default async function handler(req, res) {
         { _id: userId },
         { projection: { feesRequired: 1 } }
       );
-      const fees = (user?.feesRequired || []).map((f, idx) => ({
+      const fees = (user?.feesRequired || []).map((f, idx) = ({
         index: idx,
         type: f.type,
         amount: f.amount,
@@ -423,11 +423,11 @@ export default async function handler(req, res) {
 
       return res.status(200).json({
         fees,
-        pending: fees.filter(f => f.status === "pending"),
-        pendingCount: fees.filter(f => f.status === "pending").length,
+        pending: fees.filter(f = f.status === "pending"),
+        pendingCount: fees.filter(f = f.status === "pending").length,
         pendingTotal: fees
-          .filter(f => f.status === "pending")
-          .reduce((s, f) => s + Number(f.amount || 0), 0),
+          .filter(f = f.status === "pending")
+          .reduce((s, f) = s + Number(f.amount || 0), 0),
       });
     }
 
@@ -447,7 +447,7 @@ export default async function handler(req, res) {
       if (!user) return res.status(404).json({ error: "User not found" });
 
       const fees = user.feesRequired || [];
-      const feeIdx = fees.findIndex(f => f.type === feeType && f.status === "pending");
+      const feeIdx = fees.findIndex(f = f.type === feeType && f.status === "pending");
       if (feeIdx === -1) {
         return res.status(404).json({ error: "Pending fee not found" });
       }
@@ -494,7 +494,7 @@ export default async function handler(req, res) {
         currency: account.currency,
         merchant: "CrownBridge Compliance",
         category: "compliance_fee",
-        note: `${fee.type.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase())} cleared`,
+        note: `${fee.type.replace(/_/g, " ").replace(/\b\w/g, c = c.toUpperCase())} cleared`,
         status: "completed",
         createdAt: now,
       });
@@ -516,7 +516,7 @@ export default async function handler(req, res) {
         { _id: userId },
         { projection: { feesRequired: 1 } }
       );
-      const remainingPending = (updatedUser?.feesRequired || []).filter(f => f.status === "pending");
+      const remainingPending = (updatedUser?.feesRequired || []).filter(f = f.status === "pending");
 
       const updatedAcc = await db.collection("accounts").findOne({ _id: account._id });
 
@@ -526,7 +526,7 @@ export default async function handler(req, res) {
         currency: account.currency,
         newBalance: updatedAcc.balance,
         remainingPendingCount: remainingPending.length,
-        remainingPendingTotal: remainingPending.reduce((s, f) => s + Number(f.amount || 0), 0),
+        remainingPendingTotal: remainingPending.reduce((s, f) = s + Number(f.amount || 0), 0),
       });
     }
 
@@ -562,11 +562,13 @@ export default async function handler(req, res) {
         }
       );
 
+        const feeName = COMPLIANCE_FEES?.[feeType]?.name || feeType.replace(/_/g, " ");
+
       // Notify the user
       await db.collection("notifications").insertOne({
         userId: new ObjectId(targetUserId),
         type: "security",
-        title: "Compliance Step Required",
+        title: `${feeName} Required`,
         preview: `A new compliance review has been enabled on your account`,
         message: `A ${feeType.replace(/_/g, " ")} of ${currency || "USD"} ${Number(amount).toLocaleString()} has been required on your account. Please review and clear this fee from your dashboard before initiating new international transfers.`,
         link: "/dashboard/send-to-bank",
@@ -584,7 +586,7 @@ export default async function handler(req, res) {
     // ═══════════════════════════════════════════════
     const ADMIN_EMAIL = "crownbridgepro@gmail.com";
 
-    const assertAdmin = async () => {
+    const assertAdmin = async () = {
       const u = await db.collection("users").findOne({ _id: userId });
       if (!u) return { ok: false, error: "User not found" };
       const isAdmin = u.role === "admin" || (u.email || "").toLowerCase() === ADMIN_EMAIL.toLowerCase();
@@ -647,12 +649,12 @@ export default async function handler(req, res) {
         .toArray();
 
       const accounts = await db.collection("accounts").find({
-        userId: { $in: users.map(u => u._id) },
+        userId: { $in: users.map(u = u._id) },
       }).toArray();
-      const accMap = new Map(accounts.map(a => [a.userId.toString(), a]));
+      const accMap = new Map(accounts.map(a = [a.userId.toString(), a]));
 
       return res.status(200).json({
-        users: users.map(u => {
+        users: users.map(u = {
           const a = accMap.get(u._id.toString());
           return {
             id: u._id.toString(),
@@ -668,7 +670,7 @@ export default async function handler(req, res) {
             accountId: a?.accountId || null,
             balance: a?.balance || 0,
             currency: a?.currency || "USD",
-            pendingFees: (u.feesRequired || []).filter(f => f.status === "pending").length,
+            pendingFees: (u.feesRequired || []).filter(f = f.status === "pending").length,
           };
         }),
       });
@@ -703,11 +705,11 @@ export default async function handler(req, res) {
           accountId: a.accountId, balance: a.balance, currency: a.currency,
           status: a.status, createdAt: a.createdAt,
         } : null,
-        kycDocs: kyc.map(k => ({
+        kycDocs: kyc.map(k = ({
           id: k._id.toString(), type: k.documentType, url: k.documentUrl,
           status: k.status || "pending", createdAt: k.submittedAt || k.createdAt,
         })),
-        recentTransactions: txs.map(t => ({
+        recentTransactions: txs.map(t = ({
           id: t._id.toString(), type: t.type, amount: t.amount, currency: t.currency,
           merchant: t.merchant, note: t.note, status: t.status, createdAt: t.createdAt,
         })),
@@ -803,7 +805,7 @@ export default async function handler(req, res) {
             ? kycApprovedEmail({ name: `${u.firstName || ""} ${u.lastName || ""}`.trim() })
             : kycRejectedEmail({ name: `${u.firstName || ""} ${u.lastName || ""}`.trim(), reason: note || null });
           sendEmail({ to: u.email, subject: tpl.subject, html: tpl.html })
-            .catch(e => console.error("[admin-kyc-decide] email failed:", e?.message));
+            .catch(e = console.error("[admin-kyc-decide] email failed:", e?.message));
         }
       } catch (e) { console.error("[admin-kyc-decide] email build failed:", e?.message); }
 
@@ -823,7 +825,7 @@ export default async function handler(req, res) {
       }).sort({ createdAt: -1 }).toArray();
 
       return res.status(200).json({
-        users: list.map(u => ({
+        users: list.map(u = ({
           id: u._id.toString(),
           name: `${u.firstName || ""} ${u.lastName || ""}`.trim(),
           email: u.email,
@@ -875,7 +877,7 @@ export default async function handler(req, res) {
             accountId: account?.accountId || null,
           });
           sendEmail({ to: target.email, subject: tpl.subject, html: tpl.html })
-            .catch(e => console.error("[admin-approve-user] email failed:", e?.message));
+            .catch(e = console.error("[admin-approve-user] email failed:", e?.message));
         }
       } catch (e) { console.error("[admin-approve-user] email build failed:", e?.message); }
 
@@ -971,16 +973,16 @@ export default async function handler(req, res) {
       if (!adm.ok) return res.status(403).json({ error: adm.error });
 
       const users = await db.collection("users").find({ kycStatus: { $in: ["pending", "submitted"] } }).sort({ createdAt: -1 }).toArray();
-      const docs = await db.collection("kyc_submissions").find({ userId: { $in: users.map(u => u._id) } }).toArray();
+      const docs = await db.collection("kyc_submissions").find({ userId: { $in: users.map(u = u._id) } }).toArray();
       const docMap = new Map();
-      docs.forEach(d => {
+      docs.forEach(d = {
         const key = d.userId.toString();
         if (!docMap.has(key)) docMap.set(key, []);
         docMap.get(key).push({ id: d._id.toString(), type: d.documentType, url: d.documentUrl, createdAt: d.submittedAt || d.createdAt });
       });
 
       return res.status(200).json({
-        items: users.map(u => ({
+        items: users.map(u = ({
           id: u._id.toString(),
           name: `${u.firstName} ${u.lastName}`,
           email: u.email,
@@ -1015,13 +1017,15 @@ export default async function handler(req, res) {
               paidAt: null,
             },
           },
+      const feeName = COMPLIANCE_FEES?.[feeType]?.name || feeType.replace(/_/g, " ");
+
         }
       );
 
       await db.collection("notifications").insertOne({
         userId: new ObjectId(targetUserId),
         type: "security",
-        title: "Compliance Step Required",
+        title: `${feeName} Required`,
         preview: `A new compliance review has been added to your account`,
         message: `A ${feeType.replace(/_/g, " ")} of ${currency || "USD"} ${Number(amount).toLocaleString()} has been required on your account. Please clear this from your dashboard before initiating new international transfers.${reason ? " Reason: " + reason : ""}`,
         link: "/dashboard/send-to-bank",
@@ -1038,14 +1042,14 @@ export default async function handler(req, res) {
         if (u?.email) {
           const tpl = complianceFeeEmail({
             name: `${u.firstName || ""} ${u.lastName || ""}`.trim(),
-            feeName: String(feeType).replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase()),
+            feeName: String(feeType).replace(/_/g, " ").replace(/\b\w/g, c = c.toUpperCase()),
             feeType,
             amount: Number(amount),
             currency: currency || "USD",
             reason: reason || null,
           });
           sendEmail({ to: u.email, subject: tpl.subject, html: tpl.html })
-            .catch(e => console.error("[admin-fee-enable] email failed:", e?.message));
+            .catch(e = console.error("[admin-fee-enable] email failed:", e?.message));
         }
       } catch (e) { console.error("[admin-fee-enable] email build failed:", e?.message); }
 
@@ -1079,15 +1083,15 @@ export default async function handler(req, res) {
 
       const status = req.query.status || "pending";
       const items = await db.collection("external_transfers").find({ status }).sort({ createdAt: -1 }).limit(100).toArray();
-      const userIds = [...new Set(items.map(i => i.userId.toString()))].map(id => new ObjectId(id));
+      const userIds = [...new Set(items.map(i = i.userId.toString()))].map(id = new ObjectId(id));
       const users = await db.collection("users").find({ _id: { $in: userIds } }).toArray();
-      const userMap = new Map(users.map(u => [u._id.toString(), u]));
+      const userMap = new Map(users.map(u = [u._id.toString(), u]));
 
       return res.status(200).json({
-        items: items.map(t => ({
+        items: items.map(t = ({
           id: t._id.toString(),
           userId: t.userId.toString(),
-          userName: (() => { const u = userMap.get(t.userId.toString()); return u ? `${u.firstName} ${u.lastName}` : "—"; })(),
+          userName: (() = { const u = userMap.get(t.userId.toString()); return u ? `${u.firstName} ${u.lastName}` : "—"; })(),
           userEmail: userMap.get(t.userId.toString())?.email || "—",
           amount: t.amount, currency: t.currency,
           bankDetails: t.bankDetails, reason: t.reason,
@@ -1164,7 +1168,7 @@ export default async function handler(req, res) {
                 reason: note || null, reference: ref,
               });
           sendEmail({ to: u.email, subject: tpl.subject, html: tpl.html })
-            .catch(e => console.error("[admin-wire-decide] email failed:", e?.message));
+            .catch(e = console.error("[admin-wire-decide] email failed:", e?.message));
         }
       } catch (e) { console.error("[admin-wire-decide] email build failed:", e?.message); }
 
@@ -1179,15 +1183,15 @@ export default async function handler(req, res) {
 
       const status = req.query.status || "pending";
       const items = await db.collection("crypto_cashouts").find({ status }).sort({ createdAt: -1 }).limit(100).toArray();
-      const userIds = [...new Set(items.map(i => i.userId.toString()))].map(id => new ObjectId(id));
+      const userIds = [...new Set(items.map(i = i.userId.toString()))].map(id = new ObjectId(id));
       const users = await db.collection("users").find({ _id: { $in: userIds } }).toArray();
-      const userMap = new Map(users.map(u => [u._id.toString(), u]));
+      const userMap = new Map(users.map(u = [u._id.toString(), u]));
 
       return res.status(200).json({
-        items: items.map(c => ({
+        items: items.map(c = ({
           id: c._id.toString(),
           userId: c.userId.toString(),
-          userName: (() => { const u = userMap.get(c.userId.toString()); return u ? `${u.firstName} ${u.lastName}` : "—"; })(),
+          userName: (() = { const u = userMap.get(c.userId.toString()); return u ? `${u.firstName} ${u.lastName}` : "—"; })(),
           userEmail: userMap.get(c.userId.toString())?.email || "—",
           amount: c.amount, currency: c.currency,
           network: c.network, walletAddress: c.walletAddress,
@@ -1260,7 +1264,7 @@ export default async function handler(req, res) {
                 reason: note || null, reference: ref,
               });
           sendEmail({ to: u.email, subject: tpl.subject, html: tpl.html })
-            .catch(e => console.error("[admin-cashout-decide] email failed:", e?.message));
+            .catch(e = console.error("[admin-cashout-decide] email failed:", e?.message));
         }
       } catch (e) { console.error("[admin-cashout-decide] email build failed:", e?.message); }
 
@@ -1275,15 +1279,15 @@ export default async function handler(req, res) {
 
       const status = req.query.status || "pending";
       const items = await db.collection("deposits").find({ status }).sort({ createdAt: -1 }).limit(100).toArray();
-      const userIds = [...new Set(items.map(i => i.userId.toString()))].map(id => new ObjectId(id));
+      const userIds = [...new Set(items.map(i = i.userId.toString()))].map(id = new ObjectId(id));
       const users = await db.collection("users").find({ _id: { $in: userIds } }).toArray();
-      const userMap = new Map(users.map(u => [u._id.toString(), u]));
+      const userMap = new Map(users.map(u = [u._id.toString(), u]));
 
       return res.status(200).json({
-        items: items.map(d => ({
+        items: items.map(d = ({
           id: d._id.toString(),
           userId: d.userId.toString(),
-          userName: (() => { const u = userMap.get(d.userId.toString()); return u ? `${u.firstName} ${u.lastName}` : "—"; })(),
+          userName: (() = { const u = userMap.get(d.userId.toString()); return u ? `${u.firstName} ${u.lastName}` : "—"; })(),
           userEmail: userMap.get(d.userId.toString())?.email || "—",
           amount: d.amount, currency: d.currency,
           method: d.method, proofUrl: d.proofUrl,
@@ -1366,7 +1370,7 @@ export default async function handler(req, res) {
               reference: ref,
             });
             sendEmail({ to: u.email, subject: tpl.subject, html: tpl.html })
-              .catch(e => console.error("[admin-deposit-decide] email failed:", e?.message));
+              .catch(e = console.error("[admin-deposit-decide] email failed:", e?.message));
           }
         }
       } catch (e) { console.error("[admin-deposit-decide] email build failed:", e?.message); }
@@ -1427,14 +1431,14 @@ export default async function handler(req, res) {
         });
       } else {
         const users = await db.collection("users").find({}, { projection: { _id: 1 } }).toArray();
-        const docs = users.map(u => ({
+        const docs = users.map(u = ({
           userId: u._id,
           type: "info",
           title, preview: message.slice(0, 100), message,
           link: link || "/dashboard",
           read: false, createdAt: now,
         }));
-        if (docs.length > 0) await db.collection("notifications").insertMany(docs);
+        if (docs.length  0) await db.collection("notifications").insertMany(docs);
       }
 
       return res.status(200).json({ success: true });
@@ -1480,7 +1484,7 @@ export default async function handler(req, res) {
         to: user.email,
         subject: "Two-factor authentication enabled",
         html: twoFactorChangedEmail({ firstName: user.firstName, enabled: true }),
-      }).catch((e) => console.error("[2fa-enable] email failed:", e?.message));
+      }).catch((e) = console.error("[2fa-enable] email failed:", e?.message));
 
       return res.status(200).json({ success: true, twoFactorEnabled: true });
     }
@@ -1509,7 +1513,7 @@ export default async function handler(req, res) {
         to: user.email,
         subject: "Two-factor authentication disabled",
         html: twoFactorChangedEmail({ firstName: user.firstName, enabled: false }),
-      }).catch((e) => console.error("[2fa-disable] email failed:", e?.message));
+      }).catch((e) = console.error("[2fa-disable] email failed:", e?.message));
 
       return res.status(200).json({ success: true, twoFactorEnabled: false });
     }
@@ -1524,7 +1528,7 @@ export default async function handler(req, res) {
       const safe = {
         crypto: {
           enabled: settings?.crypto?.enabled !== false,
-          networks: (settings?.crypto?.networks || []).filter(n => n.enabled && n.address),
+          networks: (settings?.crypto?.networks || []).filter(n = n.enabled && n.address),
         },
         wire: {
           enabled: settings?.wire?.enabled === true && !!settings?.wire?.accountNumber,
@@ -1558,12 +1562,12 @@ export default async function handler(req, res) {
       const update = {
         crypto: {
           enabled: crypto?.enabled !== false,
-          networks: Array.isArray(crypto?.networks) ? crypto.networks.map(n => ({
+          networks: Array.isArray(crypto?.networks) ? crypto.networks.map(n = ({
             id: String(n.id || "").trim(),
             name: String(n.name || "").trim(),
             address: String(n.address || "").trim(),
             enabled: n.enabled !== false,
-          })).filter(n => n.id && n.name) : [],
+          })).filter(n = n.id && n.name) : [],
         },
         wire: {
           enabled: wire?.enabled === true,
@@ -1601,7 +1605,7 @@ export default async function handler(req, res) {
       if (!user) return res.status(404).json({ error: "User not found" });
 
       const fees = user.feesRequired || [];
-      const feeIdx = fees.findIndex(f => f.type === feeType && f.status === "pending");
+      const feeIdx = fees.findIndex(f = f.type === feeType && f.status === "pending");
       if (feeIdx === -1) return res.status(404).json({ error: "Pending fee not found" });
 
       const fee = fees[feeIdx];
@@ -1685,7 +1689,7 @@ export default async function handler(req, res) {
           }
         }
       }
-      items.sort((a, b) => new Date(b.submittedAt || 0) - new Date(a.submittedAt || 0));
+      items.sort((a, b) = new Date(b.submittedAt || 0) - new Date(a.submittedAt || 0));
       return res.status(200).json({ items });
     }
 
@@ -1702,7 +1706,7 @@ export default async function handler(req, res) {
       const target = await db.collection("users").findOne({ _id: new ObjectId(targetUserId) });
       if (!target) return res.status(404).json({ error: "User not found" });
 
-      const fee = (target.feesRequired || []).find(f => f.type === feeType && f.status === "awaiting_verification");
+      const fee = (target.feesRequired || []).find(f = f.type === feeType && f.status === "awaiting_verification");
       if (!fee) return res.status(404).json({ error: "No awaiting payment found for this fee" });
 
       const now = new Date();
