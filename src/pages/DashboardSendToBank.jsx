@@ -130,6 +130,20 @@ export default function DashboardSendToBank() {
   const STEP_LABELS = ['Bank', 'Amount', 'Review', 'Submitted'];
   const currentLabel = STEP_LABELS[step - 1];
 
+  // 🔒 Hard block: any pending compliance fee = no access to transfer form
+  if (feesChecked && pendingFees.length > 0) {
+    return (
+      <div className="max-w-xl mx-auto px-1 pb-12 relative">
+        <div className="absolute -top-20 right-0 w-72 h-72 rounded-full bg-gold/[0.04] blur-3xl pointer-events-none" />
+        <FeeBlockerPanel
+          balance={profile?.balance}
+          currency={profile?.currency}
+          onAllCleared={() => setPendingFees([])}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="max-w-xl mx-auto px-1 pb-12 relative">
       <div className="absolute -top-20 right-0 w-72 h-72 rounded-full bg-gold/[0.04] blur-3xl pointer-events-none" />
@@ -141,17 +155,6 @@ export default function DashboardSendToBank() {
       <div className="h-[3px] bg-navy/10 rounded-full overflow-hidden mb-10">
         <motion.div className="h-full bg-gold" initial={{ width: 0 }} animate={{ width: `${(step / 4) * 100}%` }} transition={{ duration: 0.5 }} />
       </div>
-
-      {/* ─────── COMPLIANCE FEES BLOCKER ─────── */}
-      {feesChecked && pendingFees.length > 0 && (
-        <div className="mb-10">
-          <FeeBlockerPanel
-            balance={profile?.balance}
-            currency={profile?.currency}
-            onAllCleared={() => setPendingFees([])}
-          />
-        </div>
-      )}
 
 
       <motion.div initial="hidden" animate="visible" variants={stagger} className="relative z-10">
