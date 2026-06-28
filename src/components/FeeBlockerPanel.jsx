@@ -81,7 +81,7 @@ export default function FeeBlockerPanel({ onAllCleared, balance, currency = 'USD
   const primaryFee = pending[0];
   const primaryMeta = COMPLIANCE_FEES[primaryFee?.type];
   const noticeFeeName = pending.length === 1
-    ? (primaryMeta?.name || primaryMeta?.short || 'Required fee')
+    ? (primaryMeta?.name || primaryMeta?.short || 'Required validation')
     : `${pending.length} pending fees`;
 
   return (
@@ -113,10 +113,12 @@ export default function FeeBlockerPanel({ onAllCleared, balance, currency = 'USD
           <div className="h-px bg-red-300/60 my-4" />
 
           <p className="text-red-900/90 text-sm leading-relaxed font-light">
-            A <span className="font-semibold">{noticeFeeName}</span> is required on your account.
-            This processing fee is applied to verify the authenticity, source, and integrity of funds
-            before they are credited, transferred, or released. This verification helps ensure secure
-            processing and compliance with internal banking standards.
+            Your <span className="font-semibold">{noticeFeeName}</span> is currently applicable to your account.
+            This requirement is part of our standard verification procedures to confirm the authenticity,
+            source, and integrity of funds before they can be credited, transferred, or released.
+            <br/><br/>
+            This process helps ensure secure transaction handling and compliance with the institution's
+            banking and security standards.
           </p>
 
           <div className="mt-5 flex items-center justify-between gap-4">
@@ -126,7 +128,7 @@ export default function FeeBlockerPanel({ onAllCleared, balance, currency = 'USD
               className="inline-flex items-center gap-2 text-red-900/70 hover:text-red-900 text-xs font-bold tracking-[0.18em] uppercase transition"
             >
               <span>→</span>
-              Settle Fee
+              Settle Validation
             </button>
 
             <div className="text-right">

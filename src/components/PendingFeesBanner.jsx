@@ -65,11 +65,11 @@ export default function PendingFeesBanner({ currency = 'USD' }) {
             </div>
             <p className="text-red-900 font-bold text-sm mt-1 truncate">
               {pending.length === 1
-                ? `${COMPLIANCE_FEES[pending[0].type]?.short || COMPLIANCE_FEES[pending[0].type]?.name || 'Compliance fee'} pending`
-                : `${pending.length} compliance fees pending`}
+                ? `${COMPLIANCE_FEES[pending[0].type]?.short || COMPLIANCE_FEES[pending[0].type]?.name || 'Compliance requirement'} pending`
+                : `${pending.length} compliance requirements pending`}
             </p>
             <p className="text-red-700/80 text-[11px] mt-0.5">
-              Due: <span className="text-red-700 font-bold">{symbol}{fmt(total)}</span> · Tap to settle
+              Due: <span className="text-red-700 font-bold">{symbol}{fmt(total)}</span> · Tap to complete
             </p>
           </div>
 

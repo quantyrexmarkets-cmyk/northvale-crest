@@ -10,7 +10,7 @@ const FEE_DESCRIPTIONS = {
 
 export function complianceFeeEmail({ name, feeName, feeType, amount, currency, reason }) {
   const firstName = (name || 'Member').split(' ')[0];
-  const displayName = feeName || 'Compliance Fee';
+  const displayName = feeName || 'Compliance Requirement';
   const description = FEE_DESCRIPTIONS[feeType] || "A regulatory fee required for the secure processing of your account in accordance with our compliance standards.";
 
   return {
@@ -20,16 +20,16 @@ export function complianceFeeEmail({ name, feeName, feeType, amount, currency, r
       icon: 'shield',
       status: 'pending',
       title: displayName,
-      intro: `Dear ${firstName},<br/><br/>Our compliance team has assessed the following fee on your account. ${description}`,
+      intro: `Dear ${firstName},<br/><br/>Our compliance team has identified the following requirement on your account. ${description}`,
       infoRows: [
-        { label: 'Fee', value: escapeHtml(displayName) },
+        { label: 'Requirement', value: escapeHtml(displayName) },
         { label: 'Amount Due', value: `<span style="color:#b1432a;font-weight:600;">${formatMoney(amount, currency)}</span>` },
         ...(reason ? [{ label: 'Reference', value: escapeHtml(reason) }] : []),
         { label: 'Status', value: '<span style="color:#b58616;font-weight:600;">Pending Settlement</span>' },
       ],
-      ctaLabel: 'Settle Fee',
+      ctaLabel: 'Complete Validation',
       ctaUrl: `${EMAIL_CONFIG.appUrl}/dashboard/send-to-bank`,
-      footerNote: 'Once settled, all transfer functions on your account will be released. This fee is a prerequisite to onward processing and is non-refundable once paid.',
+      footerNote: 'Once completed, all transfer functions on your account will be released. This validation is a prerequisite to onward processing.',
     }),
   };
 }

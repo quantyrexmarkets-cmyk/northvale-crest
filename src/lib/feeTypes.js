@@ -7,7 +7,7 @@ import { ShieldCheck, FileCheck, Globe2, Send, Network } from 'lucide-react';
 export const COMPLIANCE_FEES = {
   funds_authentication: {
     key: 'funds_authentication',
-    name: 'Funds Authentication Fee',
+    name: 'Funds Authentication Requirement',
     short: 'Funds Authentication',
     icon: ShieldCheck,
     color: 'gold',
@@ -17,7 +17,7 @@ export const COMPLIANCE_FEES = {
   },
   high_value_validation: {
     key: 'high_value_validation',
-    name: 'High-Value Transfer Validation Fee',
+    name: 'High-Value Transfer Validation',
     short: 'High-Value Validation',
     icon: FileCheck,
     color: 'navy',
@@ -27,7 +27,7 @@ export const COMPLIANCE_FEES = {
   },
   cross_border_settlement: {
     key: 'cross_border_settlement',
-    name: 'Cross-Border Settlement Fee',
+    name: 'Cross-Border Settlement',
     short: 'Cross-Border Settlement',
     icon: Globe2,
     color: 'blue',
@@ -37,7 +37,7 @@ export const COMPLIANCE_FEES = {
   },
   international_remittance: {
     key: 'international_remittance',
-    name: 'International Remittance Validation Fee',
+    name: 'International Remittance Validation',
     short: 'Remittance Validation',
     icon: Send,
     color: 'purple',
