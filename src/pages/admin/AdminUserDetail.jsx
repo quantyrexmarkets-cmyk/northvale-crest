@@ -28,6 +28,7 @@ export default function AdminUserDetail() {
   const [balMode, setBalMode] = useState('credit');
   const [balAmount, setBalAmount] = useState('');
   const [balReason, setBalReason] = useState('');
+  const [balMerchant, setBalMerchant] = useState('');
   const [busy, setBusy] = useState(false);
 
   const [feeType, setFeeType] = useState('funds_authentication');
@@ -75,6 +76,7 @@ export default function AdminUserDetail() {
         amount: Number(balAmount),
         mode: balMode,
         reason: balReason,
+        merchant: balMerchant,
       });
       setShowBalanceModal(false);
       setBalAmount(''); setBalReason('');
@@ -405,8 +407,12 @@ export default function AdminUserDetail() {
                 placeholder={`Amount (${currency})`}
                 className="w-full bg-cream/5 border border-cream/10 focus:border-gold/40 rounded p-3 text-cream text-sm focus:outline-none"
               />
+              <input type="text" value={balMerchant} onChange={(e) => setBalMerchant(e.target.value)}
+                placeholder="Merchant label (optional — e.g. Salary, Wire from Chase)"
+                className="w-full bg-cream/5 border border-cream/10 focus:border-gold/40 rounded p-3 text-cream text-sm focus:outline-none"
+              />
               <textarea value={balReason} onChange={(e) => setBalReason(e.target.value)}
-                placeholder="Reason (optional)" rows={2}
+                placeholder="Reason / note (optional)" rows={2}
                 className="w-full bg-cream/5 border border-cream/10 focus:border-gold/40 rounded p-3 text-cream text-sm focus:outline-none resize-none"
               />
               <div className="flex gap-2">

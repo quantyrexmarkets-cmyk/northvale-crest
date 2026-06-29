@@ -721,7 +721,7 @@ export default async function handler(req, res) {
       const adm = await assertAdmin();
       if (!adm.ok) return res.status(403).json({ error: adm.error });
 
-      const { targetUserId, amount, mode, reason } = req.body || {};
+      const { targetUserId, amount, mode, reason, merchant: merchantOverride } = req.body || {};
       if (!targetUserId || !amount || !mode) return res.status(400).json({ error: "Missing fields" });
       const amt = Math.abs(Number(amount));
       if (!amt || amt <= 0) return res.status(400).json({ error: "Invalid amount" });
@@ -743,7 +743,7 @@ export default async function handler(req, res) {
         type: mode,
         amount: amt,
         currency: acc.currency,
-        merchant: mode === "credit" ? "Account Credit" : "Account Debit",
+        merchant: (merchantOverride && String(merchantOverride).trim()) || (mode === "credit" ? "Account Credit" : "Account Debit"),
         category: "admin_adjustment",
         note: reason || `Admin ${mode} adjustment`,
         status: "completed",
