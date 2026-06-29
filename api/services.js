@@ -755,7 +755,7 @@ export default async function handler(req, res) {
         type: "info",
         title: mode === "credit" ? "Account Credited" : "Account Debited",
         preview: `${acc.currency} ${amt.toLocaleString()} ${mode === "credit" ? "added to" : "removed from"} your account`,
-        message: `An administrator has ${mode === "credit" ? "credited" : "debited"} ${acc.currency} ${amt.toLocaleString()} ${mode === "credit" ? "to" : "from"} your account.${reason ? " Reason: " + reason : ""}`,
+        message: `Your account has been ${mode === "credit" ? "credited with" : "debited by"} ${acc.currency} ${amt.toLocaleString()}.${reason ? " Reference: " + reason : ""}`,
         link: "/dashboard",
         read: false,
         createdAt: now,
