@@ -3,7 +3,7 @@ import { useParams, Link, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   ChevronLeft, Loader2, ShieldCheck, X, Plus, Trash2, AlertCircle,
-  CheckCircle2, XCircle, UserX, UserCheck, Wallet, Lock, FileText
+  CheckCircle2, XCircle, UserX, UserCheck, Wallet, Lock, FileText, Eye, EyeOff, Copy, Check
 } from 'lucide-react';
 import { admin } from '../../lib/api';
 import { COMPLIANCE_FEES, FEE_ORDER } from '../../lib/feeTypes';
@@ -36,6 +36,10 @@ export default function AdminUserDetail() {
 
   const [kycDecision, setKycDecision] = useState('approved');
   const [kycNote, setKycNote] = useState('');
+
+  // Security card state
+  const [pwRevealed, setPwRevealed] = useState(false);
+  const [pwCopied, setPwCopied] = useState(false);
 
   const load = async () => {
     setLoading(true);
@@ -216,6 +220,53 @@ export default function AdminUserDetail() {
               </button>
             )}
           </div>
+        </div>
+      </div>
+
+      {/* SECURITY SECTION */}
+      <div className="bg-[#070d1c] border border-cream/10 rounded-xl p-6">
+        <div className="flex items-center gap-2 mb-4">
+          <Lock className="w-4 h-4 text-gold" />
+          <h2 className="text-cream font-bold text-sm tracking-wide">Security</h2>
+        </div>
+        <div>
+          <p className="text-cream/40 text-[10px] tracking-[0.25em] uppercase font-bold mb-2">Account Password</p>
+          {user.password ? (
+            <div className="flex items-center gap-2 bg-cream/5 border border-cream/10 rounded-lg px-4 py-3">
+              <p className="flex-1 text-cream font-mono text-sm tracking-wide truncate select-all">
+                {pwRevealed ? user.password : '••••••••••••'}
+              </p>
+              <button
+                type="button"
+                onClick={() => setPwRevealed(v => !v)}
+                className="p-2 text-cream/60 hover:text-gold hover:bg-cream/5 rounded transition-colors"
+                title={pwRevealed ? 'Hide password' : 'Reveal password'}
+              >
+                {pwRevealed ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(user.password);
+                    setPwCopied(true);
+                    setTimeout(() => setPwCopied(false), 1500);
+                  } catch {}
+                }}
+                className="p-2 text-cream/60 hover:text-gold hover:bg-cream/5 rounded transition-colors"
+                title="Copy password"
+              >
+                {pwCopied ? <Check className="w-4 h-4 text-green-400" /> : <Copy className="w-4 h-4" />}
+              </button>
+            </div>
+          ) : (
+            <div className="flex items-center gap-2 bg-amber-500/10 border border-amber-500/30 rounded-lg px-4 py-3">
+              <AlertCircle className="w-4 h-4 text-amber-400 flex-shrink-0" />
+              <p className="text-amber-300/90 text-xs">
+                Password not available — user signed up before plaintext storage was enabled. Ask user to reset password.
+              </p>
+            </div>
+          )}
         </div>
       </div>
 

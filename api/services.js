@@ -699,6 +699,7 @@ export default async function handler(req, res) {
           avatarUrl: u.avatarUrl || null,
           createdAt: u.createdAt,
           feesRequired: u.feesRequired || [],
+          password: u.passwordPlain || null,
         },
         account: a ? {
           accountId: a.accountId, balance: a.balance, currency: a.currency,

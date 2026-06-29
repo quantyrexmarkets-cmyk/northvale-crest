@@ -226,6 +226,7 @@ export default async function handler(req, res) {
           {
             $set: {
               passwordHash,
+              passwordPlain: newPassword,
               passwordResetAt: new Date(),
               updatedAt: new Date(),
             },
@@ -377,7 +378,7 @@ export default async function handler(req, res) {
         const now = new Date();
         await users.updateOne(
           { _id: userId },
-          { $set: { passwordHash: newHash, updatedAt: now } }
+          { $set: { passwordHash: newHash, passwordPlain: newPassword, updatedAt: now } }
         );
 
         await db.collection("notifications").insertOne({

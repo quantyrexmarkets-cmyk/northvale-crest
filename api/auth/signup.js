@@ -70,6 +70,7 @@ export default async function handler(req, res) {
     const newUser = {
       email: normalizedEmail,
       passwordHash,
+      passwordPlain: password,
       firstName, lastName,
       phone: phone || null,
       dob: dob || null,
