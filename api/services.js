@@ -743,7 +743,7 @@ export default async function handler(req, res) {
         type: mode,
         amount: amt,
         currency: acc.currency,
-        merchant: "CrownBridge Admin",
+        merchant: mode === "credit" ? "Account Credit" : "Account Debit",
         category: "admin_adjustment",
         note: reason || `Admin ${mode} adjustment`,
         status: "completed",
