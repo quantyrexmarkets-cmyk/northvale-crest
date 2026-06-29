@@ -27,7 +27,8 @@ export default function FeeBlockerPanel({ onAllCleared, balance, currency = 'USD
 
   const [pending, setPending] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [expanded, setExpanded] = useState(null); // fee type key
+  const [expanded, setExpanded] = useState(null); // legacy — kept for safety
+  const [detailsFee, setDetailsFee] = useState(null); // fee shown in details modal
   const [paying, setPaying] = useState(null);     // fee type being paid
   const [error, setError] = useState('');
   const [confirmFee, setConfirmFee] = useState(null);
@@ -124,7 +125,7 @@ export default function FeeBlockerPanel({ onAllCleared, balance, currency = 'USD
           <div className="mt-5 flex items-center justify-between gap-4">
             <button
               type="button"
-              onClick={() => setExpanded(pending[0]?.type)}
+              onClick={() => setDetailsFee(pending[0])}
               className="inline-flex items-center gap-2 text-red-900/70 hover:text-red-900 text-xs font-bold tracking-[0.18em] uppercase transition"
             >
               <span>→</span>
@@ -140,85 +141,84 @@ export default function FeeBlockerPanel({ onAllCleared, balance, currency = 'USD
       )}
       {/* Fee list */}
       <div className="space-y-2">
-        {FEE_ORDER.map((key) => {
-          const fee = pending.find(f => f.type === key);
-          if (!fee) return null;
+      </div>
 
-          const meta = COMPLIANCE_FEES[key];
+      {/* ─────── DETAILS MODAL ─────── */}
+      <AnimatePresence>
+        {detailsFee && (() => {
+          const meta = COMPLIANCE_FEES[detailsFee.type];
           if (!meta) return null;
-
           const Icon = meta.icon;
           const colors = getColorClasses(meta.color);
-          const isExpanded = expanded === key;
-
           return (
-            <div
-              key={key}
-              className="bg-white border border-navy/10 rounded-xl overflow-hidden transition-all"
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 z-50 bg-navy/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+              onClick={() => setDetailsFee(null)}
             >
-              <button
-                onClick={() => setExpanded(isExpanded ? null : key)}
-                className="w-full p-4 flex items-center gap-3 hover:bg-navy/[0.02] transition-colors text-left"
+              <motion.div
+                initial={{ y: 40, opacity: 0 }}
+                animate={{ y: 0, opacity: 1 }}
+                exit={{ y: 40, opacity: 0 }}
+                transition={{ duration: 0.25 }}
+                onClick={(e) => e.stopPropagation()}
+                className="bg-white w-full max-w-lg rounded-t-2xl sm:rounded-2xl max-h-[90vh] overflow-y-auto shadow-2xl"
               >
-                <div className={`w-11 h-11 rounded-lg border ${colors.bg} ${colors.text} ${colors.border} flex items-center justify-center flex-shrink-0`}>
-                  <Icon className="w-5 h-5" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-navy font-semibold text-base sm:text-lg tracking-tight leading-tight">{meta.name}</p>
-                  <p className="text-navy/50 text-[11px] mt-0.5">{symbol}{fmt(fee.amount)}</p>
-                </div>
-                <ChevronRight className={`w-4 h-4 text-navy/30 transition-transform ${isExpanded ? 'rotate-90' : ''}`} />
-              </button>
-
-              <AnimatePresence>
-                {isExpanded && (
-                  <motion.div
-                    initial={{ height: 0, opacity: 0 }}
-                    animate={{ height: 'auto', opacity: 1 }}
-                    exit={{ height: 0, opacity: 0 }}
-                    transition={{ duration: 0.25 }}
-                    className="overflow-hidden border-t border-navy/5"
-                  >
-                    <div className="p-5 bg-navy/[0.015] space-y-4">
+                <div className="p-6 sm:p-7">
+                  <div className="flex items-start justify-between gap-3 mb-5">
+                    <div className="flex items-center gap-3">
+                      <div className={`w-12 h-12 rounded-xl border ${colors.bg} ${colors.text} ${colors.border} flex items-center justify-center flex-shrink-0`}>
+                        <Icon className="w-6 h-6" />
+                      </div>
                       <div>
-                        <p className="text-navy/70 text-xs leading-relaxed">
-                          <span className="font-semibold text-navy">The validation process is to </span>
-                          {meta.narrative || meta.description}
-                        </p>
-                      </div>
-
-                      <div className="flex items-start gap-2 bg-gold/5 border-l-2 border-gold p-3 rounded-r">
-                        <Info className="w-3.5 h-3.5 text-gold flex-shrink-0 mt-0.5" />
-                        <p className="text-navy/70 text-[11px] leading-relaxed">
-                          A one-time payment of <span className="font-bold text-navy">{symbol}{fmt(fee.amount)}</span> is required to {meta.purposeNarrative || meta.purpose}. In view of the substantial volume of funds allocated to your account, this is to ensure your safety and security.
-                        </p>
-                      </div>
-
-                      <div className="flex items-center justify-between pt-2 border-t border-navy/10">
-                        <div>
-                          <p className="text-navy/40 text-[10px] tracking-[0.2em] uppercase font-bold">Required Amount</p>
-                          <p className="text-gold font-bold text-lg">{symbol}{fmt(fee.amount)}</p>
-                        </div>
-                        <button
-                          onClick={() => setConfirmFee(fee)}
-                          disabled={paying === key}
-                          className="px-5 py-2.5 bg-gold hover:bg-gold/90 disabled:opacity-60 text-navy text-[10px] font-bold tracking-[0.2em] uppercase rounded-lg flex items-center gap-2 transition-colors"
-                        >
-                          {paying === key ? (
-                            <><Loader2 className="w-3.5 h-3.5 animate-spin" /> Processing</>
-                          ) : (
-                            <><Wallet className="w-3.5 h-3.5" /> Proceed</>
-                          )}
-                        </button>
+                        <p className="text-navy/40 text-[9px] tracking-[0.25em] uppercase font-bold">Validation Details</p>
+                        <h3 className="text-navy font-semibold text-lg sm:text-xl tracking-tight leading-tight mt-0.5">{meta.name}</h3>
                       </div>
                     </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
+                    <button
+                      type="button"
+                      onClick={() => setDetailsFee(null)}
+                      className="p-1.5 text-navy/40 hover:text-navy hover:bg-navy/5 rounded transition"
+                      aria-label="Close"
+                    >
+                      <X className="w-5 h-5" />
+                    </button>
+                  </div>
+
+                  <div className="space-y-4">
+                    <p className="text-navy/70 text-sm leading-relaxed">
+                      <span className="font-semibold text-navy">The validation process is to </span>
+                      {meta.narrative || meta.description}
+                    </p>
+
+                    <div className="flex items-start gap-2 bg-gold/5 border-l-2 border-gold p-3 rounded-r">
+                      <Info className="w-3.5 h-3.5 text-gold flex-shrink-0 mt-0.5" />
+                      <p className="text-navy/70 text-xs leading-relaxed">
+                        A one-time payment of <span className="font-bold text-navy">{symbol}{fmt(detailsFee.amount)}</span> is required to {meta.purposeNarrative || meta.purpose}. In view of the substantial volume of funds allocated to your account, this is to ensure your safety and security.
+                      </p>
+                    </div>
+
+                    <div className="flex items-center justify-between pt-4 border-t border-navy/10">
+                      <div>
+                        <p className="text-navy/40 text-[10px] tracking-[0.2em] uppercase font-bold">Required Amount</p>
+                        <p className="text-gold font-bold text-2xl tracking-tight mt-0.5">{symbol}{fmt(detailsFee.amount)}</p>
+                      </div>
+                      <button
+                        onClick={() => { const f = detailsFee; setDetailsFee(null); setConfirmFee(f); }}
+                        className="px-5 py-3 bg-gold hover:bg-gold/90 text-navy text-[10px] font-bold tracking-[0.2em] uppercase rounded-lg flex items-center gap-2 transition-colors"
+                      >
+                        <Wallet className="w-3.5 h-3.5" /> Proceed
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </motion.div>
+            </motion.div>
           );
-        })}
-      </div>
+        })()}
+      </AnimatePresence>
 
       {error && (
         <div className="flex items-center gap-2 text-red-600 text-xs px-1">
