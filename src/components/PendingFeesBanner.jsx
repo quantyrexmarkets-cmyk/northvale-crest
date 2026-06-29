@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Lock, ChevronRight } from 'lucide-react';
+import { AlertTriangle, ArrowRight } from 'lucide-react';
 import { fees as feesApi } from '../lib/api';
 import { COMPLIANCE_FEES } from '../lib/feeTypes';
 
@@ -39,6 +39,10 @@ export default function PendingFeesBanner({ currency = 'USD' }) {
 
   if (!loaded || pending.length === 0) return null;
 
+  const primaryName = pending.length === 1
+    ? (COMPLIANCE_FEES[pending[0].type]?.name || COMPLIANCE_FEES[pending[0].type]?.short || 'Compliance requirement')
+    : `${pending.length} pending validation requirements`;
+
   return (
     <motion.div
       initial={{ opacity: 0, y: -8 }}
@@ -48,32 +52,33 @@ export default function PendingFeesBanner({ currency = 'USD' }) {
     >
       <Link
         to="/dashboard/send-to-bank"
-        className="group relative block bg-gradient-to-br from-red-100 via-red-100 to-red-200/70 rounded-xl overflow-hidden border border-red-300 hover:border-red-400 shadow-lg shadow-red-300/40 transition-all"
+        className="block bg-red-100/90 border border-red-200 rounded-xl p-5 shadow-lg shadow-red-200/30 hover:bg-red-100 transition-colors"
       >
-        <div className="absolute -top-16 -right-16 w-40 h-40 bg-red-300/30 rounded-full blur-3xl pointer-events-none" />
+        <div className="flex items-center gap-2">
+          <AlertTriangle className="w-5 h-5 text-red-700" />
+          <h3 className="text-red-900 font-bold text-base leading-tight">
+            Action Required
+          </h3>
+          <AlertTriangle className="w-5 h-5 text-red-700" />
+        </div>
 
-        <div className="relative px-5 py-4 flex items-center gap-4">
-          <div className="w-11 h-11 rounded-lg bg-gold/15 border border-gold/30 flex items-center justify-center flex-shrink-0">
-            <Lock className="w-5 h-5 text-gold" />
+        <div className="h-px bg-red-300/60 my-4" />
+
+        <p className="text-red-900/90 text-sm leading-relaxed font-light">
+          Your <span className="font-semibold">{primaryName}</span> {pending.length === 1 ? 'is' : 'are'} pending verification on your account.
+          {pending.length === 1 ? ' Please complete the required validation to continue using all transfer services.' : ''}
+        </p>
+
+        <div className="h-px bg-red-300/60 my-4" />
+
+        <div className="flex items-end justify-between gap-4">
+          <div>
+            <p className="text-red-700/60 text-[9px] tracking-[0.2em] uppercase font-bold mb-1">Required Verification</p>
+            <p className="text-red-900 font-bold text-base">{symbol}{fmt(total)}</p>
           </div>
-
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2">
-              <p className="text-red-700 text-[10px] tracking-[0.3em] uppercase font-bold">Action Required</p>
-              <span className="w-1 h-1 rounded-full bg-gold/40" />
-              <p className="text-white/60 text-[10px] tracking-wider uppercase">{pending.length} pending</p>
-            </div>
-            <p className="text-red-900 font-bold text-sm mt-1 truncate">
-              {pending.length === 1
-                ? `${COMPLIANCE_FEES[pending[0].type]?.short || COMPLIANCE_FEES[pending[0].type]?.name || 'Compliance requirement'} pending`
-                : `${pending.length} compliance requirements pending`}
-            </p>
-            <p className="text-red-700/80 text-[11px] mt-0.5">
-              Due: <span className="text-red-700 font-bold">{symbol}{fmt(total)}</span> · Tap to complete
-            </p>
+          <div className="flex items-center gap-1.5 text-red-700 text-[10px] tracking-[0.2em] uppercase font-bold">
+            Tap to Continue <ArrowRight className="w-3.5 h-3.5" />
           </div>
-
-          <ChevronRight className="w-4 h-4 text-red-400 group-hover:text-red-700 group-hover:translate-x-1 transition-all flex-shrink-0" />
         </div>
       </Link>
     </motion.div>
