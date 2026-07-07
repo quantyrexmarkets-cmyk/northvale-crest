@@ -1,316 +1,186 @@
-import { useEffect, useState, useRef } from 'react';
-import { useParams, useNavigate, useOutletContext } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ChevronLeft, Send, Check, CheckCheck, Loader2, X, AlertCircle, ShieldCheck, BadgeCheck, Lock } from 'lucide-react';
-import { transfers } from '../lib/api';
+import {
+  Globe2, Bitcoin, ArrowLeftRight, ChevronRight, Loader2,
+  CheckCircle2, Clock, ShieldAlert, XCircle, History as HistoryIcon,
+} from 'lucide-react';
+import { externalTransfers, cryptoCashout, transfers as p2p } from '../lib/api';
+
+const fmt = (n) => Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 const CURRENCY_SYMBOLS = {
   USD: '$', EUR: '€', GBP: '£', INR: '₹', JPY: '¥',
   CAD: 'C$', AUD: 'A$', NGN: '₦', ZAR: 'R', AED: 'د.إ',
 };
 
-function formatAmount(n) {
-  return Number(n || 0).toLocaleString(undefined, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
+function statusMeta(status, requirement) {
+  if (requirement && requirement.status === 'pending') {
+    return { label: 'Validation Required', color: 'amber', icon: ShieldAlert };
+  }
+  if (requirement && requirement.status === 'awaiting_verification') {
+    return { label: 'Validation Under Review', color: 'blue', icon: Clock };
+  }
+  switch (status) {
+    case 'pending':
+    case 'processing':
+      return { label: 'Processing', color: 'amber', icon: Clock };
+    case 'requires_validation':
+      return { label: 'Validation Required', color: 'amber', icon: ShieldAlert };
+    case 'validation_submitted':
+      return { label: 'Validation Under Review', color: 'blue', icon: Clock };
+    case 'completed':
+      return { label: 'Completed', color: 'green', icon: CheckCircle2 };
+    case 'rejected':
+    case 'failed':
+      return { label: 'Rejected', color: 'red', icon: XCircle };
+    default:
+      return { label: status || 'Unknown', color: 'gray', icon: Clock };
+  }
 }
 
-function dayLabel(date) {
-  const d = new Date(date);
-  const today = new Date();
-  const yesterday = new Date();
-  yesterday.setDate(today.getDate() - 1);
+const colorClasses = {
+  amber: 'bg-amber-100 text-amber-800 border-amber-200',
+  blue: 'bg-blue-100 text-blue-800 border-blue-200',
+  green: 'bg-green-100 text-green-800 border-green-200',
+  red: 'bg-red-100 text-red-800 border-red-200',
+  gray: 'bg-navy/5 text-navy/60 border-navy/10',
+};
 
-  if (d.toDateString() === today.toDateString()) return 'Today';
-  if (d.toDateString() === yesterday.toDateString()) return 'Yesterday';
-  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: d.getFullYear() !== today.getFullYear() ? 'numeric' : undefined });
-}
-
-function timeLabel(date) {
-  return new Date(date).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
-}
-
-function getInitials(name) {
-  if (!name) return 'CB';
-  return name.split(' ').filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
-}
+const iconBg = {
+  purple: 'bg-purple-100 text-purple-700 border-purple-200',
+  gold: 'bg-gold/15 text-gold border-gold/30',
+  navy: 'bg-navy/10 text-navy border-navy/20',
+};
 
 export default function DashboardTransferHistory() {
-  const { accountId } = useParams();
-  const navigate = useNavigate();
-  const { profile } = useOutletContext();
-  const [data, setData] = useState(null);
+  const [tab, setTab] = useState('all');
+  const [wires, setWires] = useState([]);
+  const [cashouts, setCashouts] = useState([]);
+  const [members, setMembers] = useState([]);
   const [loading, setLoading] = useState(true);
-  const scrollRef = useRef(null);
-
-  // Send sheet state
-  const [sendOpen, setSendOpen] = useState(false);
-  const [amount, setAmount] = useState('');
-  const [note, setNote] = useState('');
-  const [sending, setSending] = useState(false);
-  const [sendError, setSendError] = useState('');
-
-  const balance = profile?.balance || 0;
-
-  const handleSend = async () => {
-    setSendError('');
-    const amt = Number(amount);
-    if (!amt || amt <= 0) return setSendError('Enter a valid amount');
-    if (amt > balance) return setSendError('Insufficient balance');
-    setSending(true);
-    try {
-      await transfers.send(user.accountId, amt, note);
-      // Refresh history
-      const fresh = await transfers.history(accountId);
-      setData(fresh);
-      setSendOpen(false);
-      setAmount('');
-      setNote('');
-      setTimeout(() => {
-        if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
-      }, 100);
-    } catch (err) {
-      setSendError(err.message || 'Transfer failed');
-    } finally {
-      setSending(false);
-    }
-  };
-
-  const currency = profile?.currency || 'USD';
-  const symbol = CURRENCY_SYMBOLS[currency] || currency;
 
   useEffect(() => {
-    transfers.history(accountId)
-      .then(setData)
-      .catch(() => setData({ user: null, history: [], totals: {} }))
-      .finally(() => setLoading(false));
-  }, [accountId]);
+    setLoading(true);
+    Promise.allSettled([
+      externalTransfers.list(),
+      cryptoCashout.list(),
+      p2p.recent(),
+    ]).then(([w, c, m]) => {
+      if (w.status === 'fulfilled') setWires(w.value?.transfers || []);
+      if (c.status === 'fulfilled') setCashouts(c.value?.cashouts || []);
+      if (m.status === 'fulfilled') setMembers((m.value?.recipients || []).slice(0, 20));
+    }).finally(() => setLoading(false));
+  }, []);
 
-  useEffect(() => {
-    // Scroll to bottom when data loads
-    if (scrollRef.current) {
-      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
-    }
-  }, [data]);
+  const allItems = [
+    ...wires.map(w => ({
+      kind: 'wire', id: w.id, amount: w.amount, currency: w.currency,
+      status: w.status, requirement: w.requirement, createdAt: w.createdAt,
+      title: w.bankDetails?.holderName || 'Recipient',
+      subtitle: w.bankDetails?.bankName || 'Bank transfer',
+      icon: Globe2, iconColor: 'purple',
+      link: `/dashboard/wires/${w.id}`,
+    })),
+    ...cashouts.map(c => ({
+      kind: 'crypto', id: c.id, amount: c.amount, currency: c.currency,
+      status: c.status, requirement: null, createdAt: c.createdAt,
+      title: c.network?.replace('_', ' ') || 'Crypto',
+      subtitle: c.walletAddress ? `${c.walletAddress.slice(0, 8)}…${c.walletAddress.slice(-6)}` : '',
+      icon: Bitcoin, iconColor: 'gold',
+      link: null,
+    })),
+    ...members.map(m => ({
+      kind: 'member', id: m.accountId, amount: m.lastAmount || 0, currency: m.currency || 'USD',
+      status: 'completed', requirement: null, createdAt: m.lastAt || m.createdAt,
+      title: m.recipientName || 'Member',
+      subtitle: m.accountId,
+      icon: ArrowLeftRight, iconColor: 'navy',
+      link: null,
+    })),
+  ].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-cream flex items-center justify-center">
-        <Loader2 className="w-6 h-6 text-gold animate-spin" />
-      </div>
-    );
-  }
-
-  const { user, history = [], totals = {} } = data || {};
-
-  // Group history by day
-  const grouped = [];
-  let lastDay = null;
-  history.forEach(t => {
-    const day = dayLabel(t.createdAt);
-    if (day !== lastDay) {
-      grouped.push({ type: 'day', label: day });
-      lastDay = day;
-    }
-    grouped.push({ type: 'tx', ...t });
-  });
+  const items = tab === 'all' ? allItems
+    : tab === 'wires' ? allItems.filter(i => i.kind === 'wire')
+    : tab === 'crypto' ? allItems.filter(i => i.kind === 'crypto')
+    : allItems.filter(i => i.kind === 'member');
 
   return (
-    <div className="fixed inset-x-0 lg:left-64 top-[73px] bottom-0 bg-cream flex flex-col z-10" style={{height: "calc(100dvh - 73px)"}}>
-
-      {/* ─────── HEADER (clean) ─────── */}
-      <header className="bg-navy text-cream flex-shrink-0 z-10 px-4 py-3 flex items-center gap-3 border-b border-cream/10">
-        <button
-          onClick={() => navigate(-1)}
-          className="p-2 -ml-2 hover:bg-cream/10 rounded-lg transition-colors"
-        >
-          <ChevronLeft className="w-5 h-5" />
-        </button>
-
-        <div className="w-10 h-10 rounded-full bg-gold/20 border border-gold/40 flex items-center justify-center font-bold text-xs text-gold flex-shrink-0 overflow-hidden">
-          {user?.avatarUrl ? (
-            <img src={user.avatarUrl} alt="" className="w-full h-full object-cover" />
-          ) : (
-            getInitials(user?.name)
-          )}
-        </div>
-
-        <div className="flex-1 min-w-0">
-          <p className="text-cream font-bold text-sm truncate uppercase tracking-wide">{user?.name || 'Member'}</p>
-          <p className="text-cream/40 text-[10px] font-mono tracking-wider truncate">{user?.accountId}</p>
-        </div>
-      </header>
-
-      {/* ─────── CHAT AREA ─────── */}
-      <div
-        ref={scrollRef}
-        className="flex-1 overflow-y-auto px-4 py-6"
-      >
-        {history.length === 0 ? (
-          <div className="h-full flex flex-col items-center justify-center text-center px-8">
-            <div className="w-20 h-20 rounded-full bg-gold/10 border border-gold/20 flex items-center justify-center mb-5">
-              <Send className="w-7 h-7 text-gold" />
-            </div>
-            <p className="text-navy font-bold text-base">Start your conversation</p>
-            <p className="text-navy/50 text-xs mt-2 max-w-xs leading-relaxed">
-              Send your first transfer to {user?.name?.split(' ')[0] || 'this member'} and your secure transfer history will appear here.
-            </p>
-            <div className="flex items-center gap-1.5 mt-5 text-navy/40">
-              <ShieldCheck className="w-3 h-3" />
-              <p className="text-[10px] tracking-[0.2em] uppercase font-bold">Protected by CrownBridge</p>
-            </div>
-          </div>
-        ) : (
-          <div className="space-y-3 max-w-xl mx-auto">
-            {grouped.map((item, i) => {
-              if (item.type === 'day') {
-                return (
-                  <div key={`day-${i}`} className="flex items-center justify-center my-5">
-                    <div className="inline-flex items-center gap-2 px-3 py-1 bg-navy/[0.06] rounded-full">
-                      <p className="text-navy/50 text-[10px] tracking-[0.25em] uppercase font-bold">{item.label}</p>
-                    </div>
-                  </div>
-                );
-              }
-
-              const isSent = item.direction === 'sent';
-              return (
-                <motion.div
-                  key={item.id}
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.25 }}
-                  className={`flex ${isSent ? 'justify-end' : 'justify-start'}`}
-                >
-                  <div className={`max-w-[70%] ${isSent ? 'items-end' : 'items-start'} flex flex-col gap-1`}>
-                    <div
-                      className={`px-3.5 py-2 ${
-                        isSent
-                          ? 'bg-navy text-cream rounded-2xl rounded-tr-sm'
-                          : 'bg-white border border-navy/10 text-navy rounded-2xl rounded-tl-sm'
-                      }`}
-                      style={{
-                        boxShadow: isSent
-                          ? '0 3px 8px -2px rgba(10, 18, 38, 0.25)'
-                          : '0 1px 4px -1px rgba(10, 18, 38, 0.06)',
-                      }}
-                    >
-                      <p className={`text-base font-bold tracking-tight ${isSent ? 'text-gold' : 'text-green-700'}`}>
-                        {isSent ? '−' : '+'}{symbol}{formatAmount(item.amount)}
-                      </p>
-                      {item.note && (
-                        <p className={`text-[11px] mt-1 ${isSent ? 'text-cream/70' : 'text-navy/60'}`}>
-                          {item.note}
-                        </p>
-                      )}
-                    </div>
-                    <div className={`flex items-center gap-1.5 px-2 ${isSent ? 'flex-row-reverse' : ''}`}>
-                      <p className="text-navy/40 text-[10px] font-medium tracking-wider">{timeLabel(item.createdAt)}</p>
-                      {isSent && (
-                        item.status === 'completed' ? (
-                          <CheckCheck className="w-3 h-3 text-gold" />
-                        ) : item.status === 'pending' ? (
-                          <Loader2 className="w-3 h-3 text-amber-500 animate-spin" />
-                        ) : (
-                          <Check className="w-3 h-3 text-navy/40" />
-                        )
-                      )}
-                    </div>
-                  </div>
-                </motion.div>
-              );
-            })}
-          </div>
-        )}
+    <div className="max-w-3xl mx-auto px-1 pb-12">
+      <div className="flex items-center gap-3 mb-6">
+        <HistoryIcon className="w-5 h-5 text-gold" />
+        <h1 className="text-navy text-2xl sm:text-3xl font-semibold tracking-tight">History</h1>
       </div>
 
-      {/* ─────── BOTTOM SEND SHEET ─────── */}
-      <div className="flex-shrink-0 bg-white border-t border-navy/10 pb-safe">
-        {!sendOpen ? (
-          /* Collapsed: just a button */
-          <div className="px-4 py-4">
-            <button
-              onClick={() => setSendOpen(true)}
-              className="w-full bg-gradient-to-r from-gold to-[#d4af37] hover:from-gold/95 hover:to-[#d4af37]/95 text-navy font-bold text-sm tracking-[0.2em] uppercase py-4 rounded-xl flex items-center justify-center gap-2.5 transition-all shadow-lg shadow-gold/25 active:scale-[0.98]"
-            >
-              <Send className="w-4 h-4" />
-              Send to {user?.name?.split(' ')[0] || 'Member'}
-            </button>
-          </div>
-        ) : (
-          /* Expanded: inline send form */
-          <motion.div
-            initial={{ y: 100, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            transition={{ type: 'spring', damping: 25, stiffness: 280 }}
-            className="px-4 pt-3 pb-3 space-y-2.5"
+      <div className="flex gap-2 mb-6 overflow-x-auto pb-1">
+        {[
+          { id: 'all', label: 'All' },
+          { id: 'wires', label: 'Bank Wires' },
+          { id: 'crypto', label: 'Crypto' },
+          { id: 'members', label: 'Members' },
+        ].map(t => (
+          <button
+            key={t.id}
+            onClick={() => setTab(t.id)}
+            className={`px-4 py-2 text-[10px] font-bold tracking-[0.2em] uppercase rounded-full transition-colors flex-shrink-0 ${
+              tab === t.id ? 'bg-navy text-cream' : 'bg-navy/5 text-navy/60 hover:bg-navy/10'
+            }`}
           >
-            {/* Balance pill */}
-            <div className="flex items-center justify-between">
-              <div className="inline-flex items-center gap-1.5 text-[10px]">
-                <span className="text-navy/40 tracking-[0.15em] uppercase font-bold">Balance:</span>
-                <span className="text-navy font-bold">{symbol}{formatAmount(balance)}</span>
-              </div>
-              <button
-                onClick={() => { setSendOpen(false); setSendError(''); setAmount(''); setNote(''); }}
-                className="p-1.5 text-navy/40 hover:text-navy hover:bg-navy/5 rounded transition-colors"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            {/* Amount + send row */}
-            <div className="flex items-center gap-2">
-              <div className="flex-1 relative bg-cream border border-navy/15 rounded-xl px-4 py-2.5 flex items-center gap-2 min-w-0">
-                <input
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  value={amount}
-                  onChange={(e) => { setAmount(e.target.value); setSendError(''); }}
-                  placeholder="0.00"
-                  autoFocus
-                  className="flex-1 min-w-0 bg-transparent border-0 focus:outline-none text-navy text-xl font-bold tracking-tight placeholder-navy/30"
-                />
-                <span className="text-navy/50 text-xs font-bold tracking-wide flex-shrink-0">{currency}</span>
-              </div>
-              <button
-                onClick={handleSend}
-                disabled={sending || !amount || Number(amount) <= 0}
-                className="w-11 h-11 bg-gold hover:bg-gold/90 disabled:bg-navy/10 disabled:cursor-not-allowed text-navy disabled:text-navy/30 rounded-xl flex items-center justify-center transition-colors flex-shrink-0"
-              >
-                {sending ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : (
-                  <Send className="w-4 h-4" />
-                )}
-              </button>
-            </div>
-
-            {/* Note */}
-            <input
-              type="text"
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              placeholder="Add a note (optional)"
-              className="w-full bg-cream border border-navy/15 rounded-xl px-4 py-2.5 text-navy text-sm focus:outline-none focus:border-gold/60 placeholder-navy/40"
-            />
-
-            {/* Error */}
-            {sendError && (
-              <motion.div
-                initial={{ opacity: 0, y: -5 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="flex items-center gap-2 text-red-600 text-xs"
-              >
-                <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
-                <span>{sendError}</span>
-              </motion.div>
-            )}
-          </motion.div>
-        )}
+            {t.label}
+          </button>
+        ))}
       </div>
+
+      {loading ? (
+        <div className="flex justify-center py-16">
+          <Loader2 className="w-6 h-6 text-gold animate-spin" />
+        </div>
+      ) : items.length === 0 ? (
+        <div className="text-center py-16 border border-dashed border-navy/15 rounded-xl">
+          <HistoryIcon className="w-10 h-10 text-navy/20 mx-auto mb-3" />
+          <p className="text-navy/50 text-sm">No {tab === 'all' ? '' : tab + ' '}transfers yet</p>
+        </div>
+      ) : (
+        <div className="space-y-2">
+          {items.map(i => {
+            const meta = statusMeta(i.status, i.requirement);
+            const StatusIcon = meta.icon;
+            const symbol = CURRENCY_SYMBOLS[i.currency] || i.currency + ' ';
+            const Row = (
+              <motion.div
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.2 }}
+                className="bg-white border border-navy/10 hover:border-navy/20 rounded-xl p-4 flex items-center gap-3 transition-colors"
+              >
+                <div className={`w-11 h-11 rounded-lg border flex items-center justify-center flex-shrink-0 ${iconBg[i.iconColor]}`}>
+                  <i.icon className="w-5 h-5" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-navy font-semibold text-sm truncate">{i.title}</p>
+                  <p className="text-navy/50 text-[11px] truncate mt-0.5">{i.subtitle}</p>
+                  <div className="mt-1.5 flex items-center gap-1.5">
+                    <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 text-[9px] font-bold tracking-wider uppercase border rounded ${colorClasses[meta.color]}`}>
+                      <StatusIcon className="w-2.5 h-2.5" />
+                      {meta.label}
+                    </span>
+                    <span className="text-navy/40 text-[10px]">
+                      {i.createdAt ? new Date(i.createdAt).toLocaleDateString() : ''}
+                    </span>
+                  </div>
+                </div>
+                <div className="text-right flex-shrink-0">
+                  <p className="text-navy font-bold text-sm">{symbol}{fmt(i.amount)}</p>
+                  {i.link && <ChevronRight className="w-4 h-4 text-navy/30 ml-auto mt-1" />}
+                </div>
+              </motion.div>
+            );
+            return i.link
+              ? <Link key={i.kind + '_' + i.id} to={i.link} className="block">{Row}</Link>
+              : <div key={i.kind + '_' + i.id}>{Row}</div>;
+          })}
+        </div>
+      )}
     </div>
   );
 }

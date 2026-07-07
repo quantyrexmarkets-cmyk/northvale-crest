@@ -282,6 +282,7 @@ export const banks = {
 // ---------- External Transfers ----------
 export const externalTransfers = {
   list() { return request("/api/banking?action=external-list"); },
+  detail(id) { return request(`/api/services?action=user-transfer-detail&id=${encodeURIComponent(id)}`); },
   send(payload) {
     return request("/api/banking?action=external-send", {
       method: "POST",

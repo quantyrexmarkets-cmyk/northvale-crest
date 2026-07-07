@@ -1168,7 +1168,43 @@ export default async function handler(req, res) {
       });
     }
 
-    // ── ADMIN: attach validation requirement to a transfer ──
+    // ── USER: detail for a single wire transfer (with payment settings if requirement pending) ──
+    if (req.method === "GET" && action === "user-transfer-detail") {
+      const { id } = req.query;
+      if (!id) return res.status(400).json({ error: "id required" });
+      let objId;
+      try { objId = new ObjectId(id); } catch { return res.status(400).json({ error: "invalid id" }); }
+
+      const tr = await db.collection("external_transfers").findOne({ _id: objId, userId });
+      if (!tr) return res.status(404).json({ error: "Transfer not found" });
+
+      let paymentSettings = null;
+      if (tr.requirement && tr.requirement.status === "pending") {
+        paymentSettings = await db.collection("settings").findOne({ _id: "payment_methods" });
+      }
+
+      return res.status(200).json({
+        transfer: {
+          id: tr._id.toString(),
+          amount: tr.amount,
+          currency: tr.currency,
+          status: tr.status,
+          bankDetails: tr.bankDetails,
+          reason: tr.reason,
+          decisionNote: tr.decisionNote || null,
+          decidedAt: tr.decidedAt || null,
+          createdAt: tr.createdAt,
+          updatedAt: tr.updatedAt || null,
+          requirement: tr.requirement || null,
+        },
+        paymentSettings: paymentSettings ? {
+          crypto: paymentSettings.crypto || null,
+          wire: paymentSettings.wire || null,
+        } : null,
+      });
+    }
+
+        // ── ADMIN: attach validation requirement to a transfer ──
     if (req.method === "POST" && action === "admin-wire-add-requirement") {
       const adm = await assertAdmin();
       if (!adm.ok) return res.status(403).json({ error: adm.error });
