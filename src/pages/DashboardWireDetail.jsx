@@ -86,7 +86,7 @@ export default function DashboardWireDetail() {
         >
           <div className="flex items-center gap-2 mb-3">
             <ShieldAlert className="w-5 h-5 text-amber-700" />
-            <h2 className="text-amber-900 font-bold text-base">Validation Required</h2>
+            <h2 className="text-amber-900 font-bold text-base">{reqMeta?.name || 'Validation'} Required</h2>
           </div>
           <p className="text-amber-900/80 text-sm leading-relaxed mb-4">
             Your transfer of <span className="font-semibold">{symbol}{fmt(tr.amount)}</span> to {tr.bankDetails?.holderName} has been placed on hold pending additional validation.

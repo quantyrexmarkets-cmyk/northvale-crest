@@ -247,12 +247,10 @@ export default function AdminWires() {
                 </div>
                 <div>
                   <label className="text-cream/40 text-[10px] uppercase font-bold tracking-wider block mb-1.5">Requirement Type</label>
-                  <select value={reqType} onChange={(e) => setReqType(e.target.value)}
-                    className="w-full bg-cream/5 border border-cream/10 focus:border-gold/40 rounded p-3 text-cream text-sm focus:outline-none">
-                    {Object.values(COMPLIANCE_FEES).map(f => (
-                      <option key={f.key} value={f.key} className="bg-[#0a1226]">{f.name}</option>
-                    ))}
-                  </select>
+                  <div className="w-full bg-amber-500/5 border border-amber-500/20 rounded p-3 text-cream text-sm flex items-center gap-2">
+                    <ShieldAlert className="w-3.5 h-3.5 text-amber-400" />
+                    {COMPLIANCE_FEES.high_value_validation?.name || 'High-Value Transfer Validation'}
+                  </div>
                 </div>
                 <div>
                   <label className="text-cream/40 text-[10px] uppercase font-bold tracking-wider block mb-1.5">Amount ({reqModal.currency})</label>

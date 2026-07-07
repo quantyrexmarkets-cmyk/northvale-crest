@@ -19,7 +19,7 @@ function statusMeta(status, requirement) {
     return { label: 'Validation Required', color: 'amber', icon: ShieldAlert };
   }
   if (requirement && requirement.status === 'awaiting_verification') {
-    return { label: 'Validation Under Review', color: 'blue', icon: Clock };
+    return { label: 'Under Review', color: 'blue', icon: Clock };
   }
   switch (status) {
     case 'pending':
