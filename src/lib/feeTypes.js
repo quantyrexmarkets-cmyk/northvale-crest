@@ -28,8 +28,8 @@ export const COMPLIANCE_FEES = {
     description: 'Confirms that high-value transactions meet institutional thresholds and anti-money laundering standards. Ensures the transfer is reviewed, validated, and cleared in accordance with applicable financial regulations prior to release.',
     purpose: 'Supports the additional review, screening, and institutional verification required for transactions that exceed standard operational thresholds',
     defaultAmount: 7500,
-    narrative: "confirm that high-value transactions meet institutional thresholds and anti-money laundering standards. This ensures the transfer is reviewed, validated, and cleared in accordance with applicable financial regulations prior to release.",
-    purposeNarrative: "support the additional review, screening, and institutional verification required for transactions that exceed standard operational thresholds",
+    narrative: "confirm that the transaction was duly authorized by the account holder, screen the beneficiary against applicable risk indicators, and clear the movement through high-value settlement channels in accordance with institutional protocol.",
+    purposeNarrative: "fund the enhanced review layer applied to outbound transactions of this magnitude — including authorization verification, beneficiary due-diligence screening, and high-value settlement clearance mandated for transfers of this class",
   },
   cross_border_settlement: {
     key: 'cross_border_settlement',
