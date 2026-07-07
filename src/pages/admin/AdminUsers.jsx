@@ -13,6 +13,30 @@ const KYC_BADGE = {
   not_submitted: 'bg-cream/5 text-cream/40 border-cream/10',
 };
 
+const KYC_LABEL = {
+  approved: 'Approved',
+  pending: 'Under Review',
+  submitted: 'Under Review',
+  rejected: 'Rejected',
+  not_submitted: 'Not Submitted',
+};
+
+const STATUS_BADGE = {
+  active: 'bg-green-500/15 text-green-400 border-green-500/30',
+  pending_approval: 'bg-amber-500/15 text-amber-400 border-amber-500/30',
+  unverified: 'bg-orange-500/15 text-orange-400 border-orange-500/30',
+  suspended: 'bg-red-500/15 text-red-400 border-red-500/30',
+  rejected: 'bg-red-700/20 text-red-500 border-red-700/40',
+};
+
+const STATUS_LABEL = {
+  active: 'Active',
+  pending_approval: 'Pending Approval',
+  unverified: 'Unverified',
+  suspended: 'Suspended',
+  rejected: 'Rejected',
+};
+
 export default function AdminUsers() {
   const [users, setUsers] = useState([]);
   const [q, setQ] = useState('');
@@ -91,8 +115,12 @@ export default function AdminUsers() {
                     <span className="text-cream/30">·</span>
                     <span className="text-cream/40 text-[10px] uppercase tracking-wider">{u.country || '—'}</span>
                     <span className="text-cream/30">·</span>
+                    <span className={`px-1.5 py-0.5 text-[9px] font-bold tracking-wider uppercase border rounded ${STATUS_BADGE[u.accountStatus] || STATUS_BADGE.active}`}>
+                      {STATUS_LABEL[u.accountStatus] || 'Active'}
+                    </span>
+                    <span className="text-cream/30">·</span>
                     <span className={`px-1.5 py-0.5 text-[9px] font-bold tracking-wider uppercase border rounded ${KYC_BADGE[u.kycStatus] || KYC_BADGE.not_submitted}`}>
-                      {u.kycStatus?.replace('_', ' ') || 'none'}
+                      KYC: {KYC_LABEL[u.kycStatus] || 'Not Submitted'}
                     </span>
                   </div>
                 </div>

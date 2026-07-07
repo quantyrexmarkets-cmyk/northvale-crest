@@ -84,7 +84,7 @@ export default async function handler(req, res) {
       currency,
       language,
       role,
-      kycStatus: "pending",
+      kycStatus: "not_submitted",
       verified: false,
       // ── NEW: email + admin verification flow ──
       emailVerified: isAdmin ? true : false,           // admin auto-verified

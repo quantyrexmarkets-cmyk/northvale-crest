@@ -284,7 +284,7 @@ export default function AdminUserDetail() {
               user.kycStatus === 'rejected' ? 'bg-red-500/15 text-red-400 border-red-500/30' :
               'bg-cream/5 text-cream/40 border-cream/10'
             }`}>
-              {user.kycStatus?.replace('_', ' ') || 'none'}
+              {({approved:'Approved',pending:'Under Review',submitted:'Under Review',rejected:'Rejected',not_submitted:'Not Submitted'})[user.kycStatus] || 'Not Submitted'}
             </span>
           </div>
           <button

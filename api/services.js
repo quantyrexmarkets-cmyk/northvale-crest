@@ -665,6 +665,17 @@ export default async function handler(req, res) {
             role: u.role || "user",
             kycStatus: u.kycStatus || "not_submitted",
             status: u.status || "active",
+            adminApproved: !!u.adminApproved,
+            emailVerified: !!u.emailVerified,
+            rejected: !!u.rejected,
+            suspended: !!u.suspended,
+            accountStatus: (() => {
+              if (u.rejected) return "rejected";
+              if (u.suspended || u.status === "suspended") return "suspended";
+              if (u.role !== "admin" && !u.adminApproved) return "pending_approval";
+              if (u.role !== "admin" && !u.emailVerified) return "unverified";
+              return "active";
+            })(),
             createdAt: u.createdAt,
             accountId: a?.accountId || null,
             balance: a?.balance || 0,
@@ -968,7 +979,49 @@ export default async function handler(req, res) {
 
 
     // ── ADMIN: list KYC queue ──
-    if (req.method === "GET" && action === "admin-kyc-queue") {
+    // ── ADMIN: one-time backfill — fix users with kycStatus:"pending" but no submissions ──
+    if (req.method === "POST" && action === "admin-backfill-kyc") {
+      const adm = await assertAdmin();
+      if (!adm.ok) return res.status(403).json({ error: adm.error });
+
+      // Find users currently marked pending/submitted
+      const candidates = await db.collection("users")
+        .find({ kycStatus: { $in: ["pending", "submitted"] } })
+        .project({ _id: 1 })
+        .toArray();
+
+      if (candidates.length === 0) {
+        return res.status(200).json({ success: true, updated: 0, message: "No candidates found" });
+      }
+
+      // Find which of them have actual submissions
+      const submissions = await db.collection("kyc_submissions")
+        .find({ userId: { $in: candidates.map(u => u._id) } })
+        .project({ userId: 1 })
+        .toArray();
+      const submitterIds = new Set(submissions.map(d => d.userId.toString()));
+
+      // Users to reset: pending/submitted but no docs on file
+      const toReset = candidates.filter(u => !submitterIds.has(u._id.toString())).map(u => u._id);
+
+      if (toReset.length === 0) {
+        return res.status(200).json({ success: true, updated: 0, message: "All pending users have submissions" });
+      }
+
+      const result = await db.collection("users").updateMany(
+        { _id: { $in: toReset } },
+        { $set: { kycStatus: "not_submitted", updatedAt: new Date() } }
+      );
+
+      return res.status(200).json({
+        success: true,
+        updated: result.modifiedCount,
+        totalCandidates: candidates.length,
+        resetToNotSubmitted: toReset.length,
+      });
+    }
+
+        if (req.method === "GET" && action === "admin-kyc-queue") {
       const adm = await assertAdmin();
       if (!adm.ok) return res.status(403).json({ error: adm.error });
 
