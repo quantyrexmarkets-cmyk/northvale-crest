@@ -17,6 +17,7 @@ import DashboardProfile from './pages/DashboardProfile';
 import KycVerifyIdentity from './pages/KycVerifyIdentity';
 import DashboardCards from './pages/DashboardCards';
 import DashboardTransferHistory from './pages/DashboardTransferHistory';
+import ErrorBoundary from './components/ErrorBoundary';
 import DashboardBills from './pages/DashboardBills';
 import DashboardLoans from './pages/DashboardLoans';
 import AdminLayout from './pages/admin/AdminLayout';
