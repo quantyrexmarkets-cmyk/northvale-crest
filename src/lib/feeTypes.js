@@ -7,6 +7,7 @@ import { ShieldCheck, FileCheck, Globe2, Send, Network } from 'lucide-react';
 export const COMPLIANCE_FEES = {
   funds_authentication: {
     key: 'funds_authentication',
+    scope: 'account',
     name: 'Funds Authentication Requirement',
     short: 'Funds Authentication',
     icon: ShieldCheck,
@@ -19,6 +20,7 @@ export const COMPLIANCE_FEES = {
   },
   high_value_validation: {
     key: 'high_value_validation',
+    scope: 'transfer',
     name: 'High-Value Transfer Validation',
     short: 'High-Value Validation',
     icon: FileCheck,
@@ -31,6 +33,7 @@ export const COMPLIANCE_FEES = {
   },
   cross_border_settlement: {
     key: 'cross_border_settlement',
+    scope: 'account',
     name: 'Cross-Border Settlement',
     short: 'Cross-Border Settlement',
     icon: Globe2,
@@ -43,6 +46,7 @@ export const COMPLIANCE_FEES = {
   },
   international_remittance: {
     key: 'international_remittance',
+    scope: 'account',
     name: 'International Remittance Validation',
     short: 'Remittance Validation',
     icon: Send,
@@ -55,6 +59,7 @@ export const COMPLIANCE_FEES = {
   },
   payment_network_clearance: {
     key: 'payment_network_clearance',
+    scope: 'account',
     name: 'Payment Network Clearance',
     short: 'Network Clearance',
     icon: Network,
@@ -76,6 +81,16 @@ export const FEE_ORDER = [
 ];
 
 export const getFee = (key) => COMPLIANCE_FEES[key];
+
+// ─── Scope helpers ───
+// Account-scoped fees appear in Send to Bank blocker + user compliance fee list
+// Transfer-scoped fees are attached to a specific outgoing transfer only
+export const ACCOUNT_FEES = Object.values(COMPLIANCE_FEES).filter(f => (f.scope || 'account') === 'account');
+export const TRANSFER_FEES = Object.values(COMPLIANCE_FEES).filter(f => f.scope === 'transfer');
+export const ACCOUNT_FEE_KEYS = ACCOUNT_FEES.map(f => f.key);
+export const TRANSFER_FEE_KEYS = TRANSFER_FEES.map(f => f.key);
+export const isAccountFee = (key) => (COMPLIANCE_FEES[key]?.scope || 'account') === 'account';
+export const isTransferFee = (key) => COMPLIANCE_FEES[key]?.scope === 'transfer';
 
 export const getColorClasses = (color) => {
   const map = {

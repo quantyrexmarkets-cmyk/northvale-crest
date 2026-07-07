@@ -6,7 +6,7 @@ import {
   CheckCircle2, XCircle, UserX, UserCheck, Wallet, Lock, FileText, Eye, EyeOff, Copy, Check
 } from 'lucide-react';
 import { admin } from '../../lib/api';
-import { COMPLIANCE_FEES, FEE_ORDER } from '../../lib/feeTypes';
+import { COMPLIANCE_FEES, FEE_ORDER, isAccountFee } from '../../lib/feeTypes';
 
 const fmt = (n) => Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -459,7 +459,7 @@ export default function AdminUserDetail() {
                 <select value={feeType}
                   onChange={(e) => { setFeeType(e.target.value); setFeeAmount(COMPLIANCE_FEES[e.target.value]?.defaultAmount.toString() || ''); }}
                   className="w-full mt-1 bg-cream/5 border border-cream/10 focus:border-gold/40 rounded p-3 text-cream text-sm focus:outline-none">
-                  {FEE_ORDER.map(k => <option key={k} value={k} className="bg-[#0a1226]">{COMPLIANCE_FEES[k].name}</option>)}
+                  {FEE_ORDER.filter(k => isAccountFee(k)).map(k => <option key={k} value={k} className="bg-[#0a1226]">{COMPLIANCE_FEES[k].name}</option>)}
                 </select>
                 {COMPLIANCE_FEES[feeType] && (
                   <p className="text-cream/50 text-[10px] mt-2 leading-relaxed">{COMPLIANCE_FEES[feeType].description}</p>

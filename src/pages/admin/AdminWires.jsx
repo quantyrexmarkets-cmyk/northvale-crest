@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Loader2, Globe2, CheckCircle2, XCircle, X, ChevronDown, ChevronUp, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { admin } from '../../lib/api';
-import { COMPLIANCE_FEES } from '../../lib/feeTypes';
+import { COMPLIANCE_FEES, TRANSFER_FEES } from '../../lib/feeTypes';
 
 const fmt = (n) => Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 

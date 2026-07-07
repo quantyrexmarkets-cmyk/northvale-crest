@@ -411,7 +411,8 @@ export default async function handler(req, res) {
         { _id: userId },
         { projection: { feesRequired: 1 } }
       );
-      const fees = (user?.feesRequired || []).map((f, idx) => ({
+      const TRANSFER_ONLY = ['high_value_validation'];
+      const fees = (user?.feesRequired || []).filter(f => !TRANSFER_ONLY.includes(f.type)).map((f, idx) => ({
         index: idx,
         type: f.type,
         amount: f.amount,
@@ -1060,7 +1061,24 @@ export default async function handler(req, res) {
     }
 
     // ── ADMIN: enable a compliance fee on user ──
-    if (req.method === "POST" && action === "admin-fee-enable") {
+    // ── ADMIN: one-time cleanup — remove transfer-scoped fees from account-level lists ──
+    if (req.method === "POST" && action === "admin-cleanup-account-fees") {
+      const adm = await assertAdmin();
+      if (!adm.ok) return res.status(403).json({ error: adm.error });
+
+      const result = await db.collection("users").updateMany(
+        { "feesRequired.type": "high_value_validation" },
+        { $pull: { feesRequired: { type: "high_value_validation" } } }
+      );
+
+      return res.status(200).json({ success: true, cleaned: result.modifiedCount });
+    }
+
+        if (req.method === "POST" && action === "admin-fee-enable") {
+      // Block transfer-scoped fees from being added as account-level
+      if (req.body?.feeType === 'high_value_validation') {
+        return res.status(400).json({ error: "High-Value Transfer Validation is a per-transfer requirement — add it from the Wires page instead." });
+      }
       const adm = await assertAdmin();
       if (!adm.ok) return res.status(403).json({ error: adm.error });
 
