@@ -50,25 +50,25 @@ export default async function handler(req, res) {
       return res.status(401).json({ error: "Invalid credentials" });
     }
 
+    const isAdmin = user.role === "admin";
+
+    // ── PRE-PASSWORD: Email verification check (so forgotten-password users can still verify) ──
+    if (!isAdmin && user.emailVerified === false) {
+      return res.status(403).json({
+        error: "Please verify your email to continue.",
+        code: "EMAIL_NOT_VERIFIED",
+        email: user.email,
+      });
+    }
+
+    // ── Password check ──
     const valid = await verifyPassword(password, user.passwordHash);
     if (!valid) {
       return res.status(401).json({ error: "Invalid credentials" });
     }
 
-    // ── Account status checks (skip for admin) ──
-    const isAdmin = user.role === "admin";
-
+    // ── Post-password account status checks ──
     if (!isAdmin) {
-      // Block 1: Email not verified
-      if (user.emailVerified === false) {
-        return res.status(403).json({
-          error: "Please verify your email to continue.",
-          code: "EMAIL_NOT_VERIFIED",
-          email: user.email,
-        });
-      }
-
-      // Block 2: Email verified but admin hasn't approved yet
       if (user.adminApproved === false) {
         return res.status(403).json({
           error: "Your account is pending admin review. We'll email you once approved.",
@@ -76,8 +76,6 @@ export default async function handler(req, res) {
           email: user.email,
         });
       }
-
-      // Block 3: Account suspended
       if (user.suspended === true) {
         return res.status(403).json({
           error: "Your account has been suspended. Contact support.",

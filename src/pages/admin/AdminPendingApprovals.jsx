@@ -5,6 +5,7 @@ import { admin } from "../../lib/api";
 
 export default function AdminPendingApprovals() {
   const [users, setUsers] = useState([]);
+  const [unverified, setUnverified] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [acting, setActing] = useState(null);
@@ -18,7 +19,8 @@ export default function AdminPendingApprovals() {
     setError("");
     try {
       const res = await admin.pendingQueue();
-      setUsers(res?.users || []);
+      setUsers(res?.awaitingApproval || res?.users || []);
+      setUnverified(res?.awaitingVerification || []);
     } catch (err) {
       setError(err?.message || "Failed to load pending users");
     } finally {

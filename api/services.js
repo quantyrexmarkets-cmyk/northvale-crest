@@ -829,22 +829,35 @@ export default async function handler(req, res) {
       const adm = await assertAdmin();
       if (!adm.ok) return res.status(403).json({ error: adm.error });
 
-      const list = await db.collection("users").find({
-        emailVerified: true,
-        adminApproved: false,
+      const all = await db.collection("users").find({
+        adminApproved: { $ne: true },
         role: { $ne: "admin" },
+        rejected: { $ne: true },
       }).sort({ createdAt: -1 }).toArray();
 
+      const mapUser = (u) => ({
+        id: u._id.toString(),
+        name: `${u.firstName || ""} ${u.lastName || ""}`.trim(),
+        email: u.email,
+        country: u.country,
+        phone: u.phone,
+        emailVerified: !!u.emailVerified,
+        emailVerifiedAt: u.emailVerifiedAt,
+        createdAt: u.createdAt,
+      });
+
+      const awaitingApproval = all.filter(u => u.emailVerified === true).map(mapUser);
+      const awaitingVerification = all.filter(u => u.emailVerified !== true).map(mapUser);
+
       return res.status(200).json({
-        users: list.map(u => ({
-          id: u._id.toString(),
-          name: `${u.firstName || ""} ${u.lastName || ""}`.trim(),
-          email: u.email,
-          country: u.country,
-          phone: u.phone,
-          emailVerifiedAt: u.emailVerifiedAt,
-          createdAt: u.createdAt,
-        })),
+        users: awaitingApproval, // backward compat
+        awaitingApproval,
+        awaitingVerification,
+        counts: {
+          awaitingApproval: awaitingApproval.length,
+          awaitingVerification: awaitingVerification.length,
+          total: awaitingApproval.length + awaitingVerification.length,
+        },
       });
     }
 

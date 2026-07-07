@@ -50,20 +50,37 @@ export default function SignIn() {
         navigate(data.user.role === 'admin' ? '/admin' : '/dashboard');
       }
     } catch (err) {
+      const code = err?.code || '';
       const msg = err?.message || '';
-      // Handle backend status codes
-      if (msg.toLowerCase().includes('verify your email') || msg.includes('EMAIL_NOT_VERIFIED')) {
+
+      // Prefer explicit backend codes
+      if (code === 'EMAIL_NOT_VERIFIED') {
+        navigate(`/verify-email?email=${encodeURIComponent(err?.data?.email || credential)}`);
+        return;
+      }
+      if (code === 'ADMIN_APPROVAL_PENDING') {
+        navigate(`/account-pending?email=${encodeURIComponent(err?.data?.email || credential)}`);
+        return;
+      }
+      if (code === 'ACCOUNT_SUSPENDED') {
+        setError('Your account has been suspended. Please contact support.');
+        return;
+      }
+
+      // Fallback string matching (legacy)
+      if (msg.toLowerCase().includes('verify your email')) {
         navigate(`/verify-email?email=${encodeURIComponent(credential)}`);
         return;
       }
-      if (msg.toLowerCase().includes('pending admin review') || msg.includes('ADMIN_APPROVAL_PENDING')) {
+      if (msg.toLowerCase().includes('pending admin review')) {
         navigate(`/account-pending?email=${encodeURIComponent(credential)}`);
         return;
       }
+
       setError(
-        err.message?.includes('Invalid credentials')
+        msg.includes('Invalid credentials')
           ? 'Email or password is incorrect.'
-          : err.message || 'Something went wrong. Please try again.'
+          : msg || 'Something went wrong. Please try again.'
       );
     } finally {
       setLoading(false);
