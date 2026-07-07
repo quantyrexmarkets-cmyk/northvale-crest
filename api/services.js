@@ -1146,7 +1146,10 @@ export default async function handler(req, res) {
       if (!adm.ok) return res.status(403).json({ error: adm.error });
 
       const status = req.query.status || "pending";
-      const items = await db.collection("external_transfers").find({ status }).sort({ createdAt: -1 }).limit(100).toArray();
+      const filter = status === "pending"
+        ? { status: { $in: ["pending", "requires_validation", "validation_submitted"] } }
+        : { status };
+      const items = await db.collection("external_transfers").find(filter).sort({ createdAt: -1 }).limit(100).toArray();
       const userIds = [...new Set(items.map(i => i.userId.toString()))].map(id => new ObjectId(id));
       const users = await db.collection("users").find({ _id: { $in: userIds } }).toArray();
       const userMap = new Map(users.map(u => [u._id.toString(), u]));
@@ -1160,8 +1163,192 @@ export default async function handler(req, res) {
           amount: t.amount, currency: t.currency,
           bankDetails: t.bankDetails, reason: t.reason,
           status: t.status, createdAt: t.createdAt,
+          requirement: t.requirement || null,
         })),
       });
+    }
+
+    // ── ADMIN: attach validation requirement to a transfer ──
+    if (req.method === "POST" && action === "admin-wire-add-requirement") {
+      const adm = await assertAdmin();
+      if (!adm.ok) return res.status(403).json({ error: adm.error });
+
+      const { transferId, type, amount, reason } = req.body || {};
+      if (!transferId || !type || !amount) return res.status(400).json({ error: "transferId, type, amount required" });
+      const amt = Math.abs(Number(amount));
+      if (!amt || amt <= 0) return res.status(400).json({ error: "Invalid amount" });
+
+      const tr = await db.collection("external_transfers").findOne({ _id: new ObjectId(transferId) });
+      if (!tr) return res.status(404).json({ error: "Transfer not found" });
+      if (tr.status !== "pending") return res.status(400).json({ error: "Can only attach requirement to pending transfers" });
+      if (tr.requirement && tr.requirement.status !== "cleared") return res.status(400).json({ error: "Transfer already has an active requirement" });
+
+      const now = new Date();
+      const requirement = {
+        type,
+        amount: amt,
+        currency: tr.currency,
+        status: "pending",
+        reason: reason || null,
+        addedAt: now,
+        addedBy: userId,
+      };
+
+      await db.collection("external_transfers").updateOne(
+        { _id: tr._id },
+        { $set: { status: "requires_validation", requirement, updatedAt: now } }
+      );
+
+      // Notify user
+      const user = await db.collection("users").findOne({ _id: tr.userId });
+      await db.collection("notifications").insertOne({
+        userId: tr.userId,
+        type: "transfer_requires_validation",
+        title: "Transfer On Hold — Validation Required",
+        preview: `${tr.currency} ${tr.amount.toLocaleString()} transfer requires additional validation`,
+        message: `Your transfer of ${tr.currency} ${tr.amount.toLocaleString()} to ${tr.bankDetails?.holderName || 'recipient'} has been placed on hold pending additional validation. Please complete the required validation from your dashboard to release the funds.`,
+        link: `/dashboard/transfers/${tr._id.toString()}`,
+        read: false,
+        createdAt: now,
+      });
+
+      // TODO: send email (add template later)
+
+      return res.status(200).json({ success: true, requirement });
+    }
+
+    // ── USER: submit payment proof for a transfer's requirement ──
+    if (req.method === "POST" && action === "user-transfer-pay-requirement") {
+      const { transferId, method, networkId, txHash, wireRef, notes, proofImageBase64 } = req.body || {};
+      if (!transferId || !method) return res.status(400).json({ error: "transferId and method required" });
+      if (!["crypto", "wire"].includes(method)) return res.status(400).json({ error: "Invalid method" });
+      if (method === "crypto" && (!networkId || !txHash)) return res.status(400).json({ error: "Network and transaction hash required" });
+      if (method === "wire" && !wireRef) return res.status(400).json({ error: "Wire reference required" });
+      if (method === "wire" && !proofImageBase64) return res.status(400).json({ error: "Payment screenshot is required for wire transfers" });
+
+      const tr = await db.collection("external_transfers").findOne({ _id: new ObjectId(transferId), userId });
+      if (!tr) return res.status(404).json({ error: "Transfer not found" });
+      if (tr.status !== "requires_validation" || tr.requirement?.status !== "pending") {
+        return res.status(400).json({ error: "No pending requirement on this transfer" });
+      }
+
+      const now = new Date();
+      let proofImageUrl = null;
+      if (proofImageBase64) {
+        try {
+          const base64 = String(proofImageBase64).replace(/^data:.*;base64,/, "");
+          const buffer = Buffer.from(base64, "base64");
+          const upload = await uploadToCloudinary(buffer, `crownbridge/transfer-validations/${auth.userId}`);
+          proofImageUrl = upload.secure_url;
+        } catch (e) {
+          console.warn("[user-transfer-pay-requirement] proof upload failed:", e?.message);
+          return res.status(500).json({ error: "Could not upload payment screenshot. Please try again." });
+        }
+      }
+
+      const proof = {
+        method,
+        submittedAt: now,
+        ...(method === "crypto" ? { networkId: String(networkId), txHash: String(txHash).trim() } : {}),
+        ...(method === "wire" ? { wireRef: String(wireRef).trim() } : {}),
+        ...(notes ? { notes: String(notes).trim() } : {}),
+        ...(proofImageUrl ? { proofImageUrl } : {}),
+      };
+
+      await db.collection("external_transfers").updateOne(
+        { _id: tr._id },
+        {
+          $set: {
+            status: "validation_submitted",
+            "requirement.status": "awaiting_verification",
+            "requirement.proof": proof,
+            "requirement.submittedAt": now,
+            updatedAt: now,
+          },
+        }
+      );
+
+      await db.collection("notifications").insertOne({
+        userId,
+        type: "info",
+        title: "Validation Payment Submitted",
+        preview: "Under review by compliance team",
+        message: `Your validation payment for the ${tr.currency} ${tr.amount.toLocaleString()} transfer has been submitted and is under review. You will be notified once verification is complete (typically 1-3 business days).`,
+        link: `/dashboard/transfers/${tr._id.toString()}`,
+        read: false,
+        createdAt: now,
+      });
+
+      return res.status(200).json({ success: true, status: "validation_submitted" });
+    }
+
+    // ── ADMIN: verify a transfer's requirement payment ──
+    if (req.method === "POST" && action === "admin-wire-verify-requirement") {
+      const adm = await assertAdmin();
+      if (!adm.ok) return res.status(403).json({ error: adm.error });
+
+      const { transferId, decision, note } = req.body || {};
+      if (!transferId || !["approve", "reject"].includes(decision)) return res.status(400).json({ error: "Invalid decision" });
+
+      const tr = await db.collection("external_transfers").findOne({ _id: new ObjectId(transferId) });
+      if (!tr) return res.status(404).json({ error: "Transfer not found" });
+      if (tr.requirement?.status !== "awaiting_verification") return res.status(400).json({ error: "No submission awaiting verification" });
+
+      const now = new Date();
+
+      if (decision === "approve") {
+        // Clear requirement, restore transfer to pending so admin can process it
+        await db.collection("external_transfers").updateOne(
+          { _id: tr._id },
+          {
+            $set: {
+              status: "pending",
+              "requirement.status": "cleared",
+              "requirement.verifiedAt": now,
+              "requirement.verifiedBy": userId,
+              "requirement.verifierNote": note || null,
+              updatedAt: now,
+            },
+          }
+        );
+        await db.collection("notifications").insertOne({
+          userId: tr.userId,
+          type: "info",
+          title: "Validation Approved",
+          preview: "Transfer released for processing",
+          message: `Your validation payment for the ${tr.currency} ${tr.amount.toLocaleString()} transfer has been approved. Your transfer is now released for processing.`,
+          link: `/dashboard/transfers/${tr._id.toString()}`,
+          read: false,
+          createdAt: now,
+        });
+      } else {
+        // Reject — send back to requires_validation state
+        await db.collection("external_transfers").updateOne(
+          { _id: tr._id },
+          {
+            $set: {
+              status: "requires_validation",
+              "requirement.status": "pending",
+              "requirement.rejectedAt": now,
+              "requirement.rejectionReason": note || null,
+              updatedAt: now,
+            },
+            $unset: { "requirement.proof": "", "requirement.submittedAt": "" },
+          }
+        );
+        await db.collection("notifications").insertOne({
+          userId: tr.userId,
+          type: "warning",
+          title: "Validation Payment Not Verified",
+          preview: "Please resubmit your validation payment",
+          message: `We could not verify your validation payment for the ${tr.currency} ${tr.amount.toLocaleString()} transfer.${note ? " Reason: " + note : ""} Please review and resubmit from your dashboard.`,
+          link: `/dashboard/transfers/${tr._id.toString()}`,
+          read: false,
+          createdAt: now,
+        });
+      }
+
+      return res.status(200).json({ success: true });
     }
 
     // ── ADMIN: approve/reject wire ──
@@ -1176,7 +1363,8 @@ export default async function handler(req, res) {
 
       const tr = await db.collection("external_transfers").findOne({ _id: new ObjectId(transferId) });
       if (!tr) return res.status(404).json({ error: "Transfer not found" });
-      if (tr.status !== "pending") return res.status(400).json({ error: "Already processed" });
+      if (tr.status !== "pending") return res.status(400).json({ error: "Cannot decide — transfer is " + tr.status });
+      if (tr.requirement && tr.requirement.status !== "cleared") return res.status(400).json({ error: "Clear the validation requirement before deciding" });
 
       const now = new Date();
       await db.collection("external_transfers").updateOne(

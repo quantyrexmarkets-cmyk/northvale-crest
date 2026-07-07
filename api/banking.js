@@ -110,6 +110,7 @@ export default async function handler(req, res) {
           bankDetails: t.bankDetails,
           reason: t.reason,
           createdAt: t.createdAt,
+          requirement: t.requirement || null,
         })),
       });
     }
