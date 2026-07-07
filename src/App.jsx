@@ -17,6 +17,7 @@ import DashboardProfile from './pages/DashboardProfile';
 import KycVerifyIdentity from './pages/KycVerifyIdentity';
 import DashboardCards from './pages/DashboardCards';
 import DashboardTransferHistory from './pages/DashboardTransferHistory';
+import DashboardWireDetail from './pages/DashboardWireDetail';
 import ErrorBoundary from './components/ErrorBoundary';
 import DashboardBills from './pages/DashboardBills';
 import DashboardLoans from './pages/DashboardLoans';
@@ -81,7 +82,9 @@ function App() {
           <Route path="/dashboard" element={<DashboardLayout />}>
             <Route index element={<DashboardOverview />} />
             <Route path="transfers" element={<DashboardTransfers />} />
-            <Route path="transfers/with/:accountId" element={<DashboardTransferHistory />} />
+            <Route path="transfers/with/:accountId" element={<DashboardTransfers />} />
+            <Route path="transfer-history" element={<ErrorBoundary><DashboardTransferHistory /></ErrorBoundary>} />
+            <Route path="wires/:id" element={<ErrorBoundary><DashboardWireDetail /></ErrorBoundary>} />
             <Route path="send-to-bank" element={<DashboardSendToBank />} />
             <Route path="banks" element={<DashboardBanks />} />
             <Route path="deposits" element={<DashboardDeposits />} />
