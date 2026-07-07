@@ -254,7 +254,3 @@ export default function FeeBlockerPanel({ onAllCleared, balance, currency = 'USD
   );
 }
 
-/* ═══════════════════════════════════════════════
-   PaymentInstructionsModal
-   Shows crypto wallets / wire details, accepts proof
-═══════════════════════════════════════════════ */
