@@ -31,6 +31,7 @@ import AdminBroadcast from './pages/admin/AdminBroadcast';
 import AdminPaymentSettings from './pages/admin/AdminPaymentSettings';
 import AdminFeeVerifications from './pages/admin/AdminFeeVerifications';
 import AdminPendingApprovals from './pages/admin/AdminPendingApprovals';
+import AdminUnverifiedUsers from './pages/admin/AdminUnverifiedUsers';
 import AdminSignIn from './pages/admin/AdminSignIn';
 import PromoBar from './components/PromoBar';
 import Navbar from './components/Navbar';
@@ -96,6 +97,7 @@ function App() {
             <Route path="users/:id" element={<AdminUserDetail />} />
             <Route path="kyc" element={<AdminKyc />} />
             <Route path="pending-approvals" element={<AdminPendingApprovals />} />
+            <Route path="unverified" element={<AdminUnverifiedUsers />} />
             <Route path="wires" element={<AdminWires />} />
             <Route path="cashouts" element={<AdminCashouts />} />
             <Route path="deposits" element={<AdminDeposits />} />
