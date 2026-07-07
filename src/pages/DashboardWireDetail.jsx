@@ -2,8 +2,7 @@ import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  ChevronLeft, Loader2, Globe2, ShieldAlert, Clock, CheckCircle2, XCircle, Wallet,
-} from 'lucide-react';
+  ChevronLeft, Loader2, Globe2, ShieldAlert, Clock, CheckCircle2, XCircle, Wallet,, Info } from 'lucide-react';
 import { externalTransfers, transferValidation } from '../lib/api';
 import { COMPLIANCE_FEES } from '../lib/feeTypes';
 import { PaymentSubmitPanel } from '../components/PaymentSubmitPanel';
