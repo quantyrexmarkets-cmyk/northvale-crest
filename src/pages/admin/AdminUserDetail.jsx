@@ -287,12 +287,33 @@ export default function AdminUserDetail() {
               {({approved:'Approved',pending:'Under Review',submitted:'Under Review',rejected:'Rejected',not_submitted:'Not Submitted'})[user.kycStatus] || 'Not Submitted'}
             </span>
           </div>
-          <button
-            onClick={() => setShowKycModal(true)}
-            className="text-gold hover:text-gold/80 text-[10px] font-bold tracking-[0.2em] uppercase"
-          >
-            Review
-          </button>
+                    {(user.kycStatus === 'pending' || user.kycStatus === 'submitted') && (
+            <button
+              onClick={() => setShowKycModal(true)}
+              className="text-gold hover:text-gold/80 text-[10px] font-bold tracking-[0.2em] uppercase"
+            >
+              Review
+            </button>
+          )}
+          {user.kycStatus === 'approved' && (
+            <div className="flex items-center gap-1.5 text-green-400 text-[10px] font-bold tracking-[0.2em] uppercase">
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              Verified
+            </div>
+          )}
+          {user.kycStatus === 'rejected' && (
+            <button
+              onClick={() => setShowKycModal(true)}
+              className="text-cream/40 hover:text-red-400 text-[10px] font-bold tracking-[0.2em] uppercase transition"
+            >
+              Re-review
+            </button>
+          )}
+          {(!user.kycStatus || user.kycStatus === 'not_submitted') && (
+            <span className="text-cream/30 text-[10px] font-bold tracking-[0.2em] uppercase">
+              Awaiting user
+            </span>
+          )}
         </div>
         {kycDocs.length > 0 ? (
           <div className="grid grid-cols-2 gap-2">
