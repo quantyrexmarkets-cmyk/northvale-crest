@@ -91,19 +91,28 @@ export default function DashboardTransferHistory() {
       link: null,
     })),
     ...members.map(m => ({
-      kind: 'member', id: m.accountId, amount: m.lastAmount || 0, currency: m.currency || 'USD',
-      status: 'completed', requirement: null, createdAt: m.lastAt || m.createdAt,
+      kind: 'member', id: m.accountId || String(Math.random()), amount: m.lastAmount || m.amount || 0, currency: m.currency || 'USD',
+      status: 'completed', requirement: null, createdAt: m.lastAt || m.createdAt || null,
       title: m.recipientName || 'Member',
       subtitle: m.accountId,
       icon: ArrowLeftRight, iconColor: 'navy',
       link: null,
     })),
-  ].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+  ].sort((a, b) => (new Date(b.createdAt || 0).getTime() || 0) - (new Date(a.createdAt || 0).getTime() || 0));
 
   const items = tab === 'all' ? allItems
     : tab === 'wires' ? allItems.filter(i => i.kind === 'wire')
     : tab === 'crypto' ? allItems.filter(i => i.kind === 'crypto')
     : allItems.filter(i => i.kind === 'member');
+
+  // Debug: log any bad items so console reveals the culprit
+  if (typeof window !== 'undefined') {
+    try {
+      allItems.forEach((i, idx) => {
+        if (!i.kind || i.amount === undefined) console.warn('[History] Bad item at', idx, i);
+      });
+    } catch (e) { console.error('[History] enumeration failed:', e); }
+  }
 
   return (
     <div className="max-w-3xl mx-auto px-1 pb-12">
@@ -154,7 +163,7 @@ export default function DashboardTransferHistory() {
                 className="bg-white border border-navy/10 hover:border-navy/20 rounded-xl p-4 flex items-center gap-3 transition-colors"
               >
                 <div className={`w-11 h-11 rounded-lg border flex items-center justify-center flex-shrink-0 ${iconBg[i.iconColor]}`}>
-                  <i.icon className="w-5 h-5" />
+                  {(() => { const Icon = i.icon; return <Icon className="w-5 h-5" />; })()}
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-navy font-semibold text-sm truncate">{i.title}</p>
