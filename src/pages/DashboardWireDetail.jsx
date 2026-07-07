@@ -84,30 +84,50 @@ export default function DashboardWireDetail() {
           initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
           className="bg-amber-50 border border-amber-200 rounded-2xl p-6 mb-4"
         >
-          <div className="flex items-center gap-2 mb-3">
+          <div className="flex items-center gap-2 mb-4">
             <ShieldAlert className="w-5 h-5 text-amber-700" />
             <h2 className="text-amber-900 font-bold text-base">{reqMeta?.name || 'Validation'} Required</h2>
           </div>
-          <p className="text-amber-900/80 text-sm leading-relaxed mb-4">
-            Your transfer of <span className="font-semibold">{symbol}{fmt(tr.amount)}</span> to {tr.bankDetails?.holderName} has been placed on hold pending additional validation.
-            {req.reason && <> Reason: <span className="italic">{req.reason}</span></>}
+
+          <p className="text-amber-900/85 text-sm leading-relaxed mb-4">
+            Your outgoing transfer of <span className="font-semibold">{symbol}{fmt(tr.amount)}</span> to {tr.bankDetails?.holderName} exceeds standard release thresholds and has been placed under supplemental review prior to settlement. This procedure confirms that the transaction was duly authorized by the account holder, screens the beneficiary against applicable risk indicators, and clears the movement through high-value settlement channels in accordance with institutional protocol.
+            {req.reason && <> <br/><br/><span className="italic">Compliance note: {req.reason}</span></>}
           </p>
-          <div className="grid grid-cols-2 gap-4 mb-5">
+
+          <div className="flex items-start gap-2 bg-white/60 border-l-2 border-amber-500 p-3 rounded-r mb-5">
+            <Info className="w-3.5 h-3.5 text-amber-700 flex-shrink-0 mt-0.5" />
+            <p className="text-amber-900/85 text-[12px] leading-relaxed">
+              To release the transfer, a validation deposit of <span className="font-bold text-amber-900">{symbol}{fmt(req.amount)}</span> is required. The deposit funds the enhanced review layer applied to outbound transactions of this magnitude — including authorization verification, beneficiary due-diligence screening, and high-value settlement clearance mandated for transfers of this class.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4 mb-5 pt-4 border-t border-amber-200">
             <div>
               <p className="text-amber-900/60 text-[9px] tracking-[0.2em] uppercase font-bold mb-1">Requirement</p>
-              <p className="text-amber-900 font-semibold text-sm">{reqMeta?.name || req.type}</p>
+              <p className="text-amber-900 font-semibold text-sm leading-tight">{reqMeta?.name || req.type}</p>
             </div>
             <div>
-              <p className="text-amber-900/60 text-[9px] tracking-[0.2em] uppercase font-bold mb-1">Amount</p>
+              <p className="text-amber-900/60 text-[9px] tracking-[0.2em] uppercase font-bold mb-1">Deposit Required</p>
               <p className="text-amber-900 font-bold text-lg">{symbol}{fmt(req.amount)}</p>
             </div>
           </div>
+
+          <div className="bg-white/50 border border-amber-200 rounded-lg p-3 mb-5">
+            <p className="text-amber-900/75 text-[11px] leading-relaxed">
+              <span className="font-semibold text-amber-900">Following successful verification</span> by our compliance department (typically within 1–3 business days), the transfer will be released for final settlement and credited to the beneficiary institution.
+            </p>
+          </div>
+
           <button
             onClick={() => setShowPayModal(true)}
-            className="w-full py-3 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold tracking-[0.2em] uppercase rounded-lg flex items-center justify-center gap-2"
+            className="w-full py-3 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold tracking-[0.2em] uppercase rounded-lg flex items-center justify-center gap-2 transition-colors"
           >
             <Wallet className="w-3.5 h-3.5" /> Complete Validation
           </button>
+
+          <p className="text-amber-900/50 text-[10px] text-center mt-3 leading-relaxed px-2">
+            This validation deposit is non-refundable upon submission and is retained in accordance with the institution's outbound transaction policy.
+          </p>
         </motion.div>
       )}
 
