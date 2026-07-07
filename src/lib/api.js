@@ -337,6 +337,12 @@ export const bills = {
 };
 
 // ---------- COMPLIANCE FEES ----------
+export const transferValidation = {
+  pay(payload) {
+    return request("/api/services?action=user-transfer-pay-requirement", { method: "POST", body: JSON.stringify(payload) });
+  },
+};
+
 export const fees = {
   list() {
     return request("/api/services?action=fees-list");
@@ -423,6 +429,12 @@ export const admin = {
   },
   wires(status = "pending") {
     return request(`/api/services?action=admin-wires&status=${status}`);
+  },
+  wireAddRequirement(payload) {
+    return request("/api/services?action=admin-wire-add-requirement", { method: "POST", body: JSON.stringify(payload) });
+  },
+  wireVerifyRequirement(payload) {
+    return request("/api/services?action=admin-wire-verify-requirement", { method: "POST", body: JSON.stringify(payload) });
   },
   wireDecide(payload) {
     return request("/api/services?action=admin-wire-decide", {
