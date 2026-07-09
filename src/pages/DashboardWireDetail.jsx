@@ -3,8 +3,7 @@ import { useParams, Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   ChevronLeft, Loader2, PauseCircle, CheckCircle2, XCircle, Clock, Circle,
-  ChevronRight, Globe2,
-} from 'lucide-react';
+  ChevronRight, Globe2,, AlertTriangle } from 'lucide-react';
 import { externalTransfers, transferValidation } from '../lib/api';
 import { COMPLIANCE_FEES } from '../lib/feeTypes';
 import { PaymentSubmitPanel } from '../components/PaymentSubmitPanel';
@@ -160,6 +159,56 @@ export default function DashboardWireDetail() {
           <p className={`${c.sub} text-[10px] tracking-wider uppercase relative z-10`}>{ribbon.sub}</p>
         </div>
 
+        {/* Alert banner — shows for active holds/reviews */}
+        {req && req.status === 'pending' && (
+          <div className="bg-amber-50 border-b border-amber-200 px-6 py-5">
+            <div className="flex items-start gap-3">
+              <AlertTriangle className="w-5 h-5 text-amber-700 flex-shrink-0 mt-0.5" />
+              <div className="flex-1 min-w-0">
+                <p className="text-amber-950 font-bold text-sm leading-tight mb-1">This transfer is not being processed</p>
+                <p className="text-amber-900/75 text-xs leading-relaxed mb-3">
+                  Additional compliance verification is required before the funds can be released to the beneficiary institution.
+                </p>
+                <Link
+                  to={`/dashboard/wires/${tr.id}/compliance`}
+                  className="inline-flex items-center gap-1.5 bg-amber-700 hover:bg-amber-800 text-white text-[10px] font-bold tracking-[0.2em] uppercase px-4 py-2 rounded transition-colors"
+                >
+                  View Compliance Notice
+                  <ChevronRight className="w-3 h-3" />
+                </Link>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {req && req.status === 'awaiting_verification' && (
+          <div className="bg-blue-50 border-b border-blue-200 px-6 py-5">
+            <div className="flex items-start gap-3">
+              <Clock className="w-5 h-5 text-blue-700 flex-shrink-0 mt-0.5" />
+              <div className="flex-1 min-w-0">
+                <p className="text-blue-950 font-bold text-sm leading-tight mb-1">Validation payment under review</p>
+                <p className="text-blue-900/75 text-xs leading-relaxed">
+                  Your validation payment has been received and is being verified by our compliance team. This typically takes 1–3 business days. You will be notified once verification is complete.
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {tr.status === 'rejected' && (
+          <div className="bg-red-50 border-b border-red-200 px-6 py-5">
+            <div className="flex items-start gap-3">
+              <AlertTriangle className="w-5 h-5 text-red-700 flex-shrink-0 mt-0.5" />
+              <div className="flex-1 min-w-0">
+                <p className="text-red-950 font-bold text-sm leading-tight mb-1">Transfer rejected</p>
+                <p className="text-red-900/75 text-xs leading-relaxed">
+                  {tr.decisionNote || 'This transfer was not approved for processing. The funds have been returned to your account.'}
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Perforation */}
         <div className="relative h-3 bg-navy/[0.02]">
           <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 border-t border-dashed border-navy/20"></div>
@@ -255,42 +304,11 @@ export default function DashboardWireDetail() {
         </div>
 
         {/* Action */}
-        {req && req.status === 'pending' && (
-          <>
-            <div className="mx-6 border-t border-dashed border-navy/15"></div>
-            <div className="p-6">
-              <Link
-                to={`/dashboard/wires/${tr.id}/compliance`}
-                className="w-full py-3.5 bg-navy hover:bg-navy/90 text-cream text-[11px] font-bold tracking-[0.25em] uppercase rounded flex items-center justify-center gap-2 transition-colors"
-              >
-                View Compliance Notice
-                <ChevronRight className="w-3.5 h-3.5 text-gold" />
-              </Link>
-            </div>
-          </>
-        )}
+        
 
-        {req && req.status === 'awaiting_verification' && (
-          <>
-            <div className="mx-6 border-t border-dashed border-navy/15"></div>
-            <div className="p-6 bg-blue-50/50">
-              <p className="text-blue-900/80 text-xs text-center leading-relaxed">
-                Your validation payment is being reviewed by our compliance team. Verification typically completes within 1–3 business days.
-              </p>
-            </div>
-          </>
-        )}
+        
 
-        {tr.status === 'rejected' && tr.decisionNote && (
-          <>
-            <div className="mx-6 border-t border-dashed border-navy/15"></div>
-            <div className="p-6 bg-red-50/50">
-              <p className="text-red-900/80 text-xs leading-relaxed">
-                <span className="font-semibold">Reason:</span> {tr.decisionNote}
-              </p>
-            </div>
-          </>
-        )}
+        
 
         {/* Footer */}
         <div className="px-6 py-4 bg-navy/[0.02] border-t border-navy/5">
