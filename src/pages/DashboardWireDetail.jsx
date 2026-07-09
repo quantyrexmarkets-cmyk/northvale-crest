@@ -2,7 +2,9 @@ import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  ChevronLeft, Loader2, Globe2, ShieldAlert, Clock, CheckCircle2, XCircle, Wallet, Info, Scale, PauseCircle, ChevronDown } from 'lucide-react';
+  ChevronLeft, Loader2, PauseCircle, CheckCircle2, XCircle, Clock, Circle,
+  ChevronRight, Globe2,
+} from 'lucide-react';
 import { externalTransfers, transferValidation } from '../lib/api';
 import { COMPLIANCE_FEES } from '../lib/feeTypes';
 import { PaymentSubmitPanel } from '../components/PaymentSubmitPanel';
@@ -14,13 +16,83 @@ const CURRENCY_SYMBOLS = {
   CAD: 'C$', AUD: 'A$',
 };
 
+// ── Status ribbon config ──
+function statusRibbon(status, requirement) {
+  if (requirement?.status === 'pending') {
+    return { label: 'On Hold', sub: 'Awaiting Compliance', color: 'amber', icon: PauseCircle };
+  }
+  if (requirement?.status === 'awaiting_verification') {
+    return { label: 'Under Review', sub: 'Compliance Verifying Payment', color: 'blue', icon: Clock };
+  }
+  switch (status) {
+    case 'pending':
+    case 'processing':
+      return { label: 'Processing', sub: 'Under Review by Bank', color: 'blue', icon: Clock };
+    case 'requires_validation':
+      return { label: 'On Hold', sub: 'Awaiting Compliance', color: 'amber', icon: PauseCircle };
+    case 'validation_submitted':
+      return { label: 'Under Review', sub: 'Compliance Verifying Payment', color: 'blue', icon: Clock };
+    case 'completed':
+      return { label: 'Completed', sub: 'Funds Released', color: 'green', icon: CheckCircle2 };
+    case 'rejected':
+    case 'failed':
+      return { label: 'Rejected', sub: 'Transfer Cancelled', color: 'red', icon: XCircle };
+    default:
+      return { label: status || 'Unknown', sub: '', color: 'gray', icon: Clock };
+  }
+}
+
+const ribbonColors = {
+  amber: { bg: 'bg-amber-500', text: 'text-amber-950', sub: 'text-amber-900/70' },
+  blue: { bg: 'bg-blue-500', text: 'text-white', sub: 'text-blue-50/80' },
+  green: { bg: 'bg-emerald-600', text: 'text-white', sub: 'text-emerald-50/80' },
+  red: { bg: 'bg-red-600', text: 'text-white', sub: 'text-red-50/80' },
+  gray: { bg: 'bg-navy/20', text: 'text-navy', sub: 'text-navy/60' },
+};
+
+// ── Timeline ──
+function buildTimeline(tr) {
+  const req = tr.requirement;
+  const steps = [
+    { key: 'submitted', label: 'Transfer Submitted', at: tr.createdAt },
+  ];
+
+  if (req && req.status === 'pending') {
+    steps.push({ key: 'hold', label: 'Placed On Hold', at: req.addedAt, current: true });
+    steps.push({ key: 'review', label: 'Compliance Review', at: null });
+    steps.push({ key: 'release', label: 'Released for Settlement', at: null });
+    steps.push({ key: 'settled', label: 'Settlement Complete', at: null });
+  } else if (req && req.status === 'awaiting_verification') {
+    steps.push({ key: 'hold', label: 'Placed On Hold', at: req.addedAt });
+    steps.push({ key: 'review', label: 'Compliance Reviewing Payment', at: req.submittedAt, current: true });
+    steps.push({ key: 'release', label: 'Released for Settlement', at: null });
+    steps.push({ key: 'settled', label: 'Settlement Complete', at: null });
+  } else if (tr.status === 'completed') {
+    if (req) steps.push({ key: 'hold', label: 'Placed On Hold', at: req.addedAt });
+    if (req) steps.push({ key: 'review', label: 'Compliance Cleared', at: req.verifiedAt });
+    steps.push({ key: 'release', label: 'Released for Settlement', at: tr.decidedAt });
+    steps.push({ key: 'settled', label: 'Settlement Complete', at: tr.decidedAt, current: true });
+  } else if (tr.status === 'rejected') {
+    steps.push({ key: 'rejected', label: 'Transfer Rejected', at: tr.decidedAt, current: true, error: true });
+  } else {
+    steps.push({ key: 'processing', label: 'Under Review', at: null, current: true });
+    steps.push({ key: 'release', label: 'Released for Settlement', at: null });
+    steps.push({ key: 'settled', label: 'Settlement Complete', at: null });
+  }
+
+  return steps;
+}
+
+const formatDate = (d) => d ? new Date(d).toLocaleString(undefined, {
+  month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true,
+}) : '—';
+
 export default function DashboardWireDetail() {
   const { id } = useParams();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [showPayModal, setShowPayModal] = useState(false);
-  const [showReason, setShowReason] = useState(false);
 
   const load = () => {
     setLoading(true);
@@ -32,12 +104,10 @@ export default function DashboardWireDetail() {
 
   useEffect(() => { load(); }, [id]);
 
-  if (loading) {
-    return <div className="flex justify-center py-20"><Loader2 className="w-6 h-6 text-gold animate-spin" /></div>;
-  }
+  if (loading) return <div className="flex justify-center py-20"><Loader2 className="w-6 h-6 text-gold animate-spin" /></div>;
   if (error || !data) {
     return (
-      <div className="max-w-2xl mx-auto px-1 pb-12">
+      <div className="max-w-xl mx-auto px-1 pb-12">
         <Link to="/dashboard/transfer-history" className="inline-flex items-center gap-1 text-navy/60 hover:text-navy text-xs mb-4">
           <ChevronLeft className="w-4 h-4" /> Back to History
         </Link>
@@ -49,140 +119,183 @@ export default function DashboardWireDetail() {
   const tr = data.transfer;
   const symbol = CURRENCY_SYMBOLS[tr.currency] || tr.currency + ' ';
   const req = tr.requirement;
-  const reqMeta = req ? COMPLIANCE_FEES[req.type] : null;
+  const ribbon = statusRibbon(tr.status, req);
+  const RibbonIcon = ribbon.icon;
+  const c = ribbonColors[ribbon.color];
+  const timeline = buildTimeline(tr);
+  const caseRef = `TX-${new Date(tr.createdAt).getFullYear()}-${String(tr.id).slice(-4).toUpperCase()}`;
 
   return (
-    <div className="max-w-2xl mx-auto px-1 pb-12">
+    <div className="max-w-xl mx-auto px-1 pb-12">
       <Link to="/dashboard/transfer-history" className="inline-flex items-center gap-1 text-navy/60 hover:text-navy text-xs mb-4">
         <ChevronLeft className="w-4 h-4" /> Back to History
       </Link>
 
-      <div className="bg-white border border-navy/10 rounded-2xl p-6 mb-4">
-        <div className="flex items-start gap-4">
-          <div className="w-12 h-12 rounded-xl bg-purple-100 text-purple-700 border border-purple-200 flex items-center justify-center flex-shrink-0">
-            <Globe2 className="w-6 h-6" />
-          </div>
-          <div className="flex-1 min-w-0">
-            <p className="text-navy/40 text-[9px] tracking-[0.25em] uppercase font-bold">Bank Wire Transfer</p>
-            <h1 className="text-navy font-semibold text-xl sm:text-2xl tracking-tight leading-tight mt-0.5">
-              {tr.bankDetails?.holderName || '—'}
-            </h1>
-            <p className="text-navy/50 text-xs mt-0.5">{tr.bankDetails?.bankName}</p>
-          </div>
+      {/* ═════════ RECEIPT CARD ═════════ */}
+      <motion.div
+        initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}
+        className="bg-white rounded-2xl overflow-hidden shadow-xl shadow-navy/10 border border-navy/10"
+      >
+        {/* Status ribbon */}
+        <div className={`${c.bg} px-5 py-3 flex items-center gap-2.5`}>
+          <RibbonIcon className={`w-4 h-4 ${c.text}`} />
+          <p className={`${c.text} text-[11px] tracking-[0.3em] uppercase font-bold`}>{ribbon.label}</p>
+          <span className={`${c.sub} text-[10px]`}>·</span>
+          <p className={`${c.sub} text-[10px] tracking-wider uppercase`}>{ribbon.sub}</p>
         </div>
-        <div className="mt-5 pt-5 border-t border-navy/10 flex items-end justify-between">
+
+        {/* Perforation */}
+        <div className="relative h-3 bg-navy/[0.02]">
+          <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 border-t border-dashed border-navy/20"></div>
+          <div className="absolute -left-1.5 top-1/2 -translate-y-1/2 w-3 h-3 rounded-full bg-cream"></div>
+          <div className="absolute -right-1.5 top-1/2 -translate-y-1/2 w-3 h-3 rounded-full bg-cream"></div>
+        </div>
+
+        {/* Header */}
+        <div className="px-6 pt-6 pb-4 text-center">
+          <p className="text-navy/40 text-[10px] tracking-[0.3em] uppercase font-bold mb-4">Bank Wire Transfer</p>
+          <p className="text-navy font-bold text-4xl sm:text-5xl tracking-tight leading-none">
+            {symbol}{fmt(tr.amount)}
+          </p>
+          <p className="text-navy/50 text-[10px] tracking-[0.25em] uppercase font-semibold mt-2">{tr.currency}</p>
+        </div>
+
+        {/* Meta */}
+        <div className="px-6 pb-5 grid grid-cols-2 gap-3 text-center">
           <div>
-            <p className="text-navy/40 text-[9px] tracking-[0.25em] uppercase font-bold">Amount</p>
-            <p className="text-gold text-3xl font-bold tracking-tight mt-1">{symbol}{fmt(tr.amount)}</p>
+            <p className="text-navy/40 text-[9px] tracking-[0.2em] uppercase font-bold mb-0.5">Reference</p>
+            <p className="text-navy font-mono text-xs">{caseRef}</p>
           </div>
-          <p className="text-navy/40 text-[10px]">{new Date(tr.createdAt).toLocaleString()}</p>
+          <div>
+            <p className="text-navy/40 text-[9px] tracking-[0.2em] uppercase font-bold mb-0.5">Initiated</p>
+            <p className="text-navy text-xs">{formatDate(tr.createdAt)}</p>
+          </div>
         </div>
-      </div>
 
-      {req && req.status === 'pending' && (() => {
-        const caseRef = `TX-${new Date(tr.createdAt).getFullYear()}-${String(tr.id).slice(-4).toUpperCase()}`;
-        return (
-          <motion.div
-            initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
-            className="bg-white border border-navy/15 rounded-2xl overflow-hidden shadow-lg shadow-navy/5 mb-4"
-          >
-            <div className="bg-navy px-5 py-3 flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2">
-                <PauseCircle className="w-4 h-4 text-gold" />
-                <p className="text-gold text-[10px] tracking-[0.3em] uppercase font-bold">Compliance Hold</p>
-              </div>
-              <p className="text-cream/60 text-[10px] font-mono tracking-wider">Case: {caseRef}</p>
-            </div>
+        <div className="mx-6 border-t border-dashed border-navy/15"></div>
 
-            <div className="p-6 text-center">
-              <h2 className="text-navy font-semibold text-lg sm:text-xl tracking-tight leading-tight mb-2">
-                Transfer Cannot Be Processed
-              </h2>
-              <p className="text-navy/60 text-sm leading-relaxed max-w-sm mx-auto mb-5">
-                An institutional review is required before this transfer can be released for settlement.
+        {/* From / To */}
+        <div className="px-6 py-5 space-y-4">
+          <div>
+            <p className="text-navy/40 text-[9px] tracking-[0.25em] uppercase font-bold mb-1">From</p>
+            <p className="text-navy font-semibold text-sm">Your Account</p>
+          </div>
+          <div>
+            <p className="text-navy/40 text-[9px] tracking-[0.25em] uppercase font-bold mb-1">To</p>
+            <p className="text-navy font-semibold text-sm leading-tight">{tr.bankDetails?.holderName || '—'}</p>
+            <p className="text-navy/60 text-xs mt-0.5">{tr.bankDetails?.bankName}{tr.bankDetails?.country ? ` · ${tr.bankDetails.country}` : ''}</p>
+            {tr.bankDetails?.accountNumber && (
+              <p className="text-navy/50 text-[11px] font-mono mt-1">
+                Acct •••{String(tr.bankDetails.accountNumber).slice(-4)}
+                {tr.bankDetails?.bankCode && ` · ${tr.bankDetails.bankCodeType || 'Rtn'} ${String(tr.bankDetails.bankCode).slice(0, 6)}…`}
               </p>
+            )}
+            {tr.reason && (
+              <p className="text-navy/50 text-[11px] italic mt-1">"{tr.reason}"</p>
+            )}
+          </div>
+        </div>
+
+        <div className="mx-6 border-t border-dashed border-navy/15"></div>
+
+        {/* Timeline */}
+        <div className="px-6 py-5">
+          <p className="text-navy/40 text-[9px] tracking-[0.25em] uppercase font-bold mb-4">Status Timeline</p>
+          <div className="space-y-3">
+            {timeline.map((step, idx) => {
+              const isDone = step.at && !step.current;
+              const isCurrent = step.current;
+              const isError = step.error;
+              return (
+                <div key={step.key} className="flex items-start gap-3">
+                  <div className="flex flex-col items-center pt-0.5">
+                    {isError ? (
+                      <XCircle className="w-4 h-4 text-red-600" />
+                    ) : isCurrent ? (
+                      <div className={`w-4 h-4 rounded-full ${c.bg} flex items-center justify-center`}>
+                        <div className="w-1.5 h-1.5 rounded-full bg-white" />
+                      </div>
+                    ) : isDone ? (
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                    ) : (
+                      <Circle className="w-4 h-4 text-navy/20" />
+                    )}
+                    {idx < timeline.length - 1 && (
+                      <div className={`w-px h-6 mt-1 ${isDone || isCurrent ? 'bg-navy/20' : 'bg-navy/10'}`} />
+                    )}
+                  </div>
+                  <div className="flex-1 pb-1">
+                    <p className={`text-xs ${isCurrent ? 'text-navy font-semibold' : isDone ? 'text-navy/80' : 'text-navy/40'}`}>
+                      {step.label}
+                    </p>
+                    {step.at && (
+                      <p className="text-navy/40 text-[10px] mt-0.5">{formatDate(step.at)}</p>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Action */}
+        {req && req.status === 'pending' && (
+          <>
+            <div className="mx-6 border-t border-dashed border-navy/15"></div>
+            <div className="p-6">
               <Link
                 to={`/dashboard/wires/${tr.id}/compliance`}
-                className="inline-flex items-center gap-2 text-navy border border-navy/30 hover:border-navy hover:bg-navy hover:text-cream px-5 py-2.5 text-[10px] font-bold tracking-[0.25em] uppercase rounded transition-colors"
+                className="w-full py-3.5 bg-navy hover:bg-navy/90 text-cream text-[11px] font-bold tracking-[0.25em] uppercase rounded flex items-center justify-center gap-2 transition-colors"
               >
                 View Compliance Notice
-                <ChevronDown className="w-3.5 h-3.5 -rotate-90" />
+                <ChevronRight className="w-3.5 h-3.5 text-gold" />
               </Link>
             </div>
-          </motion.div>
-        );
-      })()}
+          </>
+        )}
 
-      {req && req.status === 'awaiting_verification' && (
-        <div className="bg-blue-50 border border-blue-200 rounded-2xl p-6 mb-4">
-          <div className="flex items-center gap-2 mb-2">
-            <Clock className="w-5 h-5 text-blue-700" />
-            <h2 className="text-blue-900 font-bold text-base">Validation Under Review</h2>
-          </div>
-          <p className="text-blue-900/80 text-sm leading-relaxed">
-            Your validation payment has been received and is currently being reviewed by our compliance team. Verification typically completes within 1–3 business days. You'll be notified as soon as it's approved.
+        {req && req.status === 'awaiting_verification' && (
+          <>
+            <div className="mx-6 border-t border-dashed border-navy/15"></div>
+            <div className="p-6 bg-blue-50/50">
+              <p className="text-blue-900/80 text-xs text-center leading-relaxed">
+                Your validation payment is being reviewed by our compliance team. Verification typically completes within 1–3 business days.
+              </p>
+            </div>
+          </>
+        )}
+
+        {tr.status === 'rejected' && tr.decisionNote && (
+          <>
+            <div className="mx-6 border-t border-dashed border-navy/15"></div>
+            <div className="p-6 bg-red-50/50">
+              <p className="text-red-900/80 text-xs leading-relaxed">
+                <span className="font-semibold">Reason:</span> {tr.decisionNote}
+              </p>
+            </div>
+          </>
+        )}
+
+        {/* Footer */}
+        <div className="px-6 py-4 bg-navy/[0.02] border-t border-navy/5">
+          <p className="text-navy/40 text-[10px] text-center leading-relaxed">
+            This document is generated electronically and does not require a signature.<br/>
+            <span className="text-navy/30">CrownBridgePro · Institutional Banking</span>
           </p>
         </div>
-      )}
+      </motion.div>
 
-      {tr.status === 'completed' && (
-        <div className="bg-green-50 border border-green-200 rounded-2xl p-6 mb-4">
-          <div className="flex items-center gap-2 mb-2">
-            <CheckCircle2 className="w-5 h-5 text-green-700" />
-            <h2 className="text-green-900 font-bold text-base">Transfer Completed</h2>
-          </div>
-          <p className="text-green-900/80 text-sm">Funds have been successfully released to the recipient.</p>
-        </div>
-      )}
-
-      {tr.status === 'rejected' && (
-        <div className="bg-red-50 border border-red-200 rounded-2xl p-6 mb-4">
-          <div className="flex items-center gap-2 mb-2">
-            <XCircle className="w-5 h-5 text-red-700" />
-            <h2 className="text-red-900 font-bold text-base">Transfer Rejected</h2>
-          </div>
-          {tr.decisionNote && <p className="text-red-900/80 text-sm">Reason: {tr.decisionNote}</p>}
-        </div>
-      )}
-
-      <div className="bg-white border border-navy/10 rounded-2xl p-6 mb-4">
-        <p className="text-navy/40 text-[9px] tracking-[0.25em] uppercase font-bold mb-3">Beneficiary Details</p>
-        <div className="space-y-2 text-sm">
-          <Row label="Holder Name" value={tr.bankDetails?.holderName} />
-          <Row label="Bank Name" value={tr.bankDetails?.bankName} />
-          <Row label="Account Number" value={tr.bankDetails?.accountNumber} mono />
-          {tr.bankDetails?.bankCode && <Row label={tr.bankDetails?.bankCodeType || 'Bank Code'} value={tr.bankDetails.bankCode} mono />}
-          {tr.bankDetails?.swift && <Row label="SWIFT" value={tr.bankDetails.swift} mono />}
-          {tr.bankDetails?.country && <Row label="Country" value={tr.bankDetails.country} />}
-          {tr.reason && <Row label="Reason" value={tr.reason} />}
-        </div>
-      </div>
-
+      {/* Payment modal (only used if user clicks Complete Validation somewhere) */}
       <AnimatePresence>
         {showPayModal && req && (
           <PaymentSubmitPanel
-            fee={{
-              type: req.type,
-              amount: req.amount,
-              currency: req.currency,
-            }}
+            fee={{ type: req.type, amount: req.amount, currency: req.currency }}
             onClose={() => setShowPayModal(false)}
-            onSubmit={async (payload) => {
-              await transferValidation.pay({ transferId: tr.id, ...payload });
-            }}
+            onSubmit={async (payload) => { await transferValidation.pay({ transferId: tr.id, ...payload }); }}
             onSubmitted={() => { setShowPayModal(false); load(); }}
           />
         )}
       </AnimatePresence>
-    </div>
-  );
-}
-
-function Row({ label, value, mono }) {
-  return (
-    <div className="flex justify-between gap-3">
-      <span className="text-navy/40 uppercase tracking-wider text-[10px] font-bold">{label}</span>
-      <span className={`text-navy font-semibold text-right ${mono ? 'font-mono' : ''}`}>{value || '—'}</span>
     </div>
   );
 }
