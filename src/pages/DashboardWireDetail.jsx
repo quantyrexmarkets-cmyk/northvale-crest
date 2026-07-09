@@ -3,7 +3,7 @@ import { useParams, Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   ChevronLeft, Loader2, PauseCircle, CheckCircle2, XCircle, Clock, Circle,
-  ChevronRight, Globe2,, AlertTriangle } from 'lucide-react';
+  ChevronRight, Globe2, AlertTriangle } from 'lucide-react';
 import { externalTransfers, transferValidation } from '../lib/api';
 import { COMPLIANCE_FEES } from '../lib/feeTypes';
 import { PaymentSubmitPanel } from '../components/PaymentSubmitPanel';
