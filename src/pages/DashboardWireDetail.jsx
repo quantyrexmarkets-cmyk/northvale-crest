@@ -137,11 +137,27 @@ export default function DashboardWireDetail() {
         className="bg-white rounded-2xl overflow-hidden shadow-xl shadow-navy/10 border border-navy/10"
       >
         {/* Status ribbon */}
-        <div className={`${c.bg} px-5 py-3 flex items-center gap-2.5`}>
-          <RibbonIcon className={`w-4 h-4 ${c.text}`} />
-          <p className={`${c.text} text-[11px] tracking-[0.3em] uppercase font-bold`}>{ribbon.label}</p>
-          <span className={`${c.sub} text-[10px]`}>·</span>
-          <p className={`${c.sub} text-[10px] tracking-wider uppercase`}>{ribbon.sub}</p>
+        <div className={`${c.bg} px-5 py-3 flex items-center gap-2.5 relative overflow-hidden`}>
+          {/* Shimmer sweep — only for active statuses */}
+          {(ribbon.color === 'amber' || ribbon.color === 'blue') && (
+            <motion.div
+              className="absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-white/25 to-transparent pointer-events-none"
+              initial={{ x: '-100%' }}
+              animate={{ x: '400%' }}
+              transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut', repeatDelay: 1.5 }}
+            />
+          )}
+          {/* Live pulse dot */}
+          {(ribbon.color === 'amber' || ribbon.color === 'blue') && (
+            <span className="relative flex h-2 w-2 flex-shrink-0">
+              <span className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${c.text.replace('text-', 'bg-')}`}></span>
+              <span className={`relative inline-flex rounded-full h-2 w-2 ${c.text.replace('text-', 'bg-')}`}></span>
+            </span>
+          )}
+          <RibbonIcon className={`w-4 h-4 ${c.text} relative z-10`} />
+          <p className={`${c.text} text-[11px] tracking-[0.3em] uppercase font-bold relative z-10`}>{ribbon.label}</p>
+          <span className={`${c.sub} text-[10px] relative z-10`}>·</span>
+          <p className={`${c.sub} text-[10px] tracking-wider uppercase relative z-10`}>{ribbon.sub}</p>
         </div>
 
         {/* Perforation */}
