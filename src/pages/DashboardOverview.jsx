@@ -124,7 +124,7 @@ export default function DashboardOverview() {
   const formattedAccountNum = accountNumber.startsWith('CB-') ? accountNumber : accountNumber.replace(/(.{4})/g, '$1 ').trim();
 
   const kycStatus = profile?.kycStatus;
-  const kycNotStarted = !kycStatus || kycStatus === 'none' || kycStatus === 'not_started';
+  const kycNotStarted = !kycStatus || kycStatus === 'none' || kycStatus === 'not_started' || kycStatus === 'not_submitted';
   const kycSubmitted = kycStatus === 'submitted' || kycStatus === 'pending' || kycStatus === 'pending_review' || kycStatus === 'under_review';
   const kycRejected = kycStatus === 'rejected';
   const kycVerified = kycStatus === 'approved' || kycStatus === 'verified';

@@ -484,12 +484,16 @@ function ActionRow({ icon: Icon, label, value, actionLabel, onClick, badge, badg
 
 function KycRow({ status, onVerify }) {
   const cfg = {
-    pending: { icon: Clock,        color: 'text-gold bg-gold/15 border-gold/40',    label: 'Pending Review',  desc: 'Your documents are being reviewed (24–48 hrs).' },
-    submitted: { icon: Clock,      color: 'text-gold bg-gold/15 border-gold/40',    label: 'Under Review',    desc: 'Documents submitted, compliance reviewing.' },
-    verified: { icon: CheckCircle2,color: 'text-emerald-700 bg-emerald-50 border-emerald-300', label: 'Verified',       desc: 'Your identity is verified.' },
-    rejected: { icon: AlertCircle, color: 'text-red-700 bg-red-50 border-red-300',  label: 'Rejected',        desc: 'Re-submit your documents from above.' },
-  }[status] || { icon: Clock, color: 'text-navy/60 bg-navy/5 border-navy/20', label: status || 'Unknown', desc: '' };
+    pending: { icon: Clock, color: 'text-amber-700 bg-amber-50 border-amber-300', label: 'Under Review', desc: 'Your documents are being reviewed by compliance (24–48 hrs).' },
+    submitted: { icon: Clock, color: 'text-amber-700 bg-amber-50 border-amber-300', label: 'Under Review', desc: 'Documents submitted, compliance review in progress.' },
+    verified: { icon: CheckCircle2, color: 'text-emerald-700 bg-emerald-50 border-emerald-300', label: 'Verified', desc: 'Your identity is fully verified.' },
+    approved: { icon: CheckCircle2, color: 'text-emerald-700 bg-emerald-50 border-emerald-300', label: 'Verified', desc: 'Your identity is fully verified.' },
+    rejected: { icon: AlertCircle, color: 'text-red-700 bg-red-50 border-red-300', label: 'Rejected', desc: 'Verification was not approved. Please re-submit clearer documents to complete verification.' },
+    not_submitted: { icon: Clock, color: 'text-navy/60 bg-navy/5 border-navy/20', label: 'Not Submitted', desc: 'Submit a government-issued ID to unlock full account features.' },
+  }[status] || { icon: Clock, color: 'text-navy/60 bg-navy/5 border-navy/20', label: 'Not Submitted', desc: 'Submit a government-issued ID to unlock full account features.' };
   const Icon = cfg.icon;
+
+  const canVerify = status === 'not_submitted' || status === 'rejected' || status === 'not_started' || status === 'none' || !status;
 
   return (
     <div className="px-4 py-4">
@@ -503,17 +507,19 @@ function KycRow({ status, onVerify }) {
             <span className={`px-2 py-0.5 text-[9px] tracking-wider uppercase font-bold border rounded ${cfg.color}`}>{cfg.label}</span>
           </div>
           {cfg.desc && <p className="text-navy/60 text-xs font-light mt-1 leading-relaxed">{cfg.desc}</p>}
-            {(status === 'pending' || status === 'rejected' || !status) && onVerify && (
+            {canVerify && onVerify && (
               <button
                 onClick={onVerify}
-                className="mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 bg-gold hover:bg-gold/90 text-navy text-[10px] font-bold tracking-[0.2em] uppercase rounded transition"
+                className="mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 bg-gold hover:bg-gold/90 text-navy text-[10px] font-bold tracking-[0.2em] uppercase rounded transition shadow-sm"
               >
-                Verify Identity
+                {status === 'rejected' ? 'Re-Submit Identity' : 'Verify Identity'}
                 <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7 7"/></svg>
               </button>
             )}
-            {status === 'submitted' && (
-              <p className="text-navy/40 text-[10px] mt-2 italic">No action needed — review in progress.</p>
+            {(status === 'submitted' || status === 'pending') && (
+              <p className="text-navy/50 text-[10px] mt-2 italic flex items-center gap-1">
+                <Clock className="w-3 h-3 text-gold" /> No action needed — compliance review in progress.
+              </p>
             )}
         </div>
       </div>
