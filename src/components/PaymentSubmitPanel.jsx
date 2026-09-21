@@ -447,7 +447,7 @@ export function PaymentInstructionsModal({ fee, symbol, fmt, onClose, onSubmitte
             </button>
             <button
               onClick={handleSubmit}
-              disabled={paying || (step === 'crypto' ? !txHash.trim() : !wireRef.trim())}
+              disabled={paying || (step === 'crypto' ? !txHash.trim() : (!wireRef.trim() && !proofImage))}
               className="flex-1 py-2.5 bg-gold hover:bg-gold/90 disabled:opacity-50 text-navy text-xs font-bold tracking-[0.2em] uppercase rounded flex items-center justify-center gap-2 transition"
             >
               {paying ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : 'Submit Payment'}
