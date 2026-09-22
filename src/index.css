@@ -1,4 +1,16 @@
 
+/* Guarantee Smartsupp Live Chat Widget Visibility */
+#smartsupp-widget-container,
+iframe[src*="smartsupp"],
+iframe[id*="smartsupp"],
+div[class*="smartsupp"] {
+  z-index: 999999 !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  display: block !important;
+}
+
+
 /* HARD MOBILE VIEWPORT & OVERFLOW LOCK */
 html {
   width: 100%;
