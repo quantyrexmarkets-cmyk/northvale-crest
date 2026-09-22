@@ -33,12 +33,12 @@ function BatteryIcon({ className }) {
 /* === iPhone 16 Pro — clean titanium, no side buttons === */
 function PhoneFrame({ children }) {
   return (
-    <div className="relative">
+    <div className="relative shrink-0">
       <div className="relative rounded-[2.8rem] p-[4px]"
-           style={{
-             background: 'linear-gradient(135deg, #6e7075 0%, #4a4c52 30%, #7a7d83 55%, #515459 80%, #65686d 100%)',
-             boxShadow: '0 25px 50px -12px rgba(0,0,0,0.35), inset 0 1px 1px rgba(255,255,255,0.5), inset 0 -1px 1px rgba(0,0,0,0.15)'
-           }}>
+        style={{
+          background: 'linear-gradient(135deg, #6e7075 0%, #4a4c52 30%, #7a7d83 55%, #515459 80%, #65686d 100%)',
+          boxShadow: '0 25px 50px -12px rgba(0,0,0,0.35), inset 0 1px 1px rgba(255,255,255,0.5), inset 0 -1px 1px rgba(0,0,0,0.15)'
+        }}>
         <div className="relative bg-black rounded-[2.55rem] p-[3px]">
           <div className="relative bg-cream rounded-[2.4rem] overflow-hidden w-[280px] h-[580px]">
             <div className="absolute top-2 left-1/2 -translate-x-1/2 w-28 h-7 bg-black rounded-full z-30 flex items-center justify-end pr-2">
