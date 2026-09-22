@@ -143,7 +143,7 @@ export default function DashboardOverview() {
 
   return (
     <>
-    <div className="max-w-md mx-auto lg:max-w-2xl space-y-5 pb-8">
+    <div className="w-full max-w-md mx-auto lg:max-w-2xl space-y-5 pb-8 overflow-hidden">
 
       {/* ═══════ TOP GREETING ═══════ */}
       <motion.div
@@ -231,8 +231,8 @@ export default function DashboardOverview() {
         className="relative bg-gradient-to-br from-navy via-[#0d1830] to-[#050a18] text-cream rounded-3xl p-6 overflow-hidden shadow-xl shadow-navy/20"
       >
         {/* Decorative glows */}
-        <div className="absolute -top-20 -right-20 w-60 h-60 rounded-full bg-gold/10 blur-3xl" />
-        <div className="absolute -bottom-20 -left-20 w-40 h-40 rounded-full bg-gold/5 blur-3xl" />
+        <div className="absolute -top-20 right-0 w-60 h-60 rounded-full bg-gold/10 blur-3xl pointer-events-none overflow-hidden" />
+        <div className="absolute -bottom-20 left-0 w-40 h-40 rounded-full bg-gold/5 blur-3xl pointer-events-none overflow-hidden" />
 
         <div className="relative z-10">
           {/* Top row: label + currency badge */}

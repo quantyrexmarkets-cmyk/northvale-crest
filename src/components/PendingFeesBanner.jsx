@@ -48,7 +48,7 @@ export default function PendingFeesBanner({ currency = 'USD' }) {
       initial={{ opacity: 0, y: -8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4 }}
-      className="mb-6"
+      className="mb-6 w-full max-w-full overflow-hidden"
     >
       <Link
         to="/dashboard/send-to-bank"
@@ -73,10 +73,10 @@ export default function PendingFeesBanner({ currency = 'USD' }) {
 
         <div className="flex flex-wrap items-end justify-between gap-3 sm:gap-4">
           <div>
-            <p className="text-red-700/60 text-[9px] tracking-[0.2em] uppercase font-bold mb-1">Required Verification</p>
+            <p className="text-red-700/60 text-[9px] tracking-wider uppercase font-bold mb-1">Required Verification</p>
             <p className="text-red-900 font-bold text-base">{symbol}{fmt(total)}</p>
           </div>
-          <div className="flex items-center gap-1.5 text-red-700 text-[10px] tracking-[0.2em] uppercase font-bold">
+          <div className="flex items-center gap-1.5 text-red-700 text-[10px] tracking-wider uppercase font-bold shrink-0">
             Tap to Continue <ArrowRight className="w-3.5 h-3.5" />
           </div>
         </div>
