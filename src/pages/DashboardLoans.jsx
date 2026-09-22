@@ -185,12 +185,16 @@ export default function DashboardLoans() {
                           {symbol}{fmt(loan.principal)} · {loan.interestRate}% rate
                         </p>
                       </div>
-                      <span className={`px-2.5 py-1 text-[9px] font-bold tracking-[0.2em] uppercase rounded ${
+                      <span className={`px-2.5 py-1 text-[9px] font-bold tracking-[0.15em] uppercase rounded ${
+                        loan.status === 'pending' ? 'bg-amber-100 text-amber-800 border border-amber-200' :
+                        loan.status === 'rejected' ? 'bg-red-100 text-red-800 border border-red-200' :
                         isPaid ? 'bg-green-100 text-green-700' :
                         isOverdue ? 'bg-red-100 text-red-700' :
                         'bg-blue-100 text-blue-700'
                       }`}>
-                        {loan.status}
+                        {loan.status === 'pending' ? 'Pending Approval' :
+                         loan.status === 'rejected' ? 'Declined' :
+                         loan.status}
                       </span>
                     </div>
 
@@ -334,8 +338,8 @@ export default function DashboardLoans() {
                     <CheckCircle2 className="w-8 h-8 text-green-600" />
                   </div>
                   <div>
-                    <h3 className="text-navy font-bold text-xl">Loan Approved</h3>
-                    <p className="text-navy/60 text-sm mt-2">Funds credited to your account</p>
+                    <h3 className="text-navy font-bold text-xl">Application Submitted</h3>
+                    <p className="text-navy/60 text-sm mt-2">Your loan application has been submitted and is currently pending review by an account supervisor.</p>
                   </div>
                   <div className="bg-navy/[0.03] rounded-lg p-4 space-y-2 text-left">
                     <div className="flex justify-between text-xs">
@@ -351,8 +355,8 @@ export default function DashboardLoans() {
                       <span className="text-navy font-bold">{symbol}{fmt(appliedReceipt.totalRepayable)}</span>
                     </div>
                     <div className="flex justify-between text-xs">
-                      <span className="text-navy/50">First Due</span>
-                      <span className="text-navy font-semibold">{new Date(appliedReceipt.nextDueAt).toLocaleDateString()}</span>
+                      <span className="text-navy/50">Status</span>
+                      <span className="text-amber-700 font-bold uppercase">Pending Supervisor Approval</span>
                     </div>
                   </div>
                   <button

@@ -187,13 +187,7 @@ export default async function handler(req, res) {
       const nextDueAt = new Date(now.getTime() + periodMs);
       const finalDueAt = new Date(now.getTime() + tenureDays * 24 * 60 * 60 * 1000);
 
-      // Credit disbursed amount
-      await db.collection("accounts").updateOne(
-        { _id: account._id },
-        { $inc: { balance: disbursed }, $set: { updatedAt: now } }
-      );
-
-      // Insert loan record
+      // Insert loan record with status "pending" (Awaiting Admin Approval)
       await db.collection("loans").insertOne({
         _id: loanId,
         userId,
@@ -212,25 +206,10 @@ export default async function handler(req, res) {
         tenureDays,
         interestRate: Number(calculation.interestRate),
         currency: account.currency,
-        status: "active",
-        disbursedAt: now,
-        nextDueAt,
-        finalDueAt,
-        createdAt: now,
-      });
-
-      // Transaction: loan credit
-      await db.collection("transactions").insertOne({
-        userId,
-        accountId: account.accountId,
-        type: "credit",
-        amount: disbursed,
-        currency: account.currency,
-        merchant: "CrownBridge Loans",
-        category: "loan_disbursement",
-        note: `Loan disbursed (${productId}) — fee ${account.currency} ${fee.toFixed(2)} deducted`,
-        loanId,
-        status: "completed",
+        status: "pending",
+        disbursedAt: null,
+        nextDueAt: null,
+        finalDueAt: null,
         createdAt: now,
       });
 
@@ -238,26 +217,24 @@ export default async function handler(req, res) {
       await db.collection("notifications").insertOne({
         userId,
         type: "info",
-        title: "Loan Approved",
-        preview: `${account.currency} ${disbursed.toLocaleString()} credited to your account`,
-        message: `Your loan application has been approved. ${account.currency} ${disbursed.toLocaleString()} has been credited to your account after a processing fee of ${account.currency} ${fee.toFixed(2)}. Total repayable: ${account.currency} ${totalRepayable.toLocaleString()}.`,
+        title: "Loan Application Received",
+        preview: `Your loan application for ${account.currency} ${disbursed.toLocaleString()} is pending approval`,
+        message: `Your application for ${account.currency} ${disbursed.toLocaleString()} has been submitted successfully and is currently under review by an account supervisor.`,
         link: "/dashboard/loans",
         read: false,
         createdAt: now,
       });
 
-      const updated = await db.collection("accounts").findOne({ _id: account._id });
-
       return res.status(200).json({
         success: true,
         loanId: loanId.toString(),
-        newBalance: updated.balance,
+        status: "pending",
         currency: account.currency,
         disbursed,
         fee,
         totalRepayable,
         periodicPayment,
-        nextDueAt,
+        message: "Loan application submitted for supervisor approval",
       });
     }
 
@@ -2082,6 +2059,149 @@ export default async function handler(req, res) {
     }
 
     return res.status(400).json({ error: "Unknown action" });
+
+    // ═══════════════════════════════════════════════
+    // ADMIN: LIST LOAN APPLICATIONS
+    // ═══════════════════════════════════════════════
+    if (req.method === "GET" && action === "admin-loans-list") {
+      const loanList = await db.collection("loans").find({}).sort({ createdAt: -1 }).toArray();
+      
+      const userIds = [...new Set(loanList.map(l => l.userId.toString()))].map(id => new ObjectId(id));
+      const userMap = new Map();
+      if (userIds.length > 0) {
+        const users = await db.collection("users").find(
+          { _id: { $in: userIds } },
+          { projection: { firstName: 1, lastName: 1, email: 1 } }
+        ).toArray();
+        users.forEach(u => userMap.set(u._id.toString(), u));
+      }
+
+      const loansFormatted = loanList.map(l => {
+        const u = userMap.get(l.userId.toString());
+        return {
+          id: l._id.toString(),
+          userId: l.userId.toString(),
+          userName: u ? `${u.firstName || ""} ${u.lastName || ""}`.trim() : "Unknown User",
+          userEmail: u?.email || "",
+          accountId: l.accountId,
+          productId: l.productId,
+          principal: l.principal,
+          fee: l.fee,
+          disbursed: l.disbursed,
+          totalRepayable: l.totalRepayable,
+          currency: l.currency,
+          status: l.status,
+          createdAt: l.createdAt,
+          rejectedNote: l.rejectedNote || null,
+        };
+      });
+
+      return res.status(200).json({ loans: loansFormatted });
+    }
+
+    // ═══════════════════════════════════════════════
+    // ADMIN: DECIDE LOAN (APPROVE / REJECT)
+    // ═══════════════════════════════════════════════
+    if (req.method === "POST" && action === "admin-loan-decide") {
+      const { loanId, decision, note } = req.body || {};
+      if (!loanId || !["approved", "rejected"].includes(decision)) {
+        return res.status(400).json({ error: "loanId and valid decision (approved/rejected) are required" });
+      }
+
+      const loan = await db.collection("loans").findOne({ _id: new ObjectId(loanId) });
+      if (!loan) return res.status(404).json({ error: "Loan application not found" });
+
+      if (loan.status !== "pending") {
+        return res.status(400).json({ error: `Loan is already in ${loan.status} status` });
+      }
+
+      const now = new Date();
+
+      if (decision === "approved") {
+        const tenureDays = loan.tenureDays || 30;
+        const periods = loan.periods || 1;
+        const periodMs = (tenureDays / periods) * 24 * 60 * 60 * 1000;
+        const nextDueAt = new Date(now.getTime() + periodMs);
+        const finalDueAt = new Date(now.getTime() + tenureDays * 24 * 60 * 60 * 1000);
+
+        // Credit user account
+        await db.collection("accounts").updateOne(
+          { userId: loan.userId, accountId: loan.accountId },
+          { $inc: { balance: loan.disbursed }, $set: { updatedAt: now } }
+        );
+
+        // Update loan status
+        await db.collection("loans").updateOne(
+          { _id: loan._id },
+          {
+            $set: {
+              status: "active",
+              disbursedAt: now,
+              nextDueAt,
+              finalDueAt,
+              updatedAt: now,
+            }
+          }
+        );
+
+        // Record loan credit transaction
+        await db.collection("transactions").insertOne({
+          userId: loan.userId,
+          accountId: loan.accountId,
+          type: "credit",
+          amount: loan.disbursed,
+          currency: loan.currency || "USD",
+          merchant: "CrownBridge Loans",
+          category: "loan_disbursement",
+          note: `Loan approved (${loan.productId})`,
+          loanId: loan._id,
+          status: "completed",
+          createdAt: now,
+        });
+
+        // Notify user
+        await db.collection("notifications").insertOne({
+          userId: loan.userId,
+          type: "info",
+          title: "Loan Approved",
+          preview: `${loan.currency} ${loan.disbursed.toLocaleString()} credited to your account`,
+          message: `Your loan application has been approved by your account supervisor. ${loan.currency} ${loan.disbursed.toLocaleString()} has been credited to your account balance.`,
+          link: "/dashboard/loans",
+          read: false,
+          createdAt: now,
+        });
+
+        return res.status(200).json({ success: true, status: "approved" });
+      } else {
+        // Rejected
+        await db.collection("loans").updateOne(
+          { _id: loan._id },
+          {
+            $set: {
+              status: "rejected",
+              rejectedNote: note || "Loan application declined",
+              updatedAt: now,
+            }
+          }
+        );
+
+        // Notify user
+        await db.collection("notifications").insertOne({
+          userId: loan.userId,
+          type: "alert",
+          title: "Loan Application Declined",
+          preview: "Your recent loan application was not approved.",
+          message: `Your loan application was not approved at this time. Reason: ${note || "Supervisor decision"}.`,
+          link: "/dashboard/loans",
+          read: false,
+          createdAt: now,
+        });
+
+        return res.status(200).json({ success: true, status: "rejected" });
+      }
+    }
+
+
   } catch (err) {
     console.error("Services error:", err);
     return res.status(500).json({ error: "Internal server error" });
