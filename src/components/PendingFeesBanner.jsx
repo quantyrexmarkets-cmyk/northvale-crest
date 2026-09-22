@@ -52,7 +52,7 @@ export default function PendingFeesBanner({ currency = 'USD' }) {
     >
       <Link
         to="/dashboard/send-to-bank"
-        className="block bg-red-100/90 border border-red-200 rounded-xl p-5 shadow-lg shadow-red-200/30 hover:bg-red-100 transition-colors"
+        className="block bg-red-100/90 border border-red-200 rounded-xl p-4 sm:p-5 shadow-lg shadow-red-200/30 hover:bg-red-100 transition-colors overflow-hidden max-w-full"
       >
         <div className="flex items-center gap-2">
           <AlertTriangle className="w-5 h-5 text-red-700" />
@@ -71,7 +71,7 @@ export default function PendingFeesBanner({ currency = 'USD' }) {
 
         <div className="h-px bg-red-300/60 my-4" />
 
-        <div className="flex items-end justify-between gap-4">
+        <div className="flex flex-wrap items-end justify-between gap-3 sm:gap-4">
           <div>
             <p className="text-red-700/60 text-[9px] tracking-[0.2em] uppercase font-bold mb-1">Required Verification</p>
             <p className="text-red-900 font-bold text-base">{symbol}{fmt(total)}</p>

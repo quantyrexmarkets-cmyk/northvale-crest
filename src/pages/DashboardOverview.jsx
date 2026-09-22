@@ -248,7 +248,7 @@ export default function DashboardOverview() {
           {/* Big balance */}
           <div className="flex items-end gap-2 mb-6">
             {hideBalance ? (
-              <p className="text-cream font-semibold text-4xl tracking-tight">••••••</p>
+              <p className="text-cream font-semibold text-2xl sm:text-3xl lg:text-4xl tracking-tight break-all">••••••</p>
             ) : (
               <p className="text-cream font-semibold text-4xl tracking-tight">
                 {bal.symbol} {bal.whole}<span className="text-gold font-normal">.{bal.decimal}</span>
@@ -263,11 +263,11 @@ export default function DashboardOverview() {
           </div>
 
           {/* Bottom: account number + Send button */}
-          <div className="flex items-end justify-between">
+          <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
               <p className="text-cream/40 text-[9px] tracking-[0.25em] uppercase font-semibold">Account No.</p>
               <div className="flex items-center gap-2 mt-1">
-                <p className="text-cream font-mono text-sm font-semibold tracking-wider">{formattedAccountNum}</p>
+                <p className="text-cream font-mono text-xs sm:text-sm font-semibold tracking-wide sm:tracking-wider truncate">{formattedAccountNum}</p>
                 <button
                   onClick={copyAccount}
                   title={copied ? 'Copied!' : 'Copy Account Number'}

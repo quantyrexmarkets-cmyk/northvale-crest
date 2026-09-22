@@ -332,7 +332,7 @@ export default function DashboardLayout() {
         )}
 
         {/* Page content */}
-        <main className="flex-1 px-4 lg:px-8 py-6 lg:py-8">
+        <main className="flex-1 w-full max-w-full overflow-x-hidden px-3 sm:px-6 lg:px-8 py-4 sm:py-6 lg:py-8">
           <Outlet context={{ profile, setProfile }} />
         </main>
       </div>
