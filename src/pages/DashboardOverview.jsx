@@ -143,7 +143,7 @@ export default function DashboardOverview() {
 
   return (
     <>
-    <div className="w-full max-w-md mx-auto lg:max-w-2xl space-y-5 pb-8 overflow-hidden">
+    <div className="w-full min-w-0 max-w-md mx-auto lg:max-w-2xl space-y-5 pb-8 overflow-hidden">
 
       {/* ═══════ TOP GREETING ═══════ */}
       <motion.div

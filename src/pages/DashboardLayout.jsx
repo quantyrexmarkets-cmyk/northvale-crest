@@ -175,10 +175,10 @@ export default function DashboardLayout() {
       </aside>
 
       {/* ═══════════ MAIN CONTENT ═══════════ */}
-      <div className="flex-1 lg:ml-64 flex flex-col min-h-screen">
+      <div className="flex-1 lg:ml-64 flex flex-col min-h-screen w-full max-w-full min-w-0 overflow-x-hidden">
 
         {/* ═══════════ TOP BAR ═══════════ */}
-        <header className="bg-white border-b border-navy/10 sticky top-0 z-20">
+        <header className="bg-white border-b border-navy/10 sticky top-0 z-20 w-full max-w-full min-w-0 overflow-x-hidden">
           <div className="flex items-center justify-between px-4 lg:px-8 py-4">
 
             {/* Left: mobile menu + greeting */}
@@ -332,7 +332,7 @@ export default function DashboardLayout() {
         )}
 
         {/* Page content */}
-        <main className="flex-1 w-full max-w-full overflow-x-hidden px-3 sm:px-6 lg:px-8 py-4 sm:py-6 lg:py-8">
+        <main className="flex-1 w-full max-w-full min-w-0 overflow-x-hidden px-3 sm:px-6 lg:px-8 py-4 sm:py-6 lg:py-8">
           <Outlet context={{ profile, setProfile }} />
         </main>
       </div>
