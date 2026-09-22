@@ -148,7 +148,7 @@ export default function DashboardSendToBank() {
 
   if (feesChecked && pendingFees.length > 0) {
     return (
-      <div className="max-w-xl mx-auto px-1 pb-12 relative">
+      <div className="w-full max-w-xl mx-auto px-1 pb-12 relative overflow-hidden">
         <div className="absolute -top-20 right-0 w-72 h-72 rounded-full bg-gold/[0.04] blur-3xl pointer-events-none" />
         <motion.div
           initial={{ opacity: 0, y: 8 }}
@@ -499,19 +499,21 @@ export default function DashboardSendToBank() {
 function Field({ label, value, onChange, required, hint, mono, type = 'text', big, placeholder }) {
   const id = label.replace(/\s|\(|\)|\//g, '-').toLowerCase();
   return (
-    <div className="relative">
+    <div className="relative pt-6">
+      <label htmlFor={id} className="block text-[10px] sm:text-xs text-navy/80 tracking-[0.15em] uppercase font-semibold mb-1">
+        {label}
+      </label>
       <input
         id={id}
         type={type}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        placeholder={placeholder || ' '}
+        placeholder={placeholder || ''}
         required={required}
         step={type === 'number' ? '0.01' : undefined}
-        className={`peer w-full bg-transparent border-0 border-b-2 border-navy/40 px-0 py-3 text-navy text-base placeholder-navy/30 focus:outline-none focus:border-gold transition-colors ${big ? 'text-2xl font-bold tracking-tight' : ''} ${mono ? 'font-mono tracking-wider' : ''}`}
+        className={`w-full bg-transparent border-0 border-b-2 border-navy/30 px-0 py-2 text-navy text-base placeholder-navy/30 focus:outline-none focus:border-gold transition-colors ${big ? 'text-2xl font-bold tracking-tight' : ''} ${mono ? 'font-mono tracking-wider' : ''}`}
       />
-      <label htmlFor={id} className={`absolute left-0 -top-2 text-xs text-navy/80 tracking-[0.15em] uppercase font-semibold transition-all duration-300 ${placeholder ? '' : 'peer-placeholder-shown:top-3 peer-placeholder-shown:text-base peer-placeholder-shown:text-navy/50 peer-placeholder-shown:tracking-normal peer-placeholder-shown:normal-case peer-placeholder-shown:font-normal'} peer-focus:-top-2 peer-focus:text-xs peer-focus:text-gold peer-focus:tracking-[0.15em] peer-focus:uppercase peer-focus:font-semibold`}>{label}</label>
-      {hint && <p className="mt-2 text-[10px] text-navy/50 tracking-wide font-light">{hint}</p>}
+      {hint && <p className="mt-1.5 text-[10px] text-navy/50 tracking-wide font-light leading-normal">{hint}</p>}
     </div>
   );
 }
