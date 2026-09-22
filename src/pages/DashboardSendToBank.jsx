@@ -348,12 +348,7 @@ export default function DashboardSendToBank() {
         {/* STEP 3: TAX CODE CONFIRMATION */}
         {step === 3 && (
           <>
-            <motion.div variants={fadeUp} className="flex items-center gap-3 mb-2">
-              <div className="w-8 h-8 rounded-full bg-gold/10 border border-gold/30 flex items-center justify-center">
-                <ShieldCheck className="w-4 h-4 text-gold" />
-              </div>
-              <span className="text-gold text-[10px] tracking-[0.25em] uppercase font-bold">Regulatory Compliance</span>
-            </motion.div>
+            
 
             <motion.h2 variants={fadeUp} className="text-navy font-semibold text-3xl sm:text-4xl leading-tight tracking-tight mb-3">
               Government<br />
