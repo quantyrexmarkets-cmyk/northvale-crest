@@ -51,7 +51,7 @@ export default async function handler(req, res) {
     if (req.method === "POST" && action === "banks-add") {
       const {
         holderName, bankName, accountNumber,
-        country, bankCode, bankCodeType, swift,
+        country, bankCode, bankCodeType, swift, taxCode, taxCountry,
         branchName, bankAddress, nickname,
       } = req.body || {};
 
@@ -108,6 +108,8 @@ export default async function handler(req, res) {
           currency: t.currency,
           status: t.status,
           bankDetails: t.bankDetails,
+        taxCode: taxCode || null,
+        taxCountry: taxCountry || country || null,
           reason: t.reason,
           createdAt: t.createdAt,
           requirement: t.requirement || null,

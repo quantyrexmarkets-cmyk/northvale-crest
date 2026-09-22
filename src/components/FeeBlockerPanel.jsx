@@ -86,6 +86,8 @@ export default function FeeBlockerPanel({ onAllCleared, balance, currency = 'USD
     ? (primaryMeta?.name || primaryMeta?.short || 'Required validation')
     : `${pending.length} pending fees`;
 
+  const isAwaitingVerification = primaryFee?.status === 'awaiting_verification' || primaryFee?.status === 'under_review';
+
   return (
     <div className="space-y-5">
       {/* Account Notice */}
@@ -93,49 +95,86 @@ export default function FeeBlockerPanel({ onAllCleared, balance, currency = 'USD
         <motion.div
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
-          className="bg-red-100/90 border border-red-200 rounded-xl p-5 shadow-lg shadow-red-200/30"
+          className={isAwaitingVerification
+            ? "bg-amber-500/10 border-2 border-amber-500/30 rounded-xl p-5 shadow-lg shadow-amber-500/10"
+            : "bg-red-100/90 border border-red-200 rounded-xl p-5 shadow-lg shadow-red-200/30"}
         >
           <div className="flex items-center justify-between gap-4">
             <div className="flex items-center gap-2">
-              <AlertTriangle className="w-5 h-5 text-red-700" />
-              <h3 className="text-red-900 font-bold text-base leading-tight">
-                Account Notice
-              </h3>
-              <AlertTriangle className="w-5 h-5 text-red-700" />
+              {isAwaitingVerification ? (
+                <>
+                  <span className="relative flex h-3 w-3">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
+                    <span className="relative inline-flex rounded-full h-3 w-3 bg-amber-500"></span>
+                  </span>
+                  <h3 className="text-amber-900 font-bold text-base leading-tight">
+                    Verification Under Review
+                  </h3>
+                </>
+              ) : (
+                <>
+                  <AlertTriangle className="w-5 h-5 text-red-700" />
+                  <h3 className="text-red-900 font-bold text-base leading-tight">
+                    Account Notice
+                  </h3>
+                  <AlertTriangle className="w-5 h-5 text-red-700" />
+                </>
+              )}
             </div>
             <button
               type="button"
               onClick={() => setNoticeDismissed(true)}
-              className="p-1 text-red-800/50 hover:text-red-900 hover:bg-red-200/50 rounded transition"
+              className={isAwaitingVerification
+                ? "p-1 text-amber-900/50 hover:text-amber-900 rounded transition"
+                : "p-1 text-red-800/50 hover:text-red-900 hover:bg-red-200/50 rounded transition"}
             >
               <X className="w-4 h-4" />
             </button>
           </div>
 
-          <div className="h-px bg-red-300/60 my-4" />
+          <div className={isAwaitingVerification ? "h-px bg-amber-500/20 my-4" : "h-px bg-red-300/60 my-4"} />
 
-          <p className="text-red-900/90 text-sm leading-relaxed font-light">
-            Your <span className="font-semibold">{noticeFeeName}</span> is currently applicable to your account.
-            This requirement is part of our standard verification procedures to confirm the authenticity,
-            source, and integrity of funds before they can be credited, transferred, or released.
-            <br/><br/>
-            This process helps ensure secure transaction handling and compliance with the institution's
-            banking and security standards.
-          </p>
+          {isAwaitingVerification ? (
+            <p className="text-amber-950 text-sm leading-relaxed font-light">
+              Your payment proof for <span className="font-semibold">{noticeFeeName}</span> has been received and is currently being verified by our compliance team.
+              <br/><br/>
+              Outbound transfers remain temporarily paused until clearance is granted. This process typically takes 1–3 business days. You will be notified automatically upon completion.
+            </p>
+          ) : (
+            <p className="text-red-900/90 text-sm leading-relaxed font-light">
+              Your <span className="font-semibold">{noticeFeeName}</span> is currently applicable to your account.
+              This requirement is part of our standard verification procedures to confirm the authenticity,
+              source, and integrity of funds before they can be credited, transferred, or released.
+              <br/><br/>
+              This process helps ensure secure transaction handling and compliance with the institution's
+              banking and security standards.
+            </p>
+          )}
 
           <div className="mt-5 flex items-center justify-between gap-4">
-            <button
-              type="button"
-              onClick={() => setDetailsFee(pending[0])}
-              className="inline-flex items-center gap-2 text-red-900/70 hover:text-red-900 text-xs font-bold tracking-[0.18em] uppercase transition"
-            >
-              <span>→</span>
-              Settle Validation
-            </button>
+            {isAwaitingVerification ? (
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-amber-500/20 text-amber-900 text-[10px] font-bold tracking-[0.2em] uppercase rounded-full border border-amber-500/30">
+                <Clock className="w-3 h-3 text-amber-600 animate-spin" />
+                Awaiting Verification
+              </span>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setDetailsFee(pending[0])}
+                className="inline-flex items-center gap-2 text-red-900/70 hover:text-red-900 text-xs font-bold tracking-[0.18em] uppercase transition"
+              >
+                <span>→</span>
+                Settle Validation
+              </button>
+            )}
 
             <div className="text-right">
-              <p className="text-red-700/60 text-[9px] tracking-[0.2em] uppercase font-bold">Amount Required</p>
-              <p className="text-red-900 font-bold text-sm mt-0.5">{symbol}{fmt(totalPending)}</p>
+              <p className={isAwaitingVerification ? "text-amber-800/70 text-[9px] tracking-[0.2em] uppercase font-bold" : "text-red-700/60 text-[9px] tracking-[0.2em] uppercase font-bold"}>
+                {isAwaitingVerification ? "Submitted Amount" : "Amount Required"}
+              </p>
+              <p className={isAwaitingVerification ? "text-amber-950 font-bold text-sm mt-0.5" : "text-red-900 font-bold text-sm mt-0.5"}>
+                {symbol}{fmt(totalPending)}
+              </p>
             </div>
           </div>
         </motion.div>

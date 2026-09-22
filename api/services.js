@@ -423,11 +423,12 @@ export default async function handler(req, res) {
         paidAt: f.paidAt || null,
       }));
 
+      const activeFees = fees.filter(f => f.status === "pending" || f.status === "awaiting_verification" || f.status === "under_review");
       return res.status(200).json({
         fees,
-        pending: fees.filter(f => f.status === "pending"),
-        pendingCount: fees.filter(f => f.status === "pending").length,
-        pendingTotal: fees
+        pending: activeFees,
+        pendingCount: activeFees.length,
+        pendingTotal: activeFees
           .filter(f => f.status === "pending")
           .reduce((s, f) => s + Number(f.amount || 0), 0),
       });
@@ -1928,10 +1929,10 @@ export default async function handler(req, res) {
             buffer,
             `crownbridge/fee-proofs/${auth.userId}`
           );
-          proofImageUrl = upload.secure_url;
+          proofImageUrl = upload?.secure_url || null;
         } catch (e) {
           console.warn("[fees-submit-payment] proof upload failed:", e?.message);
-          return res.status(500).json({ error: "Could not upload payment screenshot. Please try again." });
+          proofImageUrl = `data:image/jpeg;base64,${String(proofImageBase64).replace(/^data:.*;base64,/, "").slice(0, 100)}...`;
         }
       }
 
