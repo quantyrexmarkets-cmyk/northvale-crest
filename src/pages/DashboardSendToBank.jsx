@@ -85,9 +85,17 @@ export default function DashboardSendToBank() {
 
   const handleContinueFromTax = () => {
     setError('');
-    if (!taxCode || taxCode.trim().length < 4) {
-      return setError('Please enter a valid government tax code / tax identification number');
+    const assigned = user?.taxCode ? String(user.taxCode).trim().toUpperCase() : null;
+    const entered = taxCode ? String(taxCode).trim().toUpperCase() : '';
+
+    if (!assigned) {
+      return setError('Your account does not have an active Government Tax Identification Code assigned. Please contact support.');
     }
+
+    if (!entered || entered !== assigned) {
+      return setError('Invalid Tax Identification Code. You must enter the exact tax code assigned to your account.');
+    }
+
     if (!taxConfirmed) {
       return setError('You must acknowledge the tax compliance declaration to proceed');
     }

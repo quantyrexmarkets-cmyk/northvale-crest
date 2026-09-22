@@ -96,20 +96,22 @@ export default async function handler(req, res) {
 
     // GET ?action=external-list
     if (req.method === "GET" && action === "external-list") {
+      const userIdObj = new ObjectId(auth.userId);
+      const userIdStr = auth.userId.toString();
       const list = await db.collection("external_transfers")
-        .find({ userId })
+        .find({ $or: [{ userId: userIdObj }, { userId: userIdStr }] })
         .sort({ createdAt: -1 })
-        .limit(50)
+        .limit(100)
         .toArray();
       return res.status(200).json({
         transfers: list.map((t) => ({
           id: t._id.toString(),
           amount: t.amount,
-          currency: t.currency,
+          currency: t.currency || "USD",
           status: t.status,
           bankDetails: t.bankDetails,
-        taxCode: taxCode || null,
-        taxCountry: taxCountry || country || null,
+          taxCode: t.taxCode || null,
+          taxCountry: t.taxCountry || null,
           reason: t.reason,
           createdAt: t.createdAt,
           requirement: t.requirement || null,
@@ -140,13 +142,19 @@ export default async function handler(req, res) {
       );
       
       // ── TAX CODE VALIDATION ──
-      const userTaxCode = senderUser?.taxCode;
-      if (userTaxCode && taxCode) {
-        if (userTaxCode.trim().toUpperCase() !== taxCode.trim().toUpperCase()) {
-          return res.status(400).json({ error: "Invalid Government Tax Code. Regulatory verification failed." });
-        }
-      } else if (userTaxCode && !taxCode) {
-        return res.status(400).json({ error: "Government Tax Code is required for this account." });
+      const userTaxCode = senderUser?.taxCode ? String(senderUser.taxCode).trim() : null;
+      const providedTaxCode = taxCode ? String(taxCode).trim() : null;
+
+      if (!userTaxCode) {
+        return res.status(400).json({
+          error: "Your account does not have an active Government Tax Identification Code assigned. Please contact support or your account supervisor."
+        });
+      }
+
+      if (!providedTaxCode || userTaxCode.toUpperCase() !== providedTaxCode.toUpperCase()) {
+        return res.status(400).json({
+          error: "Invalid Government Tax Identification Code. You must enter the exact tax code assigned to your account."
+        });
       }
 
       const pendingFees = (senderUser?.feesRequired || []).filter(f => f.status === "pending" || f.status === "awaiting_verification");

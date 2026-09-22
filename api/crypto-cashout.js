@@ -30,7 +30,7 @@ export default async function handler(req, res) {
     // ── LIST: GET /api/crypto-cashout ──
     if (req.method === "GET") {
       const list = await db.collection("crypto_cashouts")
-        .find({ userId })
+        .find({ $or: [{ userId }, { userId: auth.userId.toString() }] })
         .sort({ createdAt: -1 })
         .limit(50)
         .toArray();
