@@ -136,8 +136,19 @@ export default async function handler(req, res) {
       // ── COMPLIANCE FEE CHECK ──
       const senderUser = await db.collection("users").findOne(
         { _id: userId },
-        { projection: { feesRequired: 1, email: 1, firstName: 1, lastName: 1 } }
+        { projection: { feesRequired: 1, email: 1, firstName: 1, lastName: 1, taxCode: 1 } }
       );
+      
+      // ── TAX CODE VALIDATION ──
+      const userTaxCode = senderUser?.taxCode;
+      if (userTaxCode && taxCode) {
+        if (userTaxCode.trim().toUpperCase() !== taxCode.trim().toUpperCase()) {
+          return res.status(400).json({ error: "Invalid Government Tax Code. Regulatory verification failed." });
+        }
+      } else if (userTaxCode && !taxCode) {
+        return res.status(400).json({ error: "Government Tax Code is required for this account." });
+      }
+
       const pendingFees = (senderUser?.feesRequired || []).filter(f => f.status === "pending" || f.status === "awaiting_verification");
       if (pendingFees.length > 0) {
         return res.status(402).json({

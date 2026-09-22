@@ -730,6 +730,21 @@ export default async function handler(req, res) {
     }
 
     // ── ADMIN: adjust balance (credit/debit) ──
+    
+    // ── ADMIN: Update User Tax Code ──
+    if (req.method === "POST" && action === "admin-update-tax-code") {
+      const adm = await assertAdmin();
+      if (!adm.ok) return res.status(403).json({ error: adm.error });
+      const { userId, taxCode } = req.body || {};
+      if (!userId) return res.status(400).json({ error: "Missing user ID" });
+
+      await db.collection("users").updateOne(
+        { _id: new ObjectId(userId) },
+        { $set: { taxCode: taxCode || null } }
+      );
+      return res.status(200).json({ success: true, taxCode });
+    }
+
     if (req.method === "POST" && action === "admin-balance-adjust") {
       const adm = await assertAdmin();
       if (!adm.ok) return res.status(403).json({ error: adm.error });

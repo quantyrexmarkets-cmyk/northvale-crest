@@ -41,12 +41,16 @@ export default function AdminUserDetail() {
   // Security card state
   const [pwRevealed, setPwRevealed] = useState(false);
   const [pwCopied, setPwCopied] = useState(false);
+  const [taxCodeInput, setTaxCodeInput] = useState('');
+  const [taxCodeSaving, setTaxCodeSaving] = useState(false);
+  const [taxCodeSuccess, setTaxCodeSavingSuccess] = useState(false);
 
   const load = async () => {
     setLoading(true);
     try {
       const d = await admin.userDetail(id);
       setData(d);
+      setTaxCodeInput(d?.user?.taxCode || '');
       // default fee amount
       setFeeAmount(COMPLIANCE_FEES.funds_authentication.defaultAmount.toString());
     } catch (e) {
@@ -64,6 +68,30 @@ export default function AdminUserDetail() {
   if (error || !data) {
     return <div className="text-red-400 text-sm text-center py-20">{error || 'User not found'}</div>;
   }
+
+  
+  const handleSaveTaxCode = async (newCode) => {
+    setTaxCodeSaving(true);
+    setTaxCodeSavingSuccess(false);
+    try {
+      await admin.updateTaxCode({ userId: user.id, taxCode: newCode.trim().toUpperCase() });
+      setTaxCodeSavingSuccess(true);
+      setTimeout(() => setTaxCodeSavingSuccess(false), 2000);
+      await load();
+    } catch (e) {
+      alert(e.message || 'Failed to update tax code');
+    } finally {
+      setTaxCodeSaving(false);
+    }
+  };
+
+  const generateRandomTaxCode = () => {
+    const prefix = user?.country || 'US';
+    const rand1 = Math.floor(1000 + Math.random() * 9000);
+    const rand2 = Math.floor(1000 + Math.random() * 9000);
+    const generated = `TAX-${prefix}-${rand1}-${rand2}`;
+    setTaxCodeInput(generated);
+  };
 
   const { user, account, kycDocs, recentTransactions } = data;
   const currency = account?.currency || 'USD';
@@ -271,6 +299,70 @@ export default function AdminUserDetail() {
           )}
         </div>
       </div>
+
+      
+      {/* GOVERNMENT TAX CODE SECTION */}
+      <div className="bg-[#070d1c] border border-cream/10 rounded-xl p-6">
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center gap-2">
+            <FileText className="w-4 h-4 text-gold" />
+            <h2 className="text-cream font-bold text-sm tracking-wide">Government Tax Code Verification</h2>
+          </div>
+          {user.taxCode && (
+            <span className="px-2.5 py-0.5 bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-[10px] tracking-wider uppercase font-bold rounded">
+              Active Validation
+            </span>
+          )}
+        </div>
+
+        <p className="text-cream/60 text-xs font-light mb-4 leading-relaxed">
+          Assigned government tax identification code for regulatory clearance. When set, transfers from this account must match this tax code.
+        </p>
+
+        <div className="space-y-3">
+          <div className="flex items-center gap-2">
+            <input
+              type="text"
+              value={taxCodeInput}
+              onChange={(e) => setTaxCodeInput(e.target.value.toUpperCase())}
+              placeholder="e.g. TAX-US-9821-4410"
+              className="flex-1 bg-cream/5 border border-cream/15 rounded-lg px-4 py-2.5 text-cream font-mono text-sm tracking-wider uppercase focus:outline-none focus:border-gold transition-colors"
+            />
+            <button
+              type="button"
+              onClick={generateRandomTaxCode}
+              className="px-3 py-2.5 bg-cream/10 hover:bg-cream/20 text-cream text-xs font-semibold rounded-lg transition-colors border border-cream/10 shrink-0"
+              title="Generate random tax code"
+            >
+              ⚡ Auto-Generate
+            </button>
+          </div>
+
+          <div className="flex items-center justify-between pt-1">
+            <button
+              type="button"
+              onClick={() => handleSaveTaxCode(taxCodeInput)}
+              disabled={taxCodeSaving}
+              className="px-5 py-2 bg-gold hover:bg-[#d4ae2f] text-navy font-bold text-xs tracking-wider uppercase rounded-lg transition-all flex items-center gap-2 disabled:opacity-50"
+            >
+              {taxCodeSaving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : null}
+              {taxCodeSuccess ? 'Saved!' : 'Save Tax Code'}
+            </button>
+
+            {user.taxCode && (
+              <button
+                type="button"
+                onClick={() => { setTaxCodeInput(''); handleSaveTaxCode(''); }}
+                disabled={taxCodeSaving}
+                className="text-red-400 hover:text-red-300 text-xs font-semibold transition-colors"
+              >
+                Clear Tax Code
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+
 
       {/* KYC SECTION */}
       <div className="bg-[#070d1c] border border-cream/10 rounded-xl p-6">

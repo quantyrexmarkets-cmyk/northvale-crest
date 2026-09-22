@@ -392,6 +392,12 @@ export const loans = {
 
 // ---------- ADMIN ----------
 export const admin = {
+  updateTaxCode(payload) {
+    return request("/api/services?action=admin-update-tax-code", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
   stats() {
     return request("/api/services?action=admin-stats");
   },
