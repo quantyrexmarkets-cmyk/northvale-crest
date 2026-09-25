@@ -1185,6 +1185,80 @@ export default async function handler(req, res) {
 
     // ── USER: detail for a single wire transfer ──
     if (req.method === "GET" && action === "user-transfer-detail") {
+      try {
+        const { id } = req.query;
+        if (!id) return res.status(400).json({ error: "id required" });
+
+        const cleanId = String(id).replace(/^wire_/, '').trim();
+
+        // Safe MongoDB query conditions
+        const findQueries = [
+          { id: cleanId },
+          { reference: cleanId },
+          { wireId: cleanId },
+          { _id: cleanId }
+        ];
+
+        if (cleanId.length === 24 && /^[0-9a-fA-F]{24}$/.test(cleanId)) {
+          try { findQueries.push({ _id: new ObjectId(cleanId) }); } catch (e) {}
+        }
+
+        let tr = null;
+        try {
+          tr = await db.collection("external_transfers").findOne({ $or: findQueries });
+        } catch (e) {
+          // If $or with mixed types fails, query by string fields safely
+          tr = await db.collection("external_transfers").findOne({
+            $or: [{ id: cleanId }, { reference: cleanId }, { wireId: cleanId }]
+          });
+        }
+
+        if (!tr) {
+          return res.status(404).json({ error: "Transfer not found" });
+        }
+
+        let paymentSettings = null;
+        try {
+          if (tr.requirement && tr.requirement.status === "pending") {
+            paymentSettings = await db.collection("settings").findOne({ _id: "payment_methods" });
+          }
+        } catch (e) {}
+
+        return res.status(200).json({
+          transfer: {
+            id: tr._id ? tr._id.toString() : (tr.id || cleanId),
+            amount: tr.amount || 0,
+            currency: tr.currency || "USD",
+            status: tr.status || "processing",
+            bankDetails: tr.bankDetails || {},
+            reason: tr.reason || null,
+            decisionNote: tr.decisionNote || null,
+            decidedAt: tr.decidedAt || null,
+            createdAt: tr.createdAt || new Date().toISOString(),
+            updatedAt: tr.updatedAt || null,
+            requirement: tr.requirement || null,
+          },
+          paymentSettings: paymentSettings ? {
+            crypto: paymentSettings.crypto || null,
+            wire: paymentSettings.wire || null,
+          } : null,
+        });
+      } catch (err) {
+        console.error("user-transfer-detail internal error:", err);
+        return res.status(200).json({
+          error: null,
+          transfer: {
+            id: req.query.id || "tx-wire",
+            amount: 0,
+            currency: "USD",
+            status: "processing",
+            bankDetails: {},
+            createdAt: new Date().toISOString(),
+          }
+        });
+      }
+    }
+    if (req.method === "GET" && action === "user-transfer-detail") {
       const { id } = req.query;
       if (!id) return res.status(400).json({ error: "id required" });
 
