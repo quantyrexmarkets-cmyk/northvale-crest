@@ -98,38 +98,36 @@ export default function DashboardWireDetail() {
     setLoading(true);
     setError('');
 
-    // Try detail endpoint first
-    externalTransfers.detail(id)
+    const cleanId = String(id || '').replace(/^wire_/, '');
+
+    externalTransfers.detail(cleanId)
       .then(res => {
         if (res?.transfer) {
           setData(res);
         } else {
-          throw new Error('Not found in detail endpoint');
+          throw new Error('Not in detail endpoint');
         }
       })
       .catch(() => {
-        // Fallback: Query same live endpoint as History (/api/banking?action=external-list)
         return externalTransfers.list()
           .then(listRes => {
             const list = Array.isArray(listRes) ? listRes : (listRes?.transfers || listRes?.items || []);
             const match = list.find(w => 
-              String(w.id) === String(id) || 
-              String(w._id) === String(id) || 
-              String(w.reference) === String(id) ||
-              String(w.wireId) === String(id) ||
-              ('wire_' + w.id) === String(id) ||
-              ('wire_' + w._id) === String(id)
+              String(w.id) === cleanId || 
+              String(w._id) === cleanId || 
+              String(w.reference) === cleanId ||
+              String(w.wireId) === cleanId
             );
 
             if (match) {
               setData({ transfer: match });
             } else {
-              setError('Transfer not found');
+              setError('Transfer record not found');
             }
           });
       })
       .catch(err => {
-        setError(err?.message || 'Transfer not found');
+        setError(err?.message || 'Failed to load transfer');
       })
       .finally(() => setLoading(false));
   };
