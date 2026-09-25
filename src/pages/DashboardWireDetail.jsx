@@ -110,18 +110,42 @@ export default function DashboardWireDetail() {
     }
   };
 
+  const MOCK_WIRES = {
+    'tx-6': {
+      id: 'tx-6',
+      amount: 830000,
+      currency: 'INR',
+      status: 'processing',
+      createdAt: '2026-09-22T09:00:00.000Z',
+      bankDetails: {
+        bankName: 'HDFC Bank',
+        holderName: 'Marisamy',
+        accountNumber: '9115',
+        routingNumber: 'HDFCO000123'
+      },
+      note: 'Personal withdrawal'
+    }
+  };
+
   const load = () => {
     setLoading(true);
     setError('');
     externalTransfers.detail(id)
-      .then(setData)
-      .catch(err => {
-        // Fallback for seeded or cached wires
-        const mock = MOCK_WIRES[id] || MOCK_WIRES['tx-6'];
-        if (mock) {
-          setData({ transfer: mock });
+      .then(res => {
+        if (res?.transfer) {
+          setData(res);
+        } else if (MOCK_WIRES[id]) {
+          setData({ transfer: MOCK_WIRES[id] });
         } else {
-          setError(err?.message || 'Failed to load transfer');
+          setError('Transfer not found');
+        }
+      })
+      .catch(err => {
+        // Only use mock if exact ID matches
+        if (MOCK_WIRES[id]) {
+          setData({ transfer: MOCK_WIRES[id] });
+        } else {
+          setError(err?.message || 'Failed to load transfer details');
         }
       })
       .finally(() => setLoading(false));
