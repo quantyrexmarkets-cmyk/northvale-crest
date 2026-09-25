@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
   Globe2, Bitcoin, ArrowLeftRight, ChevronRight, Loader2,
-  CheckCircle2, Clock, ShieldAlert, XCircle, History as HistoryIcon,
+  CheckCircle2, Clock, ShieldAlert, XCircle, X, History as HistoryIcon,
   ArrowDownLeft, ArrowUpRight, Wallet
 } from 'lucide-react';
 import { externalTransfers, cryptoCashout, transfers as p2p, transactions as txApi } from '../lib/api';
