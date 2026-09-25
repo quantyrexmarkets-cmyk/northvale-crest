@@ -27,12 +27,13 @@ export default async function handler(req, res) {
   const auth = requireAuth(req, res);
   if (!auth) return;
 
-  const db = await getDb();
+  
   const action = req.query.action;
 
   let userId = auth.userId;
   if (typeof userId === 'string' && userId.length === 24 && /^[0-9a-fA-F]{24}$/.test(userId)) {
-    try { userId = new ObjectId(userId); } catch (e) {}
+    try {
+    const db = await getDb(); userId = new ObjectId(userId); } catch (e) {}
   }
 
   try {
