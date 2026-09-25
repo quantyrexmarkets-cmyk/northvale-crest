@@ -1,7 +1,14 @@
 // api/_lib/email.js
 import { Resend } from 'resend';
 
-const resend = new Resend(process.env.RESEND_API_KEY);
+let _resendClient = null;
+function getResendClient() {
+  if (!process.env.RESEND_API_KEY) return null;
+  if (!_resendClient) {
+    _resendClient = new Resend(process.env.RESEND_API_KEY);
+  }
+  return _resendClient;
+}
 
 export const EMAIL_CONFIG = {
   fromName: 'CrownBridge Pro',
@@ -27,6 +34,11 @@ export async function sendEmail({ to, subject, html, text }) {
   }
 
   try {
+    const resend = getResendClient();
+    if (!resend) {
+      console.warn('[email] RESEND_API_KEY missing — skipping email send');
+      return { skipped: true };
+    }
     const result = await resend.emails.send({
       from: `${EMAIL_CONFIG.fromName} <${EMAIL_CONFIG.fromEmail}>`,
       to: Array.isArray(to) ? to : [to],
