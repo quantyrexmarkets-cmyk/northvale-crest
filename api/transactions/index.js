@@ -20,7 +20,9 @@ export default async function handler(req, res) {
     const skip = Math.max(parseInt(req.query.skip) || 0, 0);
     const { from, to, type, category, search } = req.query;
 
-    const filter = { userId };
+    const uObj = typeof auth.userId === "string" ? new ObjectId(auth.userId) : auth.userId;
+    const uStr = auth.userId.toString();
+    const filter = { $or: [{ userId: uObj }, { userId: uStr }] };
 
     // Date range
     if (from || to) {

@@ -5,7 +5,7 @@ import {
   Globe2, Bitcoin, ArrowLeftRight, ChevronRight, Loader2,
   CheckCircle2, Clock, ShieldAlert, XCircle, History as HistoryIcon,
 } from 'lucide-react';
-import { externalTransfers, cryptoCashout, transfers as p2p } from '../lib/api';
+import { externalTransfers, cryptoCashout, transfers as p2p, transactions as txApi } from '../lib/api';
 
 const fmt = (n) => Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -92,7 +92,7 @@ export default function DashboardTransferHistory() {
     })),
     ...members.map(m => ({
       kind: 'member', id: m.accountId || String(Math.random()), amount: m.lastAmount || m.amount || 0, currency: m.currency || 'USD',
-      status: 'completed', requirement: null, createdAt: m.lastAt || m.createdAt || null,
+      status: 'completed', requirement: null, createdAt: m.lastSentAt || m.lastAt || m.createdAt || null,
       title: m.recipientName || 'Member',
       subtitle: m.accountId,
       icon: ArrowLeftRight, iconColor: 'navy',

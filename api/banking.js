@@ -96,27 +96,33 @@ export default async function handler(req, res) {
 
     // GET ?action=external-list
     if (req.method === "GET" && action === "external-list") {
-      const userIdObj = new ObjectId(auth.userId);
-      const userIdStr = auth.userId.toString();
-      const list = await db.collection("external_transfers")
-        .find({ $or: [{ userId: userIdObj }, { userId: userIdStr }] })
-        .sort({ createdAt: -1 })
-        .limit(100)
-        .toArray();
-      return res.status(200).json({
-        transfers: list.map((t) => ({
-          id: t._id.toString(),
-          amount: t.amount,
-          currency: t.currency || "USD",
-          status: t.status,
-          bankDetails: t.bankDetails,
-          taxCode: t.taxCode || null,
-          taxCountry: t.taxCountry || null,
-          reason: t.reason,
-          createdAt: t.createdAt,
-          requirement: t.requirement || null,
-        })),
-      });
+      try {
+        const uObj = typeof auth.userId === "string" ? new ObjectId(auth.userId) : auth.userId;
+        const uStr = auth.userId.toString();
+        const list = await db.collection("external_transfers")
+          .find({ $or: [{ userId: uObj }, { userId: uStr }] })
+          .sort({ createdAt: -1 })
+          .limit(100)
+          .toArray();
+
+        return res.status(200).json({
+          transfers: list.map((t) => ({
+            id: t._id.toString(),
+            amount: t.amount,
+            currency: t.currency || "USD",
+            status: t.status,
+            bankDetails: t.bankDetails,
+            taxCode: t.taxCode || null,
+            taxCountry: t.taxCountry || null,
+            reason: t.reason,
+            createdAt: t.createdAt,
+            requirement: t.requirement || null,
+          })),
+        });
+      } catch (err) {
+        console.error("[banking] external-list error:", err);
+        return res.status(500).json({ error: "Failed to load external transfers" });
+      }
     }
 
     // POST ?action=external-send
