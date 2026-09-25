@@ -22,7 +22,41 @@ export default async function handler(req, res) {
 
     const uObj = typeof auth.userId === "string" ? new ObjectId(auth.userId) : auth.userId;
     const uStr = auth.userId.toString();
-    const filter = { $or: [{ userId: uObj }, { userId: uStr }] };
+
+    const meUser = await db.collection("users").findOne({ _id: uObj }, { projection: { email: 1 } });
+    const meEmail = meUser?.email || null;
+
+    const meAccounts = await db.collection("accounts").find({
+      $or: [{ userId: uObj }, { userId: uStr }]
+    }, { projection: { _id: 1, accountNumber: 1 } }).toArray();
+
+    const accIds = meAccounts.map(a => a._id);
+    const accStrs = meAccounts.map(a => a._id.toString());
+    const accNums = meAccounts.map(a => a.accountNumber).filter(Boolean);
+
+    const userOrConditions = [
+      { userId: uObj },
+      { userId: uStr },
+      { fromUserId: uObj },
+      { fromUserId: uStr },
+      { toUserId: uObj },
+      { toUserId: uStr },
+    ];
+
+    if (meEmail) {
+      userOrConditions.push(
+        { userEmail: meEmail },
+        { email: meEmail },
+        { userEmail: meEmail.toLowerCase() },
+        { email: meEmail.toLowerCase() }
+      );
+    }
+
+    accIds.forEach(id => userOrConditions.push({ accountId: id }, { fromAccountId: id }, { toAccountId: id }));
+    accStrs.forEach(idStr => userOrConditions.push({ accountId: idStr }, { fromAccountId: idStr }, { toAccountId: idStr }));
+    accNums.forEach(num => userOrConditions.push({ accountNumber: num }, { fromAccountNumber: num }, { toAccountNumber: num }));
+
+    const filter = { $or: userOrConditions };
 
     // Date range
     if (from || to) {

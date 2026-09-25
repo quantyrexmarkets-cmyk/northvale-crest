@@ -4,9 +4,9 @@ import { motion } from 'framer-motion';
 import {
   Globe2, Bitcoin, ArrowLeftRight, ChevronRight, Loader2,
   CheckCircle2, Clock, ShieldAlert, XCircle, History as HistoryIcon,
-  ArrowDownLeft, ArrowUpRight
+  ArrowDownLeft, ArrowUpRight, Wallet
 } from 'lucide-react';
-import { externalTransfers, cryptoCashout, transfers as p2p } from '../lib/api';
+import { externalTransfers, cryptoCashout, transfers as p2p, transactions as txApi } from '../lib/api';
 
 const fmt = (n) => Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -61,6 +61,7 @@ export default function DashboardTransferHistory() {
   const [wires, setWires] = useState([]);
   const [cashouts, setCashouts] = useState([]);
   const [members, setMembers] = useState([]);
+  const [generalTxs, setGeneralTxs] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -69,13 +70,16 @@ export default function DashboardTransferHistory() {
       externalTransfers.list(),
       cryptoCashout.list(),
       p2p.myTransfers(),
-    ]).then(([w, c, m]) => {
+      txApi.list({ limit: 100 }),
+    ]).then(([w, c, m, t]) => {
       if (w.status === 'fulfilled') setWires(w.value?.transfers || []);
       if (c.status === 'fulfilled') setCashouts(c.value?.cashouts || []);
       if (m.status === 'fulfilled') setMembers(m.value?.transfers || []);
+      if (t.status === 'fulfilled') setGeneralTxs(t.value?.transactions || t.value?.items || []);
     }).finally(() => setLoading(false));
   }, []);
 
+  // Map wire transfers
   const wireItems = wires.map(w => ({
     kind: 'wire',
     id: 'wire_' + w.id,
@@ -84,13 +88,14 @@ export default function DashboardTransferHistory() {
     status: w.status,
     requirement: w.requirement,
     createdAt: w.createdAt,
-    title: w.bankDetails?.holderName || 'Bank Recipient',
+    title: w.bankDetails?.holderName || 'Bank Transfer',
     subtitle: w.bankDetails?.bankName || 'Wire Transfer',
     icon: Globe2,
     iconColor: 'purple',
     link: `/dashboard/wires/${w.id}`,
   }));
 
+  // Map crypto cashouts
   const cryptoItems = cashouts.map(c => ({
     kind: 'crypto',
     id: 'crypto_' + c.id,
@@ -106,6 +111,7 @@ export default function DashboardTransferHistory() {
     link: null,
   }));
 
+  // Map member transfers
   const memberItems = members.map(m => ({
     kind: 'member',
     id: 'member_' + m.id,
@@ -121,7 +127,40 @@ export default function DashboardTransferHistory() {
     link: null,
   }));
 
-  const allItems = [...wireItems, ...cryptoItems, ...memberItems].sort((a, b) => {
+  // Map general ledger transactions as fallbacks for any activity not covered above
+  const wireIds = new Set(wires.map(w => w.id));
+  const cryptoIds = new Set(cashouts.map(c => c.id));
+  const memberIds = new Set(members.map(m => m.id));
+
+  const fallbackItems = generalTxs
+    .filter(t => {
+      const idStr = t.id || t._id;
+      if (t.externalTransferId && wireIds.has(t.externalTransferId.toString())) return false;
+      if (t.cryptoCashoutId && cryptoIds.has(t.cryptoCashoutId.toString())) return false;
+      if (t.transferId && memberIds.has(t.transferId.toString())) return false;
+      return true;
+    })
+    .map(t => {
+      const isWire = t.category === 'wire' || t.externalTransferId;
+      const isCrypto = t.category === 'crypto' || t.cryptoCashoutId;
+      const isCredit = t.type === 'credit';
+      return {
+        kind: isWire ? 'wire' : isCrypto ? 'crypto' : 'member',
+        id: 'gtx_' + (t.id || t._id || Math.random()),
+        amount: t.amount,
+        currency: t.currency || 'USD',
+        status: t.status || 'completed',
+        requirement: null,
+        createdAt: t.createdAt,
+        title: t.merchant || (isCredit ? 'Account Deposit' : 'Account Transfer'),
+        subtitle: t.note || (isCredit ? 'Funds Credited' : 'Funds Debited'),
+        icon: isWire ? Globe2 : isCrypto ? Bitcoin : isCredit ? ArrowDownLeft : ArrowUpRight,
+        iconColor: isWire ? 'purple' : isCrypto ? 'gold' : isCredit ? 'green' : 'navy',
+        link: t.externalTransferId ? `/dashboard/wires/${t.externalTransferId}` : null,
+      };
+    });
+
+  const allItems = [...wireItems, ...cryptoItems, ...memberItems, ...fallbackItems].sort((a, b) => {
     const timeA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
     const timeB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
     return (isNaN(timeB) ? 0 : timeB) - (isNaN(timeA) ? 0 : timeA);

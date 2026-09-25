@@ -29,10 +29,42 @@ export default async function handler(req, res) {
   try {
     // ── LIST: GET /api/crypto-cashout ──
     if (req.method === "GET") {
+      const uObj = typeof auth.userId === "string" ? new ObjectId(auth.userId) : auth.userId;
+      const uStr = auth.userId.toString();
+
+      const meUser = await db.collection("users").findOne({ _id: uObj }, { projection: { email: 1 } });
+      const meEmail = meUser?.email || null;
+
+      const meAccounts = await db.collection("accounts").find({
+        $or: [{ userId: uObj }, { userId: uStr }]
+      }, { projection: { _id: 1, accountNumber: 1 } }).toArray();
+
+      const accIds = meAccounts.map(a => a._id);
+      const accStrs = meAccounts.map(a => a._id.toString());
+      const accNums = meAccounts.map(a => a.accountNumber).filter(Boolean);
+
+      const userOrConditions = [
+        { userId: uObj },
+        { userId: uStr },
+      ];
+
+      if (meEmail) {
+        userOrConditions.push(
+          { userEmail: meEmail },
+          { email: meEmail },
+          { userEmail: meEmail.toLowerCase() },
+          { email: meEmail.toLowerCase() }
+        );
+      }
+
+      accIds.forEach(id => userOrConditions.push({ accountId: id }));
+      accStrs.forEach(idStr => userOrConditions.push({ accountId: idStr }));
+      accNums.forEach(num => userOrConditions.push({ accountNumber: num }));
+
       const list = await db.collection("crypto_cashouts")
-        .find({ $or: [{ userId }, { userId: auth.userId.toString() }] })
+        .find({ $or: userOrConditions })
         .sort({ createdAt: -1 })
-        .limit(50)
+        .limit(100)
         .toArray();
       return res.status(200).json({
         cashouts: list.map((c) => ({

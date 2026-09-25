@@ -25,13 +25,46 @@ export default async function handler(req, res) {
       const meId = new ObjectId(auth.userId);
       const meStr = auth.userId.toString();
 
+      const meUser = await db.collection("users").findOne({ _id: meId }, { projection: { email: 1 } });
+      const meEmail = meUser?.email || null;
+
+      const meAccounts = await db.collection("accounts").find({
+        $or: [{ userId: meId }, { userId: meStr }]
+      }, { projection: { _id: 1, accountNumber: 1 } }).toArray();
+
+      const accIds = meAccounts.map(a => a._id);
+      const accStrs = meAccounts.map(a => a._id.toString());
+      const accNums = meAccounts.map(a => a.accountNumber).filter(Boolean);
+
+      const userOrConditions = [
+        { userId: meId },
+        { userId: meStr },
+        { fromUserId: meId },
+        { toUserId: meId },
+        { fromUserId: meStr },
+        { toUserId: meStr },
+      ];
+
+      if (meEmail) {
+        userOrConditions.push(
+          { email: meEmail }, { userEmail: meEmail },
+          { senderEmail: meEmail }, { recipientEmail: meEmail },
+          { email: meEmail.toLowerCase() }, { userEmail: meEmail.toLowerCase() }
+        );
+      }
+
+      accIds.forEach(id => {
+        userOrConditions.push({ accountId: id }, { fromAccountId: id }, { toAccountId: id });
+      });
+      accStrs.forEach(idStr => {
+        userOrConditions.push({ accountId: idStr }, { fromAccountId: idStr }, { toAccountId: idStr });
+      });
+      accNums.forEach(num => {
+        userOrConditions.push({ accountNumber: num }, { fromAccountNumber: num }, { toAccountNumber: num });
+      });
+
       const list = await db.collection("transfers").find({
-        $or: [
-          { fromUserId: meId },
-          { toUserId: meId },
-          { fromUserId: meStr },
-          { toUserId: meStr },
-        ]
+        $or: userOrConditions
       }).sort({ createdAt: -1 }).limit(100).toArray();
 
       return res.status(200).json({
