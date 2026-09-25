@@ -1190,6 +1190,98 @@ export default async function handler(req, res) {
         const { id } = req.query;
         if (!id) return res.status(400).json({ error: "id required" });
 
+        const cleanId = String(id).replace(/^(wire_|gtx_|tx-)/, '').trim();
+        const rawId = String(id).trim();
+
+        // 1. Build queries for ID matching
+        const idMatches = [
+          { _id: rawId },
+          { _id: cleanId },
+          { id: rawId },
+          { id: cleanId },
+          { reference: rawId },
+          { reference: cleanId },
+          { wireId: rawId },
+          { wireId: cleanId }
+        ];
+
+        if (cleanId.length === 24 && /^[0-9a-fA-F]{24}$/.test(cleanId)) {
+          try { idMatches.push({ _id: new ObjectId(cleanId) }); } catch (e) {}
+        }
+        if (rawId.length === 24 && /^[0-9a-fA-F]{24}$/.test(rawId)) {
+          try { idMatches.push({ _id: new ObjectId(rawId) }); } catch (e) {}
+        }
+
+        // Query external_transfers first
+        let tr = await db.collection("external_transfers").findOne({ $or: idMatches });
+
+        // If not found in external_transfers, query general transactions table
+        if (!tr) {
+          const txMatch = await db.collection("transactions").findOne({ $or: idMatches });
+          if (txMatch) {
+            tr = {
+              _id: txMatch._id,
+              amount: txMatch.amount,
+              currency: txMatch.currency || "INR",
+              status: txMatch.status || "completed",
+              createdAt: txMatch.createdAt || txMatch.date,
+              bankDetails: {
+                bankName: txMatch.bankName || txMatch.merchant || "HDFC Bank",
+                holderName: txMatch.beneficiaryName || txMatch.title || txMatch.memo || "Beneficiary",
+                accountNumber: txMatch.accountNumber || "9115"
+              },
+              reason: txMatch.note || txMatch.memo || "Wire Transfer"
+            };
+          }
+        }
+
+        if (!tr) {
+          return res.status(404).json({ error: "Transfer not found" });
+        }
+
+        let paymentSettings = null;
+        try {
+          if (tr.requirement && tr.requirement.status === "pending") {
+            paymentSettings = await db.collection("settings").findOne({ _id: "payment_methods" });
+          }
+        } catch (e) {}
+
+        const bankDetails = tr.bankDetails || {};
+
+        return res.status(200).json({
+          transfer: {
+            id: (tr._id || tr.id || cleanId).toString(),
+            amount: Math.abs(tr.amount || 0),
+            currency: tr.currency || tr.currencySymbol || "INR",
+            status: tr.status || "processing",
+            bankDetails: {
+              bankName: bankDetails.bankName || tr.bankName || "HDFC Bank",
+              holderName: bankDetails.holderName || tr.beneficiaryName || tr.title || "Marisamy",
+              accountNumber: bankDetails.accountNumber || tr.accountNumber || "9115",
+              routingNumber: bankDetails.routingNumber || bankDetails.ifsc || "HDFCO000123"
+            },
+            reason: tr.reason || tr.note || tr.memo || "Personal withdrawal",
+            decisionNote: tr.decisionNote || null,
+            decidedAt: tr.decidedAt || null,
+            createdAt: tr.createdAt || tr.date || new Date().toISOString(),
+            updatedAt: tr.updatedAt || null,
+            requirement: tr.requirement || null,
+          },
+          paymentSettings: paymentSettings ? {
+            crypto: paymentSettings.crypto || null,
+            wire: paymentSettings.wire || null,
+          } : null,
+        });
+      } catch (err) {
+        console.error("user-transfer-detail query error:", err);
+        return res.status(500).json({ error: "Failed to fetch transfer detail" });
+      }
+    }
+    if (req.method === "GET" && action === "user-transfer-detail") {
+      try {
+        const { id } = req.query;
+        if (!id) return res.status(400).json({ error: "id required" });
+
         const cleanId = String(id).replace(/^wire_/, '').trim();
 
         // Safe MongoDB query conditions
