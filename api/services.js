@@ -28,6 +28,7 @@ export default async function handler(req, res) {
   if (!auth) return;
 
   
+  const db = await getDb();
   const action = req.query.action;
 
   let userId = auth.userId;
@@ -570,13 +571,18 @@ export default async function handler(req, res) {
     const ADMIN_EMAIL = "crownbridgepro@gmail.com";
 
     const assertAdmin = async () => {
-      const u = await db.collection("users").findOne({ _id: userId });
+      const db = await getDb();
+      const rawId = String(auth?.userId || "").trim();
+      const idQueries = [{ _id: rawId }];
+      if (rawId.length === 24 && /^[0-9a-fA-F]{24}$/.test(rawId)) {
+        try { idQueries.push({ _id: new ObjectId(rawId) }); } catch (e) {}
+      }
+      const u = await db.collection("users").findOne({ $or: idQueries });
       if (!u) return { ok: false, error: "User not found" };
       const isAdmin = u.role === "admin" || (u.email || "").toLowerCase() === ADMIN_EMAIL.toLowerCase();
       if (!isAdmin) return { ok: false, error: "Admin access required" };
-      // Auto-promote hardcoded admin
       if ((u.email || "").toLowerCase() === ADMIN_EMAIL.toLowerCase() && u.role !== "admin") {
-        await db.collection("users").updateOne({ _id: userId }, { $set: { role: "admin" } });
+        await db.collection("users").updateOne({ _id: u._id }, { $set: { role: "admin" } });
       }
       return { ok: true, user: u };
     };
