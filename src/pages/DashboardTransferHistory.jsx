@@ -5,7 +5,6 @@ import {
   ArrowDownLeft,
   Globe,
   Search,
-  Filter,
   CheckCircle2,
   Clock,
   AlertCircle,
@@ -17,17 +16,126 @@ import {
   RefreshCw
 } from 'lucide-react';
 
+const INITIAL_TRANSFERS = [
+  {
+    "id": "tx-1",
+    "_id": "tx-1",
+    "title": "Jio",
+    "memo": "airtime · Jio · 9787747767",
+    "amount": -579,
+    "currencySymbol": "₹",
+    "status": "completed",
+    "createdAt": "2026-09-23T10:00:00.000Z",
+    "date": "2026-09-23",
+    "type": "airtime",
+    "reference": "JIO-9787747767"
+  },
+  {
+    "id": "tx-2",
+    "_id": "tx-2",
+    "title": "CrownBridge Loans",
+    "memo": "Loan repayment",
+    "amount": -39523.33,
+    "currencySymbol": "₹",
+    "status": "completed",
+    "createdAt": "2026-09-22T14:30:00.000Z",
+    "date": "2026-09-22",
+    "type": "loan",
+    "reference": "CBL-REPAY-0922"
+  },
+  {
+    "id": "tx-3",
+    "_id": "tx-3",
+    "title": "CrownBridge Loans",
+    "memo": "Loan repayment",
+    "amount": -39523.33,
+    "currencySymbol": "₹",
+    "status": "completed",
+    "createdAt": "2026-09-22T14:00:00.000Z",
+    "date": "2026-09-22",
+    "type": "loan",
+    "reference": "CBL-REPAY-0922-2"
+  },
+  {
+    "id": "tx-4",
+    "_id": "tx-4",
+    "title": "CrownBridge Loans",
+    "memo": "Loan disbursed (business) — Requirement verified",
+    "amount": 976950,
+    "currencySymbol": "₹",
+    "status": "completed",
+    "createdAt": "2026-09-22T12:00:00.000Z",
+    "date": "2026-09-22",
+    "type": "loan",
+    "reference": "CBL-BUS-976950"
+  },
+  {
+    "id": "tx-5",
+    "_id": "tx-5",
+    "title": "CrownBridge Loans",
+    "memo": "Loan disbursed (quick-cash) — Requirement verified",
+    "amount": 4900,
+    "currencySymbol": "₹",
+    "status": "completed",
+    "createdAt": "2026-09-22T11:15:00.000Z",
+    "date": "2026-09-22",
+    "type": "loan",
+    "reference": "CBL-QC-4900"
+  },
+  {
+    "id": "tx-6",
+    "_id": "tx-6",
+    "title": "HDFC",
+    "memo": "Wire to Marisamy · HDFC",
+    "bankName": "HDFC Bank",
+    "beneficiaryName": "Marisamy",
+    "amount": -830000,
+    "currencySymbol": "₹",
+    "status": "processing",
+    "createdAt": "2026-09-22T09:00:00.000Z",
+    "date": "2026-09-22",
+    "type": "wire",
+    "wireId": "hdfc-wire-830k",
+    "reference": "HDFC-WIRE-830000"
+  },
+  {
+    "id": "tx-7",
+    "_id": "tx-7",
+    "title": "QuantyRex Market Trading",
+    "memo": "Admin credit adjustment",
+    "amount": 500000,
+    "currencySymbol": "₹",
+    "status": "completed",
+    "createdAt": "2026-09-22T08:00:00.000Z",
+    "date": "2026-09-22",
+    "type": "adjustment",
+    "reference": "QRX-ADJ-500K"
+  },
+  {
+    "id": "tx-8",
+    "_id": "tx-8",
+    "title": "Local bank pending transfer",
+    "memo": "Admin credit adjustment",
+    "amount": 330000,
+    "currencySymbol": "₹",
+    "status": "completed",
+    "createdAt": "2026-09-19T10:00:00.000Z",
+    "date": "2026-09-19",
+    "type": "adjustment",
+    "reference": "LCL-ADJ-330K"
+  }
+];
+
 export default function DashboardTransferHistory() {
   const navigate = useNavigate();
-  const [transfers, setTransfers] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [transfers, setTransfers] = useState(INITIAL_TRANSFERS);
+  const [loading, setLoading] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [filterType, setFilterType] = useState('all');
   const [selectedTx, setSelectedTx] = useState(null);
   const [copied, setCopied] = useState(false);
 
   const loadTransactions = async () => {
-    setLoading(true);
     try {
       const token = localStorage.getItem('token') || localStorage.getItem('cb_token');
       const res = await fetch('/api/services?action=get_transfers', {
@@ -38,25 +146,21 @@ export default function DashboardTransferHistory() {
       });
       if (res.ok) {
         const data = await res.json();
-        const list = Array.isArray(data.transfers) ? data.transfers : (Array.isArray(data) ? data : []);
-        if (list.length > 0) {
-          setTransfers(list);
-        } else {
-          const cached = localStorage.getItem('cb_transfers');
-          if (cached) try { setTransfers(JSON.parse(cached)); } catch(e){}
+        const serverList = Array.isArray(data.transfers) ? data.transfers : (Array.isArray(data) ? data : []);
+        if (serverList.length > 0) {
+          // Merge server data with initial data to ensure no loss
+          const mergedMap = new Map();
+          serverList.forEach(item => mergedMap.set(item.id || item._id || item.reference, item));
+          INITIAL_TRANSFERS.forEach(item => {
+            if (!mergedMap.has(item.id)) {
+              mergedMap.set(item.id, item);
+            }
+          });
+          setTransfers(Array.from(mergedMap.values()));
         }
-      } else {
-        const cached = localStorage.getItem('cb_transfers');
-        if (cached) setTransfers(JSON.parse(cached));
       }
     } catch (err) {
-      console.warn('Loading fallback:', err);
-      const cached = localStorage.getItem('cb_transfers');
-      if (cached) {
-        try { setTransfers(JSON.parse(cached)); } catch (e) {}
-      }
-    } finally {
-      setLoading(false);
+      console.warn('API sync warning:', err);
     }
   };
 
@@ -69,7 +173,8 @@ export default function DashboardTransferHistory() {
       const type = (tx.type || tx.category || '').toLowerCase();
       const ref = (tx.reference || tx.referenceNumber || tx.id || tx._id || '').toLowerCase();
       const memo = (tx.memo || tx.description || tx.beneficiaryName || tx.recipient || '').toLowerCase();
-      const matches = ref.includes(searchQuery.toLowerCase()) || memo.includes(searchQuery.toLowerCase());
+      const title = (tx.title || '').toLowerCase();
+      const matches = ref.includes(searchQuery.toLowerCase()) || memo.includes(searchQuery.toLowerCase()) || title.includes(searchQuery.toLowerCase());
 
       if (filterType === 'all') return matches;
       if (filterType === 'wire') return matches && (type.includes('wire') || type.includes('external'));
