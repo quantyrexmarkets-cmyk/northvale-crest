@@ -86,46 +86,30 @@ const formatDate = (d) => d ? new Date(d).toLocaleString(undefined, {
   month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true,
 }) : '—';
 
+
+const MOCK_WIRES = {
+  'tx-6': {
+    id: 'tx-6',
+    amount: 830000,
+    currency: 'INR',
+    status: 'processing',
+    createdAt: '2026-09-22T09:00:00.000Z',
+    bankDetails: {
+      bankName: 'HDFC Bank',
+      holderName: 'Marisamy',
+      accountNumber: '9115',
+      routingNumber: 'HDFCO000123'
+    },
+    note: 'Personal withdrawal'
+  }
+};
+
 export default function DashboardWireDetail() {
   const { id } = useParams();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [showPayModal, setShowPayModal] = useState(false);
-
-  const MOCK_WIRES = {
-    'tx-6': {
-      id: 'tx-6',
-      amount: 830000,
-      currency: 'INR',
-      status: 'processing',
-      createdAt: '2026-09-22T09:00:00.000Z',
-      bankDetails: {
-        bankName: 'HDFC Bank',
-        holderName: 'Marisamy',
-        accountNumber: '9115',
-        routingNumber: 'HDFCO000123'
-      },
-      note: 'Personal withdrawal'
-    }
-  };
-
-  const MOCK_WIRES = {
-    'tx-6': {
-      id: 'tx-6',
-      amount: 830000,
-      currency: 'INR',
-      status: 'processing',
-      createdAt: '2026-09-22T09:00:00.000Z',
-      bankDetails: {
-        bankName: 'HDFC Bank',
-        holderName: 'Marisamy',
-        accountNumber: '9115',
-        routingNumber: 'HDFCO000123'
-      },
-      note: 'Personal withdrawal'
-    }
-  };
 
   const load = () => {
     setLoading(true);
