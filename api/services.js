@@ -16,7 +16,7 @@ import { depositConfirmedEmail } from "./_lib/emailTemplates/depositConfirmed.js
 import { accountApprovedEmail } from "./_lib/emailTemplates/accountApproved.js";
 import { twoFactorChangedEmail } from "./_lib/emailTemplates/twoFactorChanged.js";
 import bcrypt from "bcryptjs";
-import { COMPLIANCE_FEES } from "../src/lib/feeTypes.js";
+import { COMPLIANCE_FEES } from "./_lib/feeTypes.js";
 
 export default async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Origin", "*");
