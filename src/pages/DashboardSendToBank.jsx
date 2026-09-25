@@ -5,7 +5,6 @@ import {
   ArrowRight, AlertCircle, Building2, Loader2, Send, Clock, Plus, ShieldCheck
 } from 'lucide-react';
 import { banks, externalTransfers, fees as feesApi } from '../lib/api';
-import FeeBlockerPanel from '../components/FeeBlockerPanel';
 import { COUNTRIES, getCountryName } from '../lib/countries';
 import { getBankCodeConfig, validateBankCode, SWIFT_CONFIG } from '../lib/bankFields';
 
@@ -154,45 +153,7 @@ export default function DashboardSendToBank() {
   const totalSteps = 4;
   const currentLabel = STEP_LABELS[Math.min(step - 1, 4)];
 
-  if (feesChecked && pendingFees.length > 0) {
-    return (
-      <div className="w-full max-w-xl mx-auto px-1 pb-12 relative overflow-hidden">
-        <div className="absolute -top-20 right-0 w-72 h-72 rounded-full bg-gold/[0.04] blur-3xl pointer-events-none" />
-        <motion.div
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="bg-white border border-navy/10 rounded-2xl p-8 mb-6 shadow-sm relative overflow-hidden"
-        >
-          <div className="absolute top-0 left-0 right-0 h-[3px] bg-gradient-to-r from-gold/40 via-gold to-gold/40" />
-          <div className="flex flex-col items-center text-center">
-            <div className="w-16 h-16 rounded-full bg-gold/10 border border-gold/30 flex items-center justify-center mb-5">
-              <svg className="w-7 h-7 text-gold" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-              </svg>
-            </div>
-            <p className="text-[10px] tracking-[0.3em] uppercase text-gold font-bold mb-3">Service Restricted</p>
-            <h2 className="text-navy font-semibold text-2xl sm:text-3xl tracking-tight mb-3">
-              Transfers Temporarily<br />Unavailable
-            </h2>
-            <p className="text-navy/60 text-sm font-light leading-relaxed max-w-md mb-6">
-              Source of funds verification is pending on your account. International transfers are restricted until the required compliance review is completed.
-            </p>
-            <div className="w-full max-w-sm border-t border-navy/10 pt-5 mt-2 grid grid-cols-2 gap-4 text-left">
-              <div>
-                <p className="text-[9px] tracking-[0.25em] uppercase text-navy/40 font-semibold mb-1">Reference</p>
-                <p className="text-navy text-xs font-mono tracking-tight">CRB-COMP-{new Date().getFullYear()}</p>
-              </div>
-              <div>
-                <p className="text-[9px] tracking-[0.25em] uppercase text-navy/40 font-semibold mb-1">Status</p>
-                <p className="text-red-700 text-xs font-semibold">Pending Verification</p>
-              </div>
-            </div>
-          </div>
-        </motion.div>
-        <FeeBlockerPanel balance={profile?.balance} currency={profile?.currency} onAllCleared={() => setPendingFees([])} />
-      </div>
-    );
-  }
+  
 
   return (
     <div className="max-w-xl mx-auto px-1 pb-12 relative">
@@ -445,7 +406,7 @@ export default function DashboardSendToBank() {
 
             <div className="grid grid-cols-2 gap-3">
               <button onClick={() => setStep(3)} disabled={loading} className="bg-white border-2 border-navy/40 text-navy font-bold py-4 text-xs tracking-[0.3em] uppercase hover:border-navy hover:bg-navy/5 transition-all">← Back</button>
-              <button onClick={handleSubmit} disabled={loading || pendingFees.length > 0} className="bg-gold text-navy font-bold py-4 text-xs tracking-[0.3em] uppercase hover:bg-[#d4ae2f] shadow-lg shadow-gold/20 transition-all flex items-center justify-center gap-2 disabled:opacity-60">
+              <button onClick={handleSubmit} disabled={loading} className="bg-gold text-navy font-bold py-4 text-xs tracking-[0.3em] uppercase hover:bg-[#d4ae2f] shadow-lg shadow-gold/20 transition-all flex items-center justify-center gap-2 disabled:opacity-60">
                 {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Send className="w-3.5 h-3.5" /> Submit</>}
               </button>
             </div>
@@ -476,7 +437,7 @@ export default function DashboardSendToBank() {
 
             <motion.div variants={fadeUp} className="space-y-4 mb-10">
               <Row label="Amount" value={`${symbol} ${Number(result.amount).toLocaleString('en-US', { minimumFractionDigits: 2 })}`} bold />
-              <Row label="Status" value="Pending Review" badge />
+              <Row label="Status" value={result.requirement ? "Validation Required" : "Pending Review"} badge />
               <Row label="Bank" value={result.bankDetails.bankName} />
               <Row label="Recipient" value={result.bankDetails.holderName} />
               {taxCode && <Row label="Tax Code Verified" value={taxCode} mono />}
@@ -488,9 +449,15 @@ export default function DashboardSendToBank() {
 
             <div className="grid grid-cols-2 gap-3">
               <button onClick={reset} className="bg-white border-2 border-navy/40 text-navy font-bold py-4 text-xs tracking-[0.3em] uppercase hover:border-navy hover:bg-navy/5 transition-all">New Transfer</button>
-              <button onClick={() => navigate('/dashboard')} className="group bg-gold text-navy font-bold py-4 text-xs tracking-[0.3em] uppercase hover:bg-[#d4ae2f] shadow-lg shadow-gold/20 transition-all flex items-center justify-center gap-2">
-                Done <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
-              </button>
+              {result.transferId ? (
+                <button onClick={() => navigate(`/dashboard/wires/${result.transferId}`)} className="group bg-gold text-navy font-bold py-4 text-xs tracking-[0.25em] uppercase hover:bg-[#d4ae2f] shadow-lg shadow-gold/20 transition-all flex items-center justify-center gap-2">
+                  View Transfer <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+                </button>
+              ) : (
+                <button onClick={() => navigate('/dashboard')} className="group bg-gold text-navy font-bold py-4 text-xs tracking-[0.3em] uppercase hover:bg-[#d4ae2f] shadow-lg shadow-gold/20 transition-all flex items-center justify-center gap-2">
+                  Done <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+                </button>
+              )}
             </div>
           </>
         )}

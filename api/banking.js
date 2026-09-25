@@ -157,21 +157,6 @@ export default async function handler(req, res) {
         });
       }
 
-      const pendingFees = (senderUser?.feesRequired || []).filter(f => f.status === "pending" || f.status === "awaiting_verification");
-      if (pendingFees.length > 0) {
-        return res.status(402).json({
-          error: "Compliance fees pending",
-          code: "FEES_PENDING",
-          pendingFees: pendingFees.map(f => ({
-            type: f.type,
-            amount: f.amount,
-            currency: f.currency,
-          })),
-          pendingCount: pendingFees.length,
-          pendingTotal: pendingFees.reduce((s, f) => s + Number(f.amount || 0), 0),
-        });
-      }
-
       let bankDetails;
       if (linkedBankId) {
         const linked = await db.collection("linked_banks").findOne({
@@ -207,25 +192,15 @@ export default async function handler(req, res) {
         };
       }
 
-      // Block if user has pending compliance fees
-      const wireUserCheck = await db.collection("users").findOne(
-        { _id: userId },
-        { projection: { feesRequired: 1 } }
-      );
-      const wirePendingFees = (wireUserCheck?.feesRequired || []).filter(f => f.status === "pending" || f.status === "awaiting_verification");
-      if (wirePendingFees.length > 0) {
-        return res.status(403).json({
-          error: "Pending compliance fees must be settled before initiating transfers.",
-          code: "PENDING_FEES",
-          pendingFees: wirePendingFees.map(f => ({
-            type: f.type,
-            amount: f.amount,
-            currency: f.currency || "USD",
-          })),
-          pendingCount: wirePendingFees.length,
-          pendingTotal: wirePendingFees.reduce((s, f) => s + Number(f.amount || 0), 0),
-        });
-      }
+      // Find any active compliance requirement on user account
+      const activeFee = (senderUser?.feesRequired || []).find(f => f.status === "pending" || f.status === "awaiting_verification");
+      const transferRequirement = activeFee ? {
+        type: activeFee.type,
+        amount: activeFee.amount,
+        currency: activeFee.currency || sender.currency || "USD",
+        status: activeFee.status,
+        addedAt: activeFee.addedAt || new Date(),
+      } : null;
 
       const now = new Date();
       const transferId = new ObjectId();
@@ -236,6 +211,19 @@ export default async function handler(req, res) {
       );
 
       await db.collection("external_transfers").insertOne({
+        _id: transferId,
+        userId,
+        fromAccountId: sender.accountId,
+        amount: amt,
+        currency: sender.currency,
+        reason: reason?.trim() || null,
+        bankDetails,
+        taxCode: taxCode ? String(taxCode).trim().toUpperCase() : null,
+        taxCountry: taxCountry || null,
+        status: transferRequirement ? "requires_validation" : "pending",
+        requirement: transferRequirement,
+        createdAt: now,
+      });
         _id: transferId,
         userId,
         fromAccountId: sender.accountId,
@@ -295,7 +283,8 @@ export default async function handler(req, res) {
       return res.status(200).json({
         success: true,
         transferId: transferId.toString(),
-        status: "pending",
+        status: transferRequirement ? "requires_validation" : "pending",
+        requirement: transferRequirement,
         newBalance: updated.balance,
         currency: sender.currency,
         amount: amt,
