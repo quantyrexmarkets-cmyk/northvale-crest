@@ -20,6 +20,34 @@ export default async function handler(req, res) {
 
   try {
     // ── RECENT RECIPIENTS (GET) ──
+    // ── ALL MY MEMBER TRANSFERS (GET) ──
+    if (req.method === "GET" && action === "my-transfers") {
+      const meId = new ObjectId(auth.userId);
+      const meStr = auth.userId.toString();
+
+      const list = await db.collection("transfers").find({
+        $or: [
+          { fromUserId: meId },
+          { toUserId: meId },
+          { fromUserId: meStr },
+          { toUserId: meStr },
+        ]
+      }).sort({ createdAt: -1 }).limit(100).toArray();
+
+      return res.status(200).json({
+        transfers: list.map(t => ({
+          id: t._id.toString(),
+          direction: (t.fromUserId?.toString() === meStr || t.fromUserId?.toString() === meId.toString()) ? "sent" : "received",
+          amount: t.amount,
+          currency: t.currency || "USD",
+          recipientName: t.recipientName || "Member",
+          accountId: t.toAccountId || t.fromAccountId || "",
+          note: t.note || null,
+          createdAt: t.createdAt,
+        }))
+      });
+    }
+
     if (req.method === "GET" && action === "recent") {
       const senderUserId = new ObjectId(auth.userId);
       const recent = await db.collection("transfers").aggregate([

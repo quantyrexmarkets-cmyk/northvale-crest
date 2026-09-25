@@ -4,8 +4,9 @@ import { motion } from 'framer-motion';
 import {
   Globe2, Bitcoin, ArrowLeftRight, ChevronRight, Loader2,
   CheckCircle2, Clock, ShieldAlert, XCircle, History as HistoryIcon,
+  ArrowDownLeft, ArrowUpRight
 } from 'lucide-react';
-import { externalTransfers, cryptoCashout, transfers as p2p, transactions as txApi } from '../lib/api';
+import { externalTransfers, cryptoCashout, transfers as p2p } from '../lib/api';
 
 const fmt = (n) => Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -30,12 +31,13 @@ function statusMeta(status, requirement) {
     case 'validation_submitted':
       return { label: 'Validation Under Review', color: 'blue', icon: Clock };
     case 'completed':
+    case 'approved':
       return { label: 'Completed', color: 'green', icon: CheckCircle2 };
     case 'rejected':
     case 'failed':
       return { label: 'Rejected', color: 'red', icon: XCircle };
     default:
-      return { label: status || 'Unknown', color: 'gray', icon: Clock };
+      return { label: status || 'Completed', color: 'green', icon: CheckCircle2 };
   }
 }
 
@@ -51,6 +53,7 @@ const iconBg = {
   purple: 'bg-purple-100 text-purple-700 border-purple-200',
   gold: 'bg-gold/15 text-gold border-gold/30',
   navy: 'bg-navy/10 text-navy border-navy/20',
+  green: 'bg-green-100 text-green-700 border-green-200',
 };
 
 export default function DashboardTransferHistory() {
@@ -65,54 +68,69 @@ export default function DashboardTransferHistory() {
     Promise.allSettled([
       externalTransfers.list(),
       cryptoCashout.list(),
-      p2p.recent(),
+      p2p.myTransfers(),
     ]).then(([w, c, m]) => {
       if (w.status === 'fulfilled') setWires(w.value?.transfers || []);
       if (c.status === 'fulfilled') setCashouts(c.value?.cashouts || []);
-      if (m.status === 'fulfilled') setMembers((m.value?.recipients || []).slice(0, 20));
+      if (m.status === 'fulfilled') setMembers(m.value?.transfers || []);
     }).finally(() => setLoading(false));
   }, []);
 
-  const allItems = [
-    ...wires.map(w => ({
-      kind: 'wire', id: w.id, amount: w.amount, currency: w.currency,
-      status: w.status, requirement: w.requirement, createdAt: w.createdAt,
-      title: w.bankDetails?.holderName || 'Recipient',
-      subtitle: w.bankDetails?.bankName || 'Bank transfer',
-      icon: Globe2, iconColor: 'purple',
-      link: `/dashboard/wires/${w.id}`,
-    })),
-    ...cashouts.map(c => ({
-      kind: 'crypto', id: c.id, amount: c.amount, currency: c.currency,
-      status: c.status, requirement: null, createdAt: c.createdAt,
-      title: c.network?.replace('_', ' ') || 'Crypto',
-      subtitle: c.walletAddress ? `${c.walletAddress.slice(0, 8)}…${c.walletAddress.slice(-6)}` : '',
-      icon: Bitcoin, iconColor: 'gold',
-      link: null,
-    })),
-    ...members.map(m => ({
-      kind: 'member', id: m.accountId || String(Math.random()), amount: m.lastAmount || m.amount || 0, currency: m.currency || 'USD',
-      status: 'completed', requirement: null, createdAt: m.lastSentAt || m.lastAt || m.createdAt || null,
-      title: m.recipientName || 'Member',
-      subtitle: m.accountId,
-      icon: ArrowLeftRight, iconColor: 'navy',
-      link: null,
-    })),
-  ].sort((a, b) => (new Date(b.createdAt || 0).getTime() || 0) - (new Date(a.createdAt || 0).getTime() || 0));
+  const wireItems = wires.map(w => ({
+    kind: 'wire',
+    id: 'wire_' + w.id,
+    amount: w.amount,
+    currency: w.currency || 'USD',
+    status: w.status,
+    requirement: w.requirement,
+    createdAt: w.createdAt,
+    title: w.bankDetails?.holderName || 'Bank Recipient',
+    subtitle: w.bankDetails?.bankName || 'Wire Transfer',
+    icon: Globe2,
+    iconColor: 'purple',
+    link: `/dashboard/wires/${w.id}`,
+  }));
+
+  const cryptoItems = cashouts.map(c => ({
+    kind: 'crypto',
+    id: 'crypto_' + c.id,
+    amount: c.amount,
+    currency: c.currency || 'USD',
+    status: c.status,
+    requirement: null,
+    createdAt: c.createdAt,
+    title: c.network ? c.network.replace('_', ' ') : 'Crypto Cashout',
+    subtitle: c.walletAddress ? `${c.walletAddress.slice(0, 8)}…${c.walletAddress.slice(-6)}` : 'Crypto Wallet',
+    icon: Bitcoin,
+    iconColor: 'gold',
+    link: null,
+  }));
+
+  const memberItems = members.map(m => ({
+    kind: 'member',
+    id: 'member_' + m.id,
+    amount: m.amount,
+    currency: m.currency || 'USD',
+    status: 'completed',
+    requirement: null,
+    createdAt: m.createdAt,
+    title: m.recipientName || 'Member Transfer',
+    subtitle: m.direction === 'sent' ? `Sent to ${m.accountId}` : `Received from ${m.accountId}`,
+    icon: m.direction === 'sent' ? ArrowUpRight : ArrowDownLeft,
+    iconColor: m.direction === 'sent' ? 'navy' : 'green',
+    link: null,
+  }));
+
+  const allItems = [...wireItems, ...cryptoItems, ...memberItems].sort((a, b) => {
+    const timeA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+    const timeB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+    return (isNaN(timeB) ? 0 : timeB) - (isNaN(timeA) ? 0 : timeA);
+  });
 
   const items = tab === 'all' ? allItems
     : tab === 'wires' ? allItems.filter(i => i.kind === 'wire')
     : tab === 'crypto' ? allItems.filter(i => i.kind === 'crypto')
     : allItems.filter(i => i.kind === 'member');
-
-  // Debug: log any bad items so console reveals the culprit
-  if (typeof window !== 'undefined') {
-    try {
-      allItems.forEach((i, idx) => {
-        if (!i.kind || i.amount === undefined) console.warn('[History] Bad item at', idx, i);
-      });
-    } catch (e) { console.error('[History] enumeration failed:', e); }
-  }
 
   return (
     <div className="max-w-3xl mx-auto px-1 pb-12">
@@ -147,7 +165,7 @@ export default function DashboardTransferHistory() {
       ) : items.length === 0 ? (
         <div className="text-center py-16 border border-dashed border-navy/15 rounded-xl">
           <HistoryIcon className="w-10 h-10 text-navy/20 mx-auto mb-3" />
-          <p className="text-navy/50 text-sm">No {tab === 'all' ? '' : tab + ' '}transfers yet</p>
+          <p className="text-navy/50 text-sm">No {tab === 'all' ? '' : tab + ' '}transfers found</p>
         </div>
       ) : (
         <div className="space-y-2">
@@ -162,14 +180,14 @@ export default function DashboardTransferHistory() {
                 transition={{ duration: 0.2 }}
                 className="bg-white border border-navy/10 hover:border-navy/20 rounded-xl p-4 flex items-center gap-3 transition-colors"
               >
-                <div className={`w-11 h-11 rounded-lg border flex items-center justify-center flex-shrink-0 ${iconBg[i.iconColor]}`}>
+                <div className={`w-11 h-11 rounded-lg border flex items-center justify-center flex-shrink-0 ${iconBg[i.iconColor] || iconBg.navy}`}>
                   {(() => { const Icon = i.icon; return <Icon className="w-5 h-5" />; })()}
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-navy font-semibold text-sm truncate">{i.title}</p>
                   <p className="text-navy/50 text-[11px] truncate mt-0.5">{i.subtitle}</p>
                   <div className="mt-1.5 flex items-center gap-1.5">
-                    <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 text-[9px] font-bold tracking-wider uppercase border rounded ${colorClasses[meta.color]}`}>
+                    <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 text-[9px] font-bold tracking-wider uppercase border rounded ${colorClasses[meta.color] || colorClasses.gray}`}>
                       <StatusIcon className="w-2.5 h-2.5" />
                       {meta.label}
                     </span>
@@ -185,8 +203,8 @@ export default function DashboardTransferHistory() {
               </motion.div>
             );
             return i.link
-              ? <Link key={i.kind + '_' + i.id} to={i.link} className="block">{Row}</Link>
-              : <div key={i.kind + '_' + i.id}>{Row}</div>;
+              ? <Link key={i.id} to={i.link} className="block">{Row}</Link>
+              : <div key={i.id}>{Row}</div>;
           })}
         </div>
       )}

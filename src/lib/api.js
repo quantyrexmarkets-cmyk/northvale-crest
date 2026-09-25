@@ -241,6 +241,9 @@ function fileToBase64(file) {
 
 // ---------- Transfers ----------
 export const transfers = {
+  myTransfers() {
+    return request("/api/transfers?action=my-transfers");
+  },
   recent() {
     return request("/api/transfers?action=recent");
   },
