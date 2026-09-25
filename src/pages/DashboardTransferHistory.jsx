@@ -38,7 +38,13 @@ export default function DashboardTransferHistory() {
       });
       if (res.ok) {
         const data = await res.json();
-        setTransfers(Array.isArray(data.transfers) ? data.transfers : (Array.isArray(data) ? data : []));
+        const list = Array.isArray(data.transfers) ? data.transfers : (Array.isArray(data) ? data : []);
+        if (list.length > 0) {
+          setTransfers(list);
+        } else {
+          const cached = localStorage.getItem('cb_transfers');
+          if (cached) try { setTransfers(JSON.parse(cached)); } catch(e){}
+        }
       } else {
         const cached = localStorage.getItem('cb_transfers');
         if (cached) setTransfers(JSON.parse(cached));
