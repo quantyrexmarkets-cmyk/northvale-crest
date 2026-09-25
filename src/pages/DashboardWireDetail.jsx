@@ -87,23 +87,6 @@ const formatDate = (d) => d ? new Date(d).toLocaleString(undefined, {
 }) : '—';
 
 
-const MOCK_WIRES = {
-  'tx-6': {
-    id: 'tx-6',
-    amount: 830000,
-    currency: 'INR',
-    status: 'processing',
-    createdAt: '2026-09-22T09:00:00.000Z',
-    bankDetails: {
-      bankName: 'HDFC Bank',
-      holderName: 'Marisamy',
-      accountNumber: '9115',
-      routingNumber: 'HDFCO000123'
-    },
-    note: 'Personal withdrawal'
-  }
-};
-
 export default function DashboardWireDetail() {
   const { id } = useParams();
   const [data, setData] = useState(null);
@@ -114,23 +97,39 @@ export default function DashboardWireDetail() {
   const load = () => {
     setLoading(true);
     setError('');
+
+    // Try detail endpoint first
     externalTransfers.detail(id)
       .then(res => {
         if (res?.transfer) {
           setData(res);
-        } else if (MOCK_WIRES[id]) {
-          setData({ transfer: MOCK_WIRES[id] });
         } else {
-          setError('Transfer not found');
+          throw new Error('Not found in detail endpoint');
         }
       })
+      .catch(() => {
+        // Fallback: Query same live endpoint as History (/api/banking?action=external-list)
+        return externalTransfers.list()
+          .then(listRes => {
+            const list = Array.isArray(listRes) ? listRes : (listRes?.transfers || listRes?.items || []);
+            const match = list.find(w => 
+              String(w.id) === String(id) || 
+              String(w._id) === String(id) || 
+              String(w.reference) === String(id) ||
+              String(w.wireId) === String(id) ||
+              ('wire_' + w.id) === String(id) ||
+              ('wire_' + w._id) === String(id)
+            );
+
+            if (match) {
+              setData({ transfer: match });
+            } else {
+              setError('Transfer not found');
+            }
+          });
+      })
       .catch(err => {
-        // Only use mock if exact ID matches
-        if (MOCK_WIRES[id]) {
-          setData({ transfer: MOCK_WIRES[id] });
-        } else {
-          setError(err?.message || 'Failed to load transfer details');
-        }
+        setError(err?.message || 'Transfer not found');
       })
       .finally(() => setLoading(false));
   };
