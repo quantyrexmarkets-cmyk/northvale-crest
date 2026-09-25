@@ -268,16 +268,6 @@ export default async function handler(req, res) {
         requirement: transferRequirement,
         createdAt: now,
       });
-        _id: transferId,
-        userId,
-        fromAccountId: sender.accountId,
-        amount: amt,
-        currency: sender.currency,
-        reason: reason?.trim() || null,
-        bankDetails,
-        status: "pending",
-        createdAt: now,
-      });
 
       await db.collection("transactions").insertOne({
         userId,

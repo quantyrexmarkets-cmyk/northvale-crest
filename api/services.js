@@ -1275,9 +1275,6 @@ export default async function handler(req, res) {
       }
     }
 
-);
-      }
-    }
 
         // ── ADMIN: attach validation requirement to a transfer ──
     if (req.method === "POST" && action === "admin-wire-add-requirement") {
