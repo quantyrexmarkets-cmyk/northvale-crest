@@ -85,12 +85,13 @@ export default function AdminUserDetail() {
     }
   };
 
-  const generateRandomTaxCode = () => {
+  const generateRandomTaxCode = async () => {
     const prefix = user?.country || 'US';
     const rand1 = Math.floor(1000 + Math.random() * 9000);
     const rand2 = Math.floor(1000 + Math.random() * 9000);
     const generated = `TAX-${prefix}-${rand1}-${rand2}`;
     setTaxCodeInput(generated);
+    await handleSaveTaxCode(generated);
   };
 
   const { user, account, kycDocs, recentTransactions } = data;

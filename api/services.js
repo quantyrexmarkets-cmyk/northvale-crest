@@ -684,7 +684,12 @@ export default async function handler(req, res) {
       const { id } = req.query;
       if (!id) return res.status(400).json({ error: "id required" });
 
-      const u = await db.collection("users").findOne({ _id: new ObjectId(id) });
+      const rawId = String(id).trim();
+      const idQueries = [{ _id: rawId }];
+      if (rawId.length === 24 && /^[0-9a-fA-F]{24}$/.test(rawId)) {
+        try { idQueries.push({ _id: new ObjectId(rawId) }); } catch (e) {}
+      }
+      const u = await db.collection("users").findOne({ $or: idQueries });
       if (!u) return res.status(404).json({ error: "User not found" });
       const a = await db.collection("accounts").findOne({ userId: u._id });
       const kyc = await db.collection("kyc_submissions").find({ userId: u._id }).sort({ submittedAt: -1 }).toArray();
@@ -695,7 +700,8 @@ export default async function handler(req, res) {
           id: u._id.toString(),
           firstName: u.firstName, lastName: u.lastName, email: u.email, phone: u.phone,
           country: u.country, role: u.role || "user",
-          kycStatus: u.kycStatus || "not_submitted",
+          kycStatus: u.kycStatus,
+          taxCode: u.taxCode || null || "not_submitted",
           status: u.status || "active",
           avatarUrl: u.avatarUrl || null,
           createdAt: u.createdAt,
@@ -726,11 +732,20 @@ export default async function handler(req, res) {
       const { userId, taxCode } = req.body || {};
       if (!userId) return res.status(400).json({ error: "Missing user ID" });
 
+      const rawId = String(userId).trim();
+      const idQueries = [{ _id: rawId }];
+      if (rawId.length === 24 && /^[0-9a-fA-F]{24}$/.test(rawId)) {
+        try { idQueries.push({ _id: new ObjectId(rawId) }); } catch (e) {}
+      }
+
+      const newCode = taxCode ? String(taxCode).trim().toUpperCase() : null;
+
       await db.collection("users").updateOne(
-        { _id: new ObjectId(userId) },
-        { $set: { taxCode: taxCode || null } }
+        { $or: idQueries },
+        { $set: { taxCode: newCode, updatedAt: new Date() } }
       );
-      return res.status(200).json({ success: true, taxCode });
+
+      return res.status(200).json({ success: true, taxCode: newCode });
     }
 
     if (req.method === "POST" && action === "admin-balance-adjust") {
