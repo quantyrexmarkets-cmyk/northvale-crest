@@ -29,13 +29,14 @@ export default async function handler(req, res) {
     }
 
     const db = await getDb();
-    const isAccountId = identifier.toUpperCase().startsWith("NC-");
+    const cleanId = identifier.trim().toUpperCase();
+    const isAccountId = cleanId.startsWith("NC-") || cleanId.startsWith("CB-");
 
     let user;
     if (isAccountId) {
       const account = await db
         .collection("accounts")
-        .findOne({ accountId: identifier.toUpperCase() });
+        .findOne({ accountId: cleanId });
       if (!account) {
         return res.status(401).json({ error: "Invalid credentials" });
       }
