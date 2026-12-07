@@ -95,7 +95,7 @@ export default function DashboardTransfers() {
   }
 
   if (!recipientId.trim()) return setError('Enter a recipient Account ID');
-  if (!/^cb-/i.test(recipientId.trim())) return setError('Invalid format. Use NC-XXXX-XXXX-XXXX');
+  if (!/^(nc|cb)-/i.test(recipientId.trim())) return setError('Invalid format. Use NC-XXXX-XXXX-XXXX');
 
   setLoading(true);
   try {

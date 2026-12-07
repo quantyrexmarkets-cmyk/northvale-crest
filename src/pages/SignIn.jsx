@@ -41,7 +41,7 @@ export default function SignIn() {
 
     try {
       const credential = email.trim();
-      if (!credential.includes('@') && !/^cb-/i.test(credential)) {
+      if (!credential.includes('@') && !/^(nc|cb)-/i.test(credential)) {
         throw new Error('Please enter a valid Account ID (e.g., NC-X7K9-P2M4-N8RT) or email address.');
       }
 
