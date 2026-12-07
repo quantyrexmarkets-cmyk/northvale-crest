@@ -143,7 +143,8 @@ export default async function handler(req, res) {
     });
   } catch (err) {
     console.error("Login error:", err);
-    return res.status(500).json({ error: "Internal server error" });
+    console.error("DETAILED LOGIN ERROR:", err);
+    return res.status(500).json({ error: "Login Error: " + (err.message || String(err)) });
   }
 }
 
@@ -215,7 +216,8 @@ async function handleVerify2FA(req, res) {
     });
   } catch (err) {
     console.error("verify-2fa error:", err);
-    return res.status(500).json({ error: "Internal server error" });
+    console.error("DETAILED LOGIN ERROR:", err);
+    return res.status(500).json({ error: "Login Error: " + (err.message || String(err)) });
   }
 }
 

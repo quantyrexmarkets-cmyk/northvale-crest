@@ -31,7 +31,7 @@ if (process.env.NODE_ENV === "development") {
 
 export async function getDb() {
   const client = await clientPromise;
-  return client.db("Northvale Crest");
+  return client.db("northvalecrest");
 }
 
 export default clientPromise;
