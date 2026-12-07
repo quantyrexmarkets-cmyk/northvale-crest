@@ -20,7 +20,7 @@ export default function AccountPending() {
         </div>
         <div>
           <div className="text-[#0a1226] font-semibold leading-tight text-[13px]">
-            CrownBridge<span className="font-normal"> Pro</span>
+            Northvale Crest<span className="font-normal"> Pro</span>
           </div>
           <div className="text-[8px] text-gray-500 tracking-[2px] uppercase mt-0.5">
             Private Banking
@@ -54,7 +54,7 @@ export default function AccountPending() {
             <ul className="text-xs text-gray-700 space-y-1.5">
               <li>• Application review</li>
               <li>• Account approval</li>
-              <li>• Secure access to CrownBridge Pro Private Banking</li>
+              <li>• Secure access to Northvale Crest Capital Private Banking</li>
             </ul>
           </div>
 
@@ -72,8 +72,8 @@ export default function AccountPending() {
 
         <p className="text-center text-xs text-gray-500 mt-6">
           Questions? Email{" "}
-          <a href="mailto:support@crownbridgepro.cc" className="text-[#0a1226] font-medium underline">
-            support@crownbridgepro.cc
+          <a href="mailto:support@Northvale Crestpro.cc" className="text-[#0a1226] font-medium underline">
+            support@Northvale Crestpro.cc
           </a>
         </p>
       </motion.div>

@@ -249,7 +249,7 @@ export default function DashboardCryptoCashout() {
         <motion.div variants={fadeUp} className="mb-6 px-4 py-3 bg-navy/[0.03] border-l-2 border-navy/30">
           <div className="flex justify-between items-center text-xs">
             <span className="text-navy/60 tracking-wider uppercase font-semibold">Network Fee</span>
-            <span className="text-navy font-bold">Free <span className="text-navy/40 font-light">· covered by CrownBridge</span></span>
+            <span className="text-navy font-bold">Free <span className="text-navy/40 font-light">· covered by Northvale Crest</span></span>
           </div>
         </motion.div>
 

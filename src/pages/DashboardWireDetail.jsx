@@ -345,7 +345,7 @@ export default function DashboardWireDetail() {
         <div className="px-6 py-4 bg-navy/[0.02] border-t border-navy/5">
           <p className="text-navy/40 text-[10px] text-center leading-relaxed">
             This document is generated electronically and does not require a signature.<br/>
-            <span className="text-navy/30">CrownBridgePro · Institutional Banking</span>
+            <span className="text-navy/30">Northvale CrestPro · Institutional Banking</span>
           </p>
         </div>
       </motion.div>

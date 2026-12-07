@@ -10,7 +10,7 @@ export function depositConfirmedEmail({ name, amount, currency, newBalance, meth
       icon: 'dollar',
       status: 'success',
       title: 'Deposit Confirmed',
-      intro: `Hi ${firstName}, your deposit has been confirmed and credited to your CrownBridge Pro account.`,
+      intro: `Hi ${firstName}, your deposit has been confirmed and credited to your Northvale Crest Capital account.`,
       infoRows: [
         { label: 'Amount', value: `<span style="color:#0a8a3f;">+ ${formatMoney(amount, currency)}</span>` },
         { label: 'Method', value: method || 'Bank Wire' },

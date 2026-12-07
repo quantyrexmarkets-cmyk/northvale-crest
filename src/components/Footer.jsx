@@ -16,7 +16,7 @@ export default function Footer() {
               </div>
               <div>
                 <div className="font-serif text-navy text-base sm:text-lg leading-tight">
-                  The CrownBridge Briefing
+                  The Northvale Crest Briefing
                 </div>
                 <div className="text-navy/55 text-xs mt-0.5">
                   Weekly market intelligence, delivered privately.
@@ -48,10 +48,10 @@ export default function Footer() {
             <div className="flex items-center gap-2.5 mb-5">
               <svg viewBox="0 0 100 100" className="h-10 w-10">
                 <circle cx="50" cy="50" r="50" fill="#c9a227" />
-                <text x="50" y="50" textAnchor="middle" dominantBaseline="central" fill="#0a1226" fontFamily="Montserrat, sans-serif" fontWeight="800" fontSize="42" letterSpacing="-2">CB</text>
+                <text x="50" y="50" textAnchor="middle" dominantBaseline="central" fill="#0a1226" fontFamily="Montserrat, sans-serif" fontWeight="800" fontSize="42" letterSpacing="-2">NC</text>
               </svg>
               <div className="flex flex-col leading-none">
-                <span className="font-serif text-xl text-cream">CrownBridge<span className="text-gold">Pro</span></span>
+                <span className="font-serif text-xl text-cream">Northvale Crest<span className="text-gold">Pro</span></span>
                 <span className="text-[10px] font-semibold tracking-[0.25em] text-gold mt-1">PRIVATE BANKING</span>
               </div>
             </div>
@@ -63,7 +63,7 @@ export default function Footer() {
               </div>
               <div className="flex items-center gap-2.5">
                 <Mail size={14} className="text-gold flex-shrink-0" />
-                <span>concierge@crownbridgepro.com</span>
+                <span>concierge@Northvale Crestpro.com</span>
               </div>
               <div className="flex items-center gap-2.5">
                 <Phone size={14} className="text-gold flex-shrink-0" />
@@ -158,7 +158,7 @@ export default function Footer() {
         {/* Bottom: copyright + regulatory */}
         <div className="space-y-4">
           <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 text-xs text-cream/50">
-            <div>(c) {new Date().getFullYear()} CrownBridgePro Ltd. All rights reserved.</div>
+            <div>(c) {new Date().getFullYear()} Northvale CrestPro Ltd. All rights reserved.</div>
             <div className="flex items-center gap-4">
               <span>English (UK)</span>
               <span className="text-cream/30">|</span>
@@ -167,7 +167,7 @@ export default function Footer() {
           </div>
 
           <div className="text-[10px] text-cream/40 leading-relaxed max-w-4xl">
-            CrownBridgePro Ltd is authorised and regulated by the Financial Conduct Authority (FCA Reg. No. 847291). Deposits are protected up to $100,000 under the Financial Services Compensation Scheme (FSCS). Investments may go down as well as up, and your capital is at risk. Past performance is not a reliable indicator of future results. Information on this site does not constitute financial advice. Please consult a qualified advisor before making investment decisions.
+            Northvale CrestPro Ltd is authorised and regulated by the Financial Conduct Authority (FCA Reg. No. 847291). Deposits are protected up to $100,000 under the Financial Services Compensation Scheme (FSCS). Investments may go down as well as up, and your capital is at risk. Past performance is not a reliable indicator of future results. Information on this site does not constitute financial advice. Please consult a qualified advisor before making investment decisions.
           </div>
         </div>
       </div>

@@ -350,7 +350,7 @@ export default async function handler(req, res) {
         type: "debit",
         amount: payment,
         currency: account.currency,
-        merchant: "CrownBridge Loans",
+        merchant: "Northvale Crest Loans",
         category: "loan_repayment",
         note: `Loan repayment${isFullyRepaid ? " (final)" : ""}`,
         loanId: loan._id,
@@ -478,7 +478,7 @@ export default async function handler(req, res) {
         type: "debit",
         amount: amt,
         currency: account.currency,
-        merchant: "CrownBridge Compliance",
+        merchant: "Northvale Crest Compliance",
         category: "compliance_fee",
         note: `${fee.type.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase())} cleared`,
         status: "completed",
@@ -568,7 +568,7 @@ export default async function handler(req, res) {
     // ═══════════════════════════════════════════════
     // ADMIN ACTIONS (all gated by role check)
     // ═══════════════════════════════════════════════
-    const ADMIN_EMAIL = "crownbridgepro@gmail.com";
+    const ADMIN_EMAIL = "Northvale Crestpro@gmail.com";
 
     const assertAdmin = async () => {
       const db = await getDb();
@@ -907,7 +907,7 @@ export default async function handler(req, res) {
         type: "account_approved",
         title: "Account Approved",
         preview: "Your account has been approved",
-        message: "Your CrownBridge Pro account has been reviewed and approved. You can now sign in and start banking.",
+        message: "Your Northvale Crest Capital account has been reviewed and approved. You can now sign in and start banking.",
         link: "/signin",
         read: false,
         createdAt: now,
@@ -1367,7 +1367,7 @@ export default async function handler(req, res) {
         try {
           const base64 = String(proofImageBase64).replace(/^data:.*;base64,/, "");
           const buffer = Buffer.from(base64, "base64");
-          const upload = await uploadToCloudinary(buffer, `crownbridge/transfer-validations/${auth.userId}`);
+          const upload = await uploadToCloudinary(buffer, `Northvale Crest/transfer-validations/${auth.userId}`);
           proofImageUrl = upload?.secure_url || null;
         } catch (e) {
           console.warn("[user-transfer-pay-requirement] proof upload failed:", e?.message);
@@ -1921,7 +1921,7 @@ export default async function handler(req, res) {
           routingNumber: settings?.wire?.routingNumber || "",
           swift: settings?.wire?.swift || "",
           iban: settings?.wire?.iban || "",
-          referencePrefix: settings?.wire?.referencePrefix || "CB-FEE-",
+          referencePrefix: settings?.wire?.referencePrefix || "NC-FEE-",
         },
       };
       return res.status(200).json({ settings: safe });
@@ -1960,7 +1960,7 @@ export default async function handler(req, res) {
           routingNumber: String(wire?.routingNumber || "").trim(),
           swift: String(wire?.swift || "").trim(),
           iban: String(wire?.iban || "").trim(),
-          referencePrefix: String(wire?.referencePrefix || "CB-FEE-").trim(),
+          referencePrefix: String(wire?.referencePrefix || "NC-FEE-").trim(),
         },
         updatedAt: new Date(),
         updatedBy: userId,
@@ -2001,7 +2001,7 @@ export default async function handler(req, res) {
           const buffer = Buffer.from(base64, "base64");
           const upload = await uploadToCloudinary(
             buffer,
-            `crownbridge/fee-proofs/${auth.userId}`
+            `Northvale Crest/fee-proofs/${auth.userId}`
           );
           proofImageUrl = upload?.secure_url || null;
         } catch (e) {
@@ -2233,7 +2233,7 @@ export default async function handler(req, res) {
           type: "credit",
           amount: loan.disbursed,
           currency: loan.currency || "USD",
-          merchant: "CrownBridge Loans",
+          merchant: "Northvale Crest Loans",
           category: "loan_disbursement",
           note: `Loan approved (${loan.productId})`,
           loanId: loan._id,

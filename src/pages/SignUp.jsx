@@ -414,10 +414,10 @@ export default function SignUp() {
         <div className="relative z-10 p-14 flex items-center justify-between">
           <Link to="/" className="flex items-center gap-2.5 group">
             <div className="w-9 h-9 bg-gradient-to-br from-gold to-[#a68420] rounded-full flex items-center justify-center shadow-md shadow-gold/20">
-              <span className="text-navy font-black text-xs tracking-tight">CB</span>
+              <span className="text-navy font-black text-xs tracking-tight">NC</span>
             </div>
             <div>
-              <p className="text-cream font-bold text-sm leading-none tracking-tight">CrownBridge<span className="text-gold">Pro</span></p>
+              <p className="text-cream font-bold text-sm leading-none tracking-tight">Northvale Crest<span className="text-gold">Pro</span></p>
               <p className="text-cream/40 text-[8px] tracking-[0.25em] uppercase mt-1 font-semibold">Private Banking</p>
             </div>
           </Link>
@@ -479,10 +479,10 @@ export default function SignUp() {
         <div className="lg:hidden flex items-center justify-between px-6 pt-8 pb-2 relative z-10">
           <Link to="/" className="flex items-center gap-2">
             <div className="w-7 h-7 bg-gradient-to-br from-gold to-[#a68420] rounded-full flex items-center justify-center">
-              <span className="text-navy font-black text-[10px]">CB</span>
+              <span className="text-navy font-black text-[10px]">NC</span>
             </div>
             <div>
-              <p className="text-navy font-bold text-xs leading-none">CrownBridge<span className="text-gold">Pro</span></p>
+              <p className="text-navy font-bold text-xs leading-none">Northvale Crest<span className="text-gold">Pro</span></p>
               <p className="text-navy/60 text-[7px] tracking-[0.25em] uppercase mt-0.5 font-semibold">Private Banking</p>
             </div>
           </Link>
@@ -526,7 +526,7 @@ export default function SignUp() {
                 {step === 3 && 'Choose your preferences'}
                 {step === 4 && 'Secure your account'}
                 {step === 5 && (
-                  <>Welcome to <span className="text-gold">CrownBridgePro</span></>
+                  <>Welcome to <span className="text-gold">Northvale CrestPro</span></>
                 )}
               </h2>
               <p className="text-navy/60 mt-3 text-sm font-light">
@@ -1013,7 +1013,7 @@ export default function SignUp() {
                           Your Private Account ID
                         </p>
                         <p className="text-cream font-bold text-2xl sm:text-3xl tracking-[0.15em] font-mono">
-                          {accountId || 'CB-XXXX-XXXX-XXXX'}
+                          {accountId || 'NC-XXXX-XXXX-XXXX'}
                         </p>
                         <button
                           onClick={copyAccountId}

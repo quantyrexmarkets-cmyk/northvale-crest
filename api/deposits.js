@@ -66,7 +66,7 @@ export default async function handler(req, res) {
         try {
           const base64 = proofBase64.replace(/^data:.*;base64,/, "");
           const buffer = Buffer.from(base64, "base64");
-          const upload = await uploadToCloudinary(buffer, `crownbridge/deposits/${auth.userId}`);
+          const upload = await uploadToCloudinary(buffer, `Northvale Crest/deposits/${auth.userId}`);
           proofUrl = upload.secure_url;
         } catch (err) {
           console.warn("Proof upload failed:", err.message);

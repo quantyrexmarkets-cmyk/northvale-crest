@@ -16,7 +16,7 @@ const BRAND_NAVY = '#0a1226';
 
 const BANK_ICON_URL = 'https://api.iconify.design/lucide/landmark.svg?color=%23ffffff&width=56&height=56';
 const USER_ICON_URL = 'https://api.iconify.design/lucide/user.svg?color=%230a1226&width=20&height=20';
-const WORDMARK_URL  = 'https://res.cloudinary.com/dxsu7nvey/image/upload/v1782325770/crownbridge/brand/wordmark-navy.png';
+const WORDMARK_URL  = 'https://res.cloudinary.com/dxsu7nvey/image/upload/v1782325770/Northvale Crest/brand/wordmark-navy.png';
 
 export function baseLayout({
   preheader = '',
@@ -73,7 +73,7 @@ export function baseLayout({
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light only">
 <meta name="supported-color-schemes" content="light">
-<title>CrownBridge Pro</title>
+<title>Northvale Crest Capital</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,100..900;1,100..900&display=swap" rel="stylesheet">
@@ -110,7 +110,7 @@ export function baseLayout({
                         <img src="${BANK_ICON_URL}" width="28" height="28" alt="" style="display:block;border:0;outline:none;text-decoration:none;width:28px;height:28px;">
                       </td>
                       <td valign="middle" style="line-height:0;">
-                        <img src="${WORDMARK_URL}" height="28" alt="crownbridge" style="display:block;border:0;outline:none;text-decoration:none;height:28px;width:auto;">
+                        <img src="${WORDMARK_URL}" height="28" alt="Northvale Crest" style="display:block;border:0;outline:none;text-decoration:none;height:28px;width:auto;">
                       </td>
                     </tr>
                   </table>
@@ -157,13 +157,13 @@ export function baseLayout({
         <tr>
           <td style="padding:18px 24px 24px 24px;text-align:left;">
             <p style="margin:0 0 5px 0;font-family:${FONT};font-size:11px;line-height:1.6;color:#7a808a;font-weight:300;">
-              You received this email because of activity on your CrownBridge Pro account.
+              You received this email because of activity on your Northvale Crest Capital account.
             </p>
             <p style="margin:0;font-family:${FONT};font-size:11px;line-height:1.6;color:#7a808a;font-weight:300;">
-              © ${EMAIL_CONFIG.brandYear} CrownBridge Pro · ${escape(EMAIL_CONFIG.brandAddress)}
+              © ${EMAIL_CONFIG.brandYear} Northvale Crest Capital · ${escape(EMAIL_CONFIG.brandAddress)}
             </p>
             <p style="margin:6px 0 0 0;font-family:${FONT};font-size:11px;line-height:1.6;color:#7a808a;font-weight:300;">
-              <a href="${EMAIL_CONFIG.appUrl}" style="color:#7a808a;text-decoration:underline;font-family:${FONT};font-weight:300;">crownbridgepro.cc</a>
+              <a href="${EMAIL_CONFIG.appUrl}" style="color:#7a808a;text-decoration:underline;font-family:${FONT};font-weight:300;">Northvale Crestpro.cc</a>
             </p>
           </td>
         </tr>

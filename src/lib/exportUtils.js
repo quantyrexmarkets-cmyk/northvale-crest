@@ -51,9 +51,9 @@ export function buildPDF({
   doc.setFont("helvetica", "bold");
   doc.setFontSize(20);
   doc.setTextColor(10, 18, 38);
-  doc.text("CrownBridge", marginX, 50);
+  doc.text("Northvale Crest", marginX, 50);
   doc.setTextColor(201, 162, 39);
-  const cbWidth = doc.getTextWidth("CrownBridge");
+  const cbWidth = doc.getTextWidth("Northvale Crest");
   doc.text("Pro", marginX + cbWidth, 50);
 
   doc.setFont("helvetica", "normal");
@@ -182,7 +182,7 @@ export function buildPDF({
       doc.setTextColor(150);
       doc.setFont("helvetica", "normal");
       doc.text(
-        "CrownBridgePro Private Banking · This statement is generated electronically and is valid without signature.",
+        "Northvale CrestPro Private Banking · This statement is generated electronically and is valid without signature.",
         pageW / 2,
         pageH - 25,
         { align: "center" }
@@ -193,7 +193,7 @@ export function buildPDF({
   });
 
   const safeName = (
-    filename || "crownbridge-statement-" + new Date().toISOString().slice(0, 10) + ".pdf"
+    filename || "Northvale Crest-statement-" + new Date().toISOString().slice(0, 10) + ".pdf"
   ).replace(/[^a-z0-9.\-_]/gi, "-");
 
   return { doc, filename: safeName };
@@ -242,7 +242,7 @@ export async function buildImageDataURL({
     <div style="border-bottom: 2px solid #c9a227; padding-bottom: 18px; margin-bottom: 28px; display:flex; justify-content:space-between; align-items:flex-end;">
       <div>
         <div style="font-size:22px;font-weight:700;letter-spacing:-0.02em;">
-          CrownBridge<span style="color:#c9a227;">Pro</span>
+          Northvale Crest<span style="color:#c9a227;">Pro</span>
         </div>
         <div style="font-size:8px;letter-spacing:0.25em;text-transform:uppercase;color:#666;margin-top:4px;">
           Private Banking
@@ -306,7 +306,7 @@ export async function buildImageDataURL({
     </table>
 
     <div style="margin-top:28px;padding-top:16px;border-top:1px solid #eee;font-size:9px;color:#999;text-align:center;">
-      CrownBridgePro Private Banking · Generated electronically · Valid without signature
+      Northvale CrestPro Private Banking · Generated electronically · Valid without signature
     </div>
   `;
 

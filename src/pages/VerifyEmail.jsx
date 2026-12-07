@@ -114,9 +114,9 @@ export default function VerifyEmail() {
       >
         {/* Logo */}
         <Link to="/" className="flex items-center gap-3 mb-10">
-          <div className="w-11 h-11 rounded-full bg-[#c9a227] flex items-center justify-center text-[#0a1226] font-bold tracking-wider">CB</div>
+          <div className="w-11 h-11 rounded-full bg-[#c9a227] flex items-center justify-center text-[#0a1226] font-bold tracking-wider">NC</div>
           <div>
-            <div className="text-[#0a1226] font-semibold">CrownBridge<span className="font-normal"> Pro</span></div>
+            <div className="text-[#0a1226] font-semibold">Northvale Crest<span className="font-normal"> Pro</span></div>
             <div className="text-[10px] text-gray-500 tracking-[2px] uppercase">Private Banking</div>
           </div>
         </Link>

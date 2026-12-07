@@ -14,7 +14,7 @@ const stagger = {
   visible: { transition: { staggerChildren: 0.12, delayChildren: 0.1 } }
 };
 
-const ADMIN_EMAIL = 'crownbridgestratabank@gmail.com';
+const ADMIN_EMAIL = 'Northvale Creststratabank@gmail.com';
 
 export default function SignIn() {
   const navigate = useNavigate();
@@ -42,7 +42,7 @@ export default function SignIn() {
     try {
       const credential = email.trim();
       if (!credential.includes('@') && !/^cb-/i.test(credential)) {
-        throw new Error('Please enter a valid Account ID (e.g., CB-X7K9-P2M4-N8RT) or email address.');
+        throw new Error('Please enter a valid Account ID (e.g., NC-X7K9-P2M4-N8RT) or email address.');
       }
 
       const data = await auth.login(credential, password);
@@ -123,10 +123,10 @@ export default function SignIn() {
         <div className="relative z-10 p-14 flex items-center justify-between">
           <Link to="/" className="flex items-center gap-2.5 group">
             <div className="w-9 h-9 bg-gradient-to-br from-gold to-[#a68420] rounded-full flex items-center justify-center shadow-md shadow-gold/20">
-              <span className="text-navy font-black text-xs tracking-tight">CB</span>
+              <span className="text-navy font-black text-xs tracking-tight">NC</span>
             </div>
             <div>
-              <p className="text-cream font-bold text-sm leading-none tracking-tight">CrownBridge<span className="text-gold">Pro</span></p>
+              <p className="text-cream font-bold text-sm leading-none tracking-tight">Northvale Crest<span className="text-gold">Pro</span></p>
               <p className="text-cream/40 text-[8px] tracking-[0.25em] uppercase mt-1 font-semibold">Private Banking</p>
             </div>
           </Link>
@@ -174,7 +174,7 @@ export default function SignIn() {
           <motion.div variants={fadeUp} className="border-l-2 border-gold/40 pl-6 max-w-md">
             <p className="text-cream/75 text-base leading-relaxed italic font-normal mb-5"
               >
-              "In thirty years of private banking, I have not encountered a platform that balances elegance with engineering quite like CrownBridge."
+              "In thirty years of private banking, I have not encountered a platform that balances elegance with engineering quite like Northvale Crest."
             </p>
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-full overflow-hidden border border-gold/30">
@@ -232,10 +232,10 @@ export default function SignIn() {
         <div className="lg:hidden flex items-center justify-between px-6 pt-8 pb-2 relative z-10">
           <Link to="/" className="flex items-center gap-2">
             <div className="w-7 h-7 bg-gradient-to-br from-gold to-[#a68420] rounded-full flex items-center justify-center">
-              <span className="text-navy font-black text-[10px]">CB</span>
+              <span className="text-navy font-black text-[10px]">NC</span>
             </div>
             <div>
-              <p className="text-navy font-bold text-xs leading-none">CrownBridge<span className="text-gold">Pro</span></p>
+              <p className="text-navy font-bold text-xs leading-none">Northvale Crest<span className="text-gold">Pro</span></p>
               <p className="text-navy/60 text-[7px] tracking-[0.25em] uppercase mt-0.5 font-semibold">Private Banking</p>
             </div>
           </Link>
@@ -307,7 +307,7 @@ export default function SignIn() {
                   Account ID
                 </label>
                 <p className="mt-2 text-[10px] text-navy/50 tracking-wide font-light">
-                  Format: CB-XXXX-XXXX-XXXX
+                  Format: NC-XXXX-XXXX-XXXX
                 </p>
               </div>
 
@@ -534,7 +534,7 @@ export default function SignIn() {
                 Need assistance accessing your account?
               </p>
               <a
-                href="mailto:concierge@crownbridgepro.com"
+                href="mailto:concierge@Northvale Crestpro.com"
                 className="text-navy font-semibold text-xs tracking-wide hover:text-gold transition-colors border-b border-gold pb-0.5"
               >
                 Contact our private concierge

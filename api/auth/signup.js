@@ -7,7 +7,7 @@ function generateAccountId() {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   const segment = () =>
     Array.from({ length: 4 }, () => chars[Math.floor(Math.random() * chars.length)]).join("");
-  return `CB-${segment()}-${segment()}-${segment()}`;
+  return `NC-${segment()}-${segment()}-${segment()}`;
 }
 
 async function generateUniqueAccountId(col) {
@@ -59,7 +59,7 @@ export default async function handler(req, res) {
 
     const passwordHash = await hashPassword(password);
 
-    const ADMIN_EMAIL = "crownbridgestratabank@gmail.com";
+    const ADMIN_EMAIL = "Northvale Creststratabank@gmail.com";
     const isAdmin = normalizedEmail === ADMIN_EMAIL;
     const role = isAdmin ? "admin" : "user";
 

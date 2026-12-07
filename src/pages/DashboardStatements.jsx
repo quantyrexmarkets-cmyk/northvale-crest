@@ -173,7 +173,7 @@ export default function DashboardStatements() {
           Status: r.status,
           Amount: `${r.type === 'credit' ? '+' : '-'}${r.amount}`,
           Currency: r.currency,
-        })), `crownbridge-statement-${Date.now()}.csv`);
+        })), `Northvale Crest-statement-${Date.now()}.csv`);
       } else if (kind === 'pdf') {
         const result = previewPDF(baseOpts);
         setPdfPreview(result);

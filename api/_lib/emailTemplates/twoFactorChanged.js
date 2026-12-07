@@ -12,7 +12,7 @@ export function twoFactorChangedEmail({ firstName, enabled }) {
       <td style="padding:32px 32px 24px 32px; font-family:Montserrat,Arial,sans-serif; color:#0a1226;">
         <p style="margin:0 0 18px 0; font-size:14px; font-weight:300; line-height:1.6;">Hi ${safeName},</p>
         <p style="margin:0 0 18px 0; font-size:14px; font-weight:300; line-height:1.6;">
-          Two-factor authentication has been <strong style="font-weight:600;">${action}</strong> on your CrownBridge Pro account.
+          Two-factor authentication has been <strong style="font-weight:600;">${action}</strong> on your Northvale Crest Capital account.
         </p>
         ${enabled ? `
         <p style="margin:0 0 18px 0; font-size:13px; font-weight:300; line-height:1.7; opacity:0.8;">

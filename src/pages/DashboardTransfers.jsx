@@ -51,7 +51,7 @@ export default function DashboardTransfers() {
    .finally(() => setRecentsLoading(false));
  }, []);
 
- // Pre-fill from URL: ?to=CB-XXXX-XXXX-XXXX
+ // Pre-fill from URL: ?to=NC-XXXX-XXXX-XXXX
  useEffect(() => {
   const to = searchParams.get('to');
   if (to) setRecipientId(to);
@@ -95,7 +95,7 @@ export default function DashboardTransfers() {
   }
 
   if (!recipientId.trim()) return setError('Enter a recipient Account ID');
-  if (!/^cb-/i.test(recipientId.trim())) return setError('Invalid format. Use CB-XXXX-XXXX-XXXX');
+  if (!/^cb-/i.test(recipientId.trim())) return setError('Invalid format. Use NC-XXXX-XXXX-XXXX');
 
   setLoading(true);
   try {
@@ -188,7 +188,7 @@ export default function DashboardTransfers() {
 
      <div className="flex gap-3 overflow-x-auto pb-2 -mx-1 px-1 scrollbar-hide">
       {recents.map((r) => {
-       const initials = (r.recipientName || 'CB')
+       const initials = (r.recipientName || 'NC')
         .split(' ')
         .filter(Boolean)
         .slice(0, 2)
@@ -238,7 +238,7 @@ export default function DashboardTransfers() {
        </span>
       </motion.h2>
       <motion.p variants={fadeUp} className="text-navy/60 text-sm font-light mb-10 leading-relaxed">
-       Transfer to any CrownBridge member instantly. Funds settle immediately.
+       Transfer to any Northvale Crest member instantly. Funds settle immediately.
       </motion.p>
 
       <motion.form variants={fadeUp} onSubmit={handleVerifyAndContinue} className="space-y-8">
@@ -261,7 +261,7 @@ export default function DashboardTransfers() {
          Recipient Account ID
         </label>
         <p className="mt-2 text-[10px] text-navy/50 tracking-wide font-light">
-         Format: CB-XXXX-XXXX-XXXX
+         Format: NC-XXXX-XXXX-XXXX
         </p>
        </div>
 
@@ -389,7 +389,7 @@ export default function DashboardTransfers() {
 
        <div className="pb-4 border-b border-navy/15">
         <p className="text-navy/50 text-[10px] tracking-[0.25em] uppercase font-semibold mb-2">Fee</p>
-        <p className="text-navy text-sm font-light">No fee · CrownBridge members</p>
+        <p className="text-navy text-sm font-light">No fee · Northvale Crest members</p>
        </div>
       </motion.div>
 

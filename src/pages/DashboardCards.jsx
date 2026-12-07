@@ -38,11 +38,11 @@ export default function DashboardCards() {
   const [deliveryPhone, setDeliveryPhone] = useState('');
   const [copied, setCopied] = useState(false);
 
-  const accountId = profile?.account_id || 'CB-0000-0000-0000';
-  const segments = accountId.replace('CB-', '').split('-');
+  const accountId = profile?.account_id || 'NC-0000-0000-0000';
+  const segments = accountId.replace('NC-', '').split('-');
 
   // Build card number from account ID
-  // e.g. CB-1234-5678-9012 → 5432 1234 5678 9012
+  // e.g. NC-1234-5678-9012 → 5432 1234 5678 9012
   // Convert account ID segments (which may contain letters) to digits only
   const toDigits = (s) => {
     if (!s) return '0000';
@@ -176,7 +176,7 @@ export default function DashboardCards() {
                     className="text-gold font-bold text-sm sm:text-base lg:text-lg tracking-[0.18em]"
                     style={{ textShadow: '0 1px 2px rgba(0,0,0,0.4)' }}
                   >
-                    CROWNBRIDGE
+                    Northvale Crest
                   </p>
                   <p className="text-white/40 text-[7px] sm:text-[8px] lg:text-[9px] tracking-[0.35em] uppercase font-medium mt-0.5">
                     Private Banking
@@ -711,7 +711,7 @@ export default function DashboardCards() {
 
                 <p className="text-navy/40 text-[10px] leading-relaxed flex items-start gap-2">
                   <ShieldCheck className="w-3.5 h-3.5 flex-shrink-0 mt-0.5 text-gold" />
-                  <span>Fee will be debited from your CrownBridge account upon confirmation. Card production begins within 24 hours.</span>
+                  <span>Fee will be debited from your Northvale Crest account upon confirmation. Card production begins within 24 hours.</span>
                 </p>
               </div>
 

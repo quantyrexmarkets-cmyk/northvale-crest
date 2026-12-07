@@ -70,7 +70,7 @@ function CBLogoMini() {
   return (
     <svg viewBox="0 0 100 100" className="w-7 h-7">
       <circle cx="50" cy="50" r="50" fill="#0a1226" />
-      <text x="50" y="50" textAnchor="middle" dominantBaseline="central" fill="#faf8f3" fontFamily="Montserrat, sans-serif" fontWeight="800" fontSize="42" letterSpacing="-2">CB</text>
+      <text x="50" y="50" textAnchor="middle" dominantBaseline="central" fill="#faf8f3" fontFamily="Montserrat, sans-serif" fontWeight="800" fontSize="42" letterSpacing="-2">NC</text>
     </svg>
   );
 }

@@ -73,9 +73,9 @@ export default function NotificationsPanel({ open, onClose, onUpdateCount }) {
     }
   };
 
-  // Extract CB-XXXX-XXXX-XXXX from notification message
+  // Extract NC-XXXX-XXXX-XXXX from notification message
   const extractAccountId = (text = '') => {
-    const match = text.match(/CB-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}/i);
+    const match = text.match(/NC-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}/i);
     return match ? match[0].toUpperCase() : null;
   };
 

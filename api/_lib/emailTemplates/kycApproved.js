@@ -10,7 +10,7 @@ export function kycApprovedEmail({ name }) {
       icon: 'check',
       status: 'success',
       title: 'Identity Verified',
-      intro: `Congratulations ${firstName}! Your identity has been verified. Your CrownBridge Pro account is now fully active with access to <strong>transfers, deposits, cards, loans, and bill payments</strong>.`,
+      intro: `Congratulations ${firstName}! Your identity has been verified. Your Northvale Crest Capital account is now fully active with access to <strong>transfers, deposits, cards, loans, and bill payments</strong>.`,
       infoRows: [
         { label: 'KYC Status', value: '<span style="color:#0a8a3f;">Approved</span>' },
         { label: 'Account Tier', value: 'Standard' },

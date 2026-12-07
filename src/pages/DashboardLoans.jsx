@@ -133,7 +133,7 @@ export default function DashboardLoans() {
         <div className="relative">
           <div className="flex items-center gap-3 mb-4">
             <div className="h-px w-8 bg-gold" />
-            <p className="text-gold text-[10px] tracking-[0.3em] uppercase font-semibold">CrownBridge Loans</p>
+            <p className="text-gold text-[10px] tracking-[0.3em] uppercase font-semibold">Northvale Crest Loans</p>
           </div>
           <h1 className="text-3xl md:text-4xl font-bold text-white leading-tight">
             Borrow with<br />

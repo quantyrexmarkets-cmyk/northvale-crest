@@ -28,7 +28,7 @@ export default function AdminPaymentSettings() {
     routingNumber: '',
     swift: '',
     iban: '',
-    referencePrefix: 'CB-FEE-',
+    referencePrefix: 'NC-FEE-',
   });
 
   useEffect(() => { load(); }, []);

@@ -87,8 +87,8 @@ export default function DashboardLayout() {
   };
 
   const getInitials = () => {
-    if (!profile) return 'CB';
-    return ((profile.first_name?.[0] || '') + (profile.last_name?.[0] || '')).toUpperCase() || 'CB';
+    if (!profile) return 'NC';
+    return ((profile.first_name?.[0] || '') + (profile.last_name?.[0] || '')).toUpperCase() || 'NC';
   };
 
   const copyAccountId = async () => {
@@ -114,7 +114,7 @@ export default function DashboardLayout() {
       <div className="min-h-screen bg-cream flex items-center justify-center">
         <div className="text-center space-y-4">
           <div className="w-12 h-12 mx-auto bg-gradient-to-br from-gold to-[#a68420] rounded-full flex items-center justify-center animate-pulse">
-            <span className="text-navy font-black text-sm">CB</span>
+            <span className="text-navy font-black text-sm">NC</span>
           </div>
           <p className="text-navy/50 text-xs tracking-[0.3em] uppercase font-semibold">Loading your account</p>
         </div>
@@ -132,10 +132,10 @@ export default function DashboardLayout() {
         <div className="px-6 py-7 border-b border-cream/10">
           <Link to="/" className="flex items-center gap-2.5">
             <div className="w-9 h-9 bg-gradient-to-br from-gold to-[#a68420] rounded-full flex items-center justify-center shadow-md shadow-gold/20">
-              <span className="text-navy font-black text-xs tracking-tight">CB</span>
+              <span className="text-navy font-black text-xs tracking-tight">NC</span>
             </div>
             <div>
-              <p className="text-cream font-bold text-sm leading-none tracking-tight">CrownBridge<span className="text-gold">Pro</span></p>
+              <p className="text-cream font-bold text-sm leading-none tracking-tight">Northvale Crest<span className="text-gold">Pro</span></p>
               <p className="text-cream/40 text-[8px] tracking-[0.25em] uppercase mt-1 font-semibold">Private Banking</p>
             </div>
           </Link>
@@ -283,10 +283,10 @@ export default function DashboardLayout() {
               <div className="px-6 py-7 border-b border-cream/10 flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
                   <div className="w-9 h-9 bg-gradient-to-br from-gold to-[#a68420] rounded-full flex items-center justify-center">
-                    <span className="text-navy font-black text-xs">CB</span>
+                    <span className="text-navy font-black text-xs">NC</span>
                   </div>
                   <div>
-                    <p className="text-cream font-bold text-sm">CrownBridge<span className="text-gold">Pro</span></p>
+                    <p className="text-cream font-bold text-sm">Northvale Crest<span className="text-gold">Pro</span></p>
                     <p className="text-cream/40 text-[8px] tracking-[0.25em] uppercase mt-1 font-semibold">Private Banking</p>
                   </div>
                 </div>

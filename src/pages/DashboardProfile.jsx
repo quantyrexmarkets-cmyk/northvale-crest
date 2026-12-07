@@ -102,7 +102,7 @@ export default function DashboardProfile() {
     return <p className="text-navy/40 text-xs tracking-[0.2em] uppercase font-semibold text-center py-20">Loading profile…</p>;
   }
 
-  const initials = ((profile.firstName?.[0] || '') + (profile.lastName?.[0] || '')).toUpperCase() || 'CB';
+  const initials = ((profile.firstName?.[0] || '') + (profile.lastName?.[0] || '')).toUpperCase() || 'NC';
   const fullName = `${profile.firstName || ''} ${profile.lastName || ''}`.trim();
 
   return (

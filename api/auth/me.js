@@ -263,7 +263,7 @@ export default async function handler(req, res) {
 
         const base64 = fileBase64.replace(/^data:.*;base64,/, "");
         const buffer = Buffer.from(base64, "base64");
-        const upload = await uploadToCloudinary(buffer, `crownbridge/avatars/${auth.userId}`);
+        const upload = await uploadToCloudinary(buffer, `Northvale Crest/avatars/${auth.userId}`);
 
         await users.updateOne(
           { _id: userId },

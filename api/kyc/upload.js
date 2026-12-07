@@ -31,7 +31,7 @@ export default async function handler(req, res) {
     const base64Data = fileBase64.replace(/^data:.*;base64,/, "");
     const buffer = Buffer.from(base64Data, "base64");
 
-    const uploadResult = await uploadToCloudinary(buffer, `crownbridge/kyc/${auth.userId}`);
+    const uploadResult = await uploadToCloudinary(buffer, `Northvale Crest/kyc/${auth.userId}`);
 
     const db = await getDb();
     await db.collection("kyc_submissions").insertOne({

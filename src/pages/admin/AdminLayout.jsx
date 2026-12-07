@@ -49,7 +49,7 @@ export default function AdminLayout() {
       <div className="min-h-screen bg-[#0a1226] flex items-center justify-center">
         <div className="text-center">
           <div className="w-12 h-12 mx-auto bg-gradient-to-br from-gold to-[#a68420] rounded-full flex items-center justify-center animate-pulse mb-3">
-            <span className="text-navy font-black text-sm">CB</span>
+            <span className="text-navy font-black text-sm">NC</span>
           </div>
           <p className="text-cream/40 text-xs tracking-[0.3em] uppercase font-semibold">Verifying access</p>
         </div>
@@ -72,10 +72,10 @@ export default function AdminLayout() {
         <div className="px-6 py-6 border-b border-cream/5">
           <Link to="/admin" className="flex items-center gap-2.5">
             <div className="w-9 h-9 bg-gradient-to-br from-gold to-[#a68420] rounded-full flex items-center justify-center shadow-md shadow-gold/20">
-              <span className="text-navy font-black text-xs">CB</span>
+              <span className="text-navy font-black text-xs">NC</span>
             </div>
             <div>
-              <p className="text-cream font-bold text-sm leading-none">CrownBridge</p>
+              <p className="text-cream font-bold text-sm leading-none">Northvale Crest</p>
               <p className="text-gold text-[8px] tracking-[0.3em] uppercase mt-1 font-bold">Admin Console</p>
             </div>
           </Link>
@@ -157,10 +157,10 @@ export default function AdminLayout() {
               <div className="px-6 py-6 border-b border-cream/5 flex items-center justify-between">
                 <Link to="/admin" onClick={() => setMobileOpen(false)} className="flex items-center gap-2.5">
                   <div className="w-9 h-9 bg-gradient-to-br from-gold to-[#a68420] rounded-full flex items-center justify-center">
-                    <span className="text-navy font-black text-xs">CB</span>
+                    <span className="text-navy font-black text-xs">NC</span>
                   </div>
                   <div>
-                    <p className="text-cream font-bold text-sm">CrownBridge</p>
+                    <p className="text-cream font-bold text-sm">Northvale Crest</p>
                     <p className="text-gold text-[8px] tracking-[0.3em] uppercase mt-1 font-bold">Admin</p>
                   </div>
                 </Link>

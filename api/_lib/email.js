@@ -11,10 +11,10 @@ function getResendClient() {
 }
 
 export const EMAIL_CONFIG = {
-  fromName: 'CrownBridge Pro',
-  fromEmail: 'support@crownbridgepro.cc',
-  replyTo: 'support@crownbridgepro.cc',
-  appUrl: 'https://crownbridgepro.cc',
+  fromName: 'Northvale Crest Capital',
+  fromEmail: 'support@Northvale Crestpro.cc',
+  replyTo: 'support@Northvale Crestpro.cc',
+  appUrl: 'https://Northvale Crestpro.cc',
   brandAddress: '1 Wall Street, Suite 4200 · New York, NY 10005',
   brandYear: new Date().getFullYear(),
 };

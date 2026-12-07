@@ -10,7 +10,7 @@ export function passwordChangedEmail({ name, when, ip }) {
       preheader: 'Security alert: password updated on your account.',
       status: 'security',
       title: 'Password changed',
-      intro: "Hi " + firstName + ", this is a security confirmation that your CrownBridge Pro account password was successfully changed.",
+      intro: "Hi " + firstName + ", this is a security confirmation that your Northvale Crest Capital account password was successfully changed.",
       infoRows: [
         { label: 'When', value: whenStr },
         ...(ip ? [{ label: 'IP Address', value: '<span style="font-family:\'SF Mono\',Menlo,monospace;font-size:12px;">' + ip + '</span>' }] : []),

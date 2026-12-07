@@ -43,7 +43,7 @@ function formatCurrency(amount, currency = 'USD') {
 }
 
 function getInitials(name) {
-  if (!name) return 'CB';
+  if (!name) return 'NC';
   const parts = name.split(' ').filter(Boolean);
   if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
   return name.slice(0, 2).toUpperCase();
@@ -121,7 +121,7 @@ export default function DashboardOverview() {
   const expense = transactions.filter(t => t.type === 'debit' || t.type === 'withdrawal' || t.type === 'transfer').reduce((s, t) => s + Number(t.amount || 0), 0);
 
   const accountNumber = primaryAccount?.account_number || '0000 0000 000';
-  const formattedAccountNum = accountNumber.startsWith('CB-') ? accountNumber : accountNumber.replace(/(.{4})/g, '$1 ').trim();
+  const formattedAccountNum = accountNumber.startsWith('NC-') ? accountNumber : accountNumber.replace(/(.{4})/g, '$1 ').trim();
 
   const kycStatus = profile?.kycStatus;
   const kycNotStarted = !kycStatus || kycStatus === 'none' || kycStatus === 'not_started' || kycStatus === 'not_submitted';
@@ -447,7 +447,7 @@ export default function DashboardOverview() {
         >
           <p className="text-navy font-semibold text-sm mb-1">Open your first account</p>
           <p className="text-navy/60 text-[11px] font-light mb-4 leading-relaxed">
-            Begin your private banking journey with CrownBridgePro.
+            Begin your private banking journey with Northvale CrestPro.
           </p>
           <Link
             to="/dashboard/accounts/new"

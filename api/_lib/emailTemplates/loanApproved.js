@@ -10,7 +10,7 @@ export function loanApprovedEmail({ name, productName, amount, currency, tenureM
       icon: 'doc',
       status: 'success',
       title: 'Loan Approved & Disbursed',
-      intro: `Congratulations ${firstName}! Your ${escapeHtml(productName || 'loan')} application has been approved. Funds have been disbursed to your CrownBridge Pro account.`,
+      intro: `Congratulations ${firstName}! Your ${escapeHtml(productName || 'loan')} application has been approved. Funds have been disbursed to your Northvale Crest Capital account.`,
       infoRows: [
         { label: 'Product', value: escapeHtml(productName || 'Loan') },
         { label: 'Disbursed', value: `<span style="color:#0a8a3f;">+ ${formatMoney(amount, currency)}</span>` },

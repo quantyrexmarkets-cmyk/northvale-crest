@@ -29,7 +29,7 @@ export default async function handler(req, res) {
     }
 
     const db = await getDb();
-    const isAccountId = identifier.toUpperCase().startsWith("CB-");
+    const isAccountId = identifier.toUpperCase().startsWith("NC-");
 
     let user;
     if (isAccountId) {

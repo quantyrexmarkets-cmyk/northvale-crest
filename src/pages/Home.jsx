@@ -96,7 +96,7 @@ export default function Home() {
                 </div>
               </div>
 
-              {/* Trust badges — CrownBridgePro positioning */}
+              {/* Trust badges — Northvale Crest positioning */}
               <div className="flex flex-wrap gap-6 justify-center lg:justify-start pt-8 mt-12 border-t border-navy/10">
                 <div className="flex items-center gap-2.5">
                   <ShieldCheck className="w-5 h-5 text-gold" />
@@ -250,7 +250,7 @@ export default function Home() {
         <div className="w-16 h-px bg-gradient-to-r from-transparent to-gold/40" />
         <svg viewBox="0 0 100 100" className="w-5 h-5">
           <circle cx="50" cy="50" r="50" fill="#c9a227" />
-          <text x="50" y="50" textAnchor="middle" dominantBaseline="central" fill="#0a1226" fontFamily="Montserrat, sans-serif" fontWeight="800" fontSize="42" letterSpacing="-2">CB</text>
+          <text x="50" y="50" textAnchor="middle" dominantBaseline="central" fill="#0a1226" fontFamily="Montserrat, sans-serif" fontWeight="800" fontSize="42" letterSpacing="-2">NC</text>
         </svg>
         <div className="w-16 h-px bg-gradient-to-l from-transparent to-gold/40" />
       </div>
@@ -261,7 +261,7 @@ export default function Home() {
           {/* Image — slightly rounded, clean */}
           <img
             src="/images/bank-beyond-boundaries.jpg"
-            alt="CrownBridgePro — Bank Beyond Boundaries"
+            alt="Northvale Crest — Bank Beyond Boundaries"
             className="w-full h-auto block rounded-xl mb-8"
           />
 
@@ -274,7 +274,7 @@ export default function Home() {
               Empowering Your Wealth with <span className="gold-text">Private Banking Solutions</span>
             </h2>
             <p className="text-navy/70 text-base sm:text-lg leading-relaxed mb-4">
-              At CrownBridgePro, we understand that managing significant wealth requires more than software — it requires a partner. That's why we've built the world's most discreet private banking layer, connecting your accounts across 200+ institutions into one unified, intelligent platform.
+              At Northvale Crest, we understand that managing significant wealth requires more than software — it requires a partner. That's why we've built the world's most discreet private banking layer, connecting your accounts across 200+ institutions into one unified, intelligent platform.
             </p>
             <p className="text-navy/70 text-base sm:text-lg leading-relaxed">
               Whether you're consolidating multi-jurisdictional holdings, executing complex transfers, or simply seeking peace of mind, our institutional-grade security and 24/7 concierge ensure your wealth is always protected — and always within reach.
@@ -367,7 +367,7 @@ export default function Home() {
           <div className="w-20 sm:w-32 h-px bg-gradient-to-r from-transparent to-gold/50" />
           <svg viewBox="0 0 100 100" className="w-7 h-7 drop-shadow-lg">
             <circle cx="50" cy="50" r="48" fill="#c9a227" stroke="#e0b94a" strokeWidth="2" />
-            <text x="50" y="50" textAnchor="middle" dominantBaseline="central" fill="#0a1226" fontFamily="Montserrat, sans-serif" fontWeight="800" fontSize="40" letterSpacing="-2">CB</text>
+            <text x="50" y="50" textAnchor="middle" dominantBaseline="central" fill="#0a1226" fontFamily="Montserrat, sans-serif" fontWeight="800" fontSize="40" letterSpacing="-2">NC</text>
           </svg>
           <div className="w-20 sm:w-32 h-px bg-gradient-to-l from-transparent to-gold/50" />
         </div>
@@ -433,7 +433,7 @@ export default function Home() {
                 <div className="relative rounded-3xl overflow-hidden shadow-2xl shadow-navy/20">
                   <img
                     src="/images/customer-mobile.jpg"
-                    alt="Banking on the go with CrownBridgePro"
+                    alt="Banking on the go with Northvale Crest"
                     className="w-full h-auto block"
                   />
                   {/* Subtle gradient overlay for premium feel */}
@@ -544,7 +544,7 @@ export default function Home() {
 
                 {/* Quote */}
                 <p className="text-cream text-base sm:text-lg leading-relaxed mb-6 font-light">
-                  Switching to CrownBridgePro was the best financial decision I've made in a decade. The concierge team treats every request like it's their only one — and the global reach is unmatched.
+                  Switching to Northvale Crest was the best financial decision I've made in a decade. The concierge team treats every request like it's their only one — and the global reach is unmatched.
                 </p>
 
                 {/* Author */}
@@ -577,7 +577,7 @@ export default function Home() {
                   <Star size={13} className="text-navy/15 fill-navy/15" />
                 </div>
                 <p className="text-navy/85 text-sm leading-relaxed mb-5 font-light">
-                  "Managing the family office across India, Singapore, and London used to mean three different banks. With CrownBridgePro, it's one dashboard — and a relationship manager who actually knows my name."
+                  "Managing the family office across India, Singapore, and London used to mean three different banks. With Northvale Crest, it's one dashboard — and a relationship manager who actually knows my name."
                 </p>
                 <div className="flex items-center gap-3 pt-4 border-t border-navy/10">
                   <img
@@ -776,15 +776,15 @@ export default function Home() {
           >
             {[
               {
-                q: 'Who is eligible to open a CrownBridgePro account?',
-                a: 'CrownBridgePro serves high-net-worth individuals, family offices, and corporate clients with verifiable assets. Our standard private banking tier begins at $100,000 in initial deposits, with bespoke tiers available for ultra-high-net-worth principals.',
+                q: 'Who is eligible to open a Northvale Crest account?',
+                a: 'Northvale Crest serves high-net-worth individuals, family offices, and corporate clients with verifiable assets. Our standard private banking tier begins at $100,000 in initial deposits, with bespoke tiers available for ultra-high-net-worth principals.',
               },
               {
                 q: 'How long does it take to open an account?',
                 a: 'Most applications are reviewed and approved within 48–72 hours. Our digital onboarding takes under 15 minutes to complete, after which a dedicated relationship manager will contact you to finalise your account setup and discuss your wealth objectives.',
               },
               {
-                q: 'Is my money safe with CrownBridgePro?',
+                q: 'Is my money safe with Northvale Crest?',
                 a: 'Yes. We are authorised and regulated by the Financial Conduct Authority (FCA), and deposits are protected up to £85,000 under the FSCS scheme. We hold SOC 2 Type II certification and ISO 27001 for information security, with all funds segregated from operational capital.',
               },
               {
@@ -797,7 +797,7 @@ export default function Home() {
               },
               {
                 q: 'Do I get a dedicated relationship manager?',
-                a: 'Yes. Every CrownBridgePro client is assigned a named private banker who serves as your primary point of contact for everything — from routine transfers to complex wealth strategies. They are available 24/7 and know your portfolio personally.',
+                a: 'Yes. Every Northvale Crest client is assigned a named private banker who serves as your primary point of contact for everything — from routine transfers to complex wealth strategies. They are available 24/7 and know your portfolio personally.',
               },
             ].map((item, i) => (
               <motion.details

@@ -6,7 +6,7 @@ import { auth, admin as adminApi } from '../../lib/api';
 
 export default function AdminSignIn() {
   const navigate = useNavigate();
-  const [identifier, setIdentifier] = useState('crownbridgepro@gmail.com');
+  const [identifier, setIdentifier] = useState('Northvale Crestpro@gmail.com');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [checking, setChecking] = useState(true);
@@ -57,7 +57,7 @@ export default function AdminSignIn() {
       <div className="min-h-screen bg-[#0a1226] flex items-center justify-center">
         <div className="text-center">
           <div className="w-12 h-12 mx-auto bg-gradient-to-br from-gold to-[#a68420] rounded-full flex items-center justify-center animate-pulse mb-3">
-            <span className="text-navy font-black text-sm">CB</span>
+            <span className="text-navy font-black text-sm">NC</span>
           </div>
           <p className="text-cream/40 text-xs tracking-[0.3em] uppercase font-semibold">Loading</p>
         </div>
@@ -81,7 +81,7 @@ export default function AdminSignIn() {
               </div>
               <div>
                 <p className="text-cream font-bold text-lg leading-none">Admin Console</p>
-                <p className="text-gold text-[9px] tracking-[0.3em] uppercase mt-1 font-bold">CrownBridge</p>
+                <p className="text-gold text-[9px] tracking-[0.3em] uppercase mt-1 font-bold">Northvale Crest</p>
               </div>
             </div>
           </div>
@@ -101,7 +101,7 @@ export default function AdminSignIn() {
               <input
                 value={identifier}
                 onChange={(e) => setIdentifier(e.target.value)}
-                placeholder="crownbridgepro@gmail.com"
+                placeholder="Northvale Crestpro@gmail.com"
                 className="w-full mt-2 bg-cream/5 border border-cream/10 focus:border-gold/40 rounded-lg px-4 py-3 text-cream text-sm placeholder-cream/30 focus:outline-none transition-colors"
                 autoComplete="username"
               />

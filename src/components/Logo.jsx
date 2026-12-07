@@ -38,7 +38,7 @@ export default function Logo({ size = 'md', showText = true }) {
       {showText && (
         <div className="flex flex-col leading-none">
           <span className={`font-serif ${s.main} text-navy tracking-tight`}>
-            CrownBridge<span className="text-gold-deep">Pro</span>
+            Northvale Crest<span className="text-gold-deep">Pro</span>
           </span>
           <span className={`${s.sub} font-semibold tracking-[0.2em] text-gold-deep mt-0.5`}>
             PRIVATE BANKING
