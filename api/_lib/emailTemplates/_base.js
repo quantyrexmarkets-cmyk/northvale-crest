@@ -99,25 +99,36 @@ export function baseLayout({
 
         <!-- FULL-WIDTH GOLD HEADER BAR -->
         <tr>
-          <td bgcolor="${BRAND_GOLD}" style="background:${BRAND_GOLD};background-color:${BRAND_GOLD};padding:18px 22px;">
+          <td bgcolor="${BRAND_GOLD}" style="background:${BRAND_GOLD};background-color:${BRAND_GOLD};padding:16px 24px;">
             <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
               <tr>
-                <!-- Left: bank icon + wordmark IMAGE -->
-                <td valign="middle" align="left" style="line-height:1;">
+                <td valign="middle" align="left">
                   <table role="presentation" cellpadding="0" cellspacing="0" border="0">
                     <tr>
-                      <td valign="middle" style="padding-right:10px;line-height:0;">
-                        <img src="${BANK_ICON_URL}" width="28" height="28" alt="" style="display:block;border:0;outline:none;text-decoration:none;width:28px;height:28px;">
+                      <!-- NC Monogram Circle Badge -->
+                      <td valign="middle" style="padding-right:12px;">
+                        <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                          <tr>
+                            <td align="center" valign="middle" width="36" height="36" style="width:36px;height:36px;background-color:#0a1226;border-radius:50%;text-align:center;">
+                              <span style="font-family:'Montserrat','Helvetica Neue',Helvetica,Arial,sans-serif;font-size:15px;font-weight:800;color:#FAF8F3;line-height:36px;letter-spacing:-0.5px;display:block;">NC</span>
+                            </td>
+                          </tr>
+                        </table>
                       </td>
-                      <td valign="middle" style="line-height:0;">
-                        <img src="${WORDMARK_URL}" height="28" alt="Northvale Crest" style="display:block;border:0;outline:none;text-decoration:none;height:28px;width:auto;">
+                      <!-- Wordmark Text -->
+                      <td valign="middle">
+                        <div style="font-family:'Montserrat','Helvetica Neue',Helvetica,Arial,sans-serif;font-size:16px;font-weight:800;color:#0a1226;line-height:1.1;letter-spacing:0.5px;text-transform:uppercase;">
+                          NORTHVALE CREST
+                        </div>
+                        <div style="font-family:'Montserrat','Helvetica Neue',Helvetica,Arial,sans-serif;font-size:8px;font-weight:700;color:#0a1226;letter-spacing:2px;text-transform:uppercase;margin-top:2px;opacity:0.85;">
+                          PRIVATE WEALTH CAPITAL
+                        </div>
                       </td>
                     </tr>
                   </table>
                 </td>
-                <!-- Right: profile icon -->
-                <td valign="middle" align="right" style="line-height:0;">
-                  <img src="${USER_ICON_URL}" width="20" height="20" alt="" style="display:block;border:0;outline:none;text-decoration:none;width:20px;height:20px;">
+                <td valign="middle" align="right" style="font-family:'Montserrat','Helvetica Neue',Helvetica,Arial,sans-serif;font-size:10px;font-weight:600;color:#0a1226;letter-spacing:1px;text-transform:uppercase;">
+                  PRIORITY SECURE
                 </td>
               </tr>
             </table>
