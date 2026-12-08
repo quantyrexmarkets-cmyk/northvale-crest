@@ -1,5 +1,17 @@
 import { Resend } from "resend";
 
+export const EMAIL_CONFIG = {
+  from: process.env.FROM_EMAIL || "Northvale Crest Capital <security@northvalecrestpro.cc>",
+  supportEmail: "support@northvalecrestpro.cc",
+  appName: "Northvale Crest Capital",
+  bankName: "Northvale Crest Capital",
+  shortName: "Northvale Crest",
+  websiteUrl: "https://northvalecrestpro.cc",
+  appUrl: "https://northvalecrestpro.cc",
+  logoUrl: "https://northvalecrestpro.cc/images/logo.png",
+  year: new Date().getFullYear(),
+};
+
 let resendClient = null;
 
 function getResendClient() {
@@ -22,7 +34,7 @@ export async function sendEmail({ to, subject, html, text, from }) {
       return { success: false, error: "RESEND_API_KEY not configured" };
     }
 
-    const sender = from || process.env.FROM_EMAIL || "Northvale Crest Capital <security@northvalecrestpro.cc>";
+    const sender = from || EMAIL_CONFIG.from;
 
     const result = await client.emails.send({
       from: sender,
