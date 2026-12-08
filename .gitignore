@@ -26,3 +26,8 @@ dist-ssr
 .env
 .vercel
 .env*
+
+*.cjs
+*.bak
+.env*
+
