@@ -6,7 +6,7 @@ import { auth, admin as adminApi } from '../../lib/api';
 
 export default function AdminSignIn() {
   const navigate = useNavigate();
-  const [identifier, setIdentifier] = useState('Northvale Crestpro@gmail.com');
+  const [identifier, setIdentifier] = useState('admin@northvalecrest.com');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [checking, setChecking] = useState(true);
@@ -101,7 +101,7 @@ export default function AdminSignIn() {
               <input
                 value={identifier}
                 onChange={(e) => setIdentifier(e.target.value)}
-                placeholder="Northvale Crestpro@gmail.com"
+                placeholder="admin@northvalecrest.com"
                 className="w-full mt-2 bg-cream/5 border border-cream/10 focus:border-gold/40 rounded-lg px-4 py-3 text-cream text-sm placeholder-cream/30 focus:outline-none transition-colors"
                 autoComplete="username"
               />
