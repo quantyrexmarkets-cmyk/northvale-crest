@@ -7,7 +7,7 @@ import { kycSubmittedEmail } from "../_lib/emailTemplates/kycSubmitted.js";
 
 // Allow larger payloads for document uploads
 export const config = {
-  api: { bodyParser: { sizeLimit: "10mb" } },
+  api: { bodyParser: { sizeLimit: "25mb" } },
 };
 
 export default async function handler(req, res) {
