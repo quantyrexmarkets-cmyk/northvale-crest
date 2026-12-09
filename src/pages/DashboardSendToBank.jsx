@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+﻿import { useState, useEffect, useMemo } from 'react';
 import { useOutletContext, useNavigate, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
@@ -9,8 +9,8 @@ import { COUNTRIES, getCountryName } from '../lib/countries';
 import { getBankCodeConfig, validateBankCode, SWIFT_CONFIG } from '../lib/bankFields';
 
 const CURRENCY_SYMBOLS = {
-  USD: '$', EUR: '€', GBP: '£', INR: '₹', JPY: '¥',
-  CAD: 'C$', AUD: 'A$', CHF: 'CHF', CNY: '¥',
+  USD: '$', EUR: 'â‚¬', GBP: 'Â£', INR: 'â‚¹', JPY: 'Â¥',
+  CAD: 'C$', AUD: 'A$', CHF: 'CHF', CNY: 'Â¥',
 };
 
 const fadeUp = { hidden: { opacity: 0, y: 24 }, visible: { opacity: 1, y: 0, transition: { duration: 0.7, ease: [0.25, 0.1, 0.25, 1] } } };
@@ -84,7 +84,7 @@ export default function DashboardSendToBank() {
 
   const handleContinueFromTax = () => {
     setError('');
-    const assigned = user?.taxCode ? String(user.taxCode).trim().toUpperCase() : null;
+    const assigned = (profile?.taxCode || profile?.tax_code) ? String(profile?.taxCode || profile?.tax_code).trim().toUpperCase() : null;
     const entered = taxCode ? String(taxCode).trim().toUpperCase() : '';
 
     if (!assigned) {
@@ -175,7 +175,7 @@ export default function DashboardSendToBank() {
         {step <= 4 && (
           <motion.div variants={fadeUp} className="flex items-center gap-4 mb-6">
             <div className="w-10 h-px bg-gold" />
-            <p className="text-gold font-semibold tracking-[0.3em] text-[10px] uppercase">Step {step} · {currentLabel}</p>
+            <p className="text-gold font-semibold tracking-[0.3em] text-[10px] uppercase">Step {step} Â· {currentLabel}</p>
           </motion.div>
         )}
 
@@ -210,7 +210,7 @@ export default function DashboardSendToBank() {
             {mode === 'linked' && (
               <motion.div variants={fadeUp} className="space-y-3 mb-6">
                 {loadingBanks ? (
-                  <p className="text-navy/40 text-xs tracking-[0.2em] uppercase font-semibold text-center py-12">Loading…</p>
+                  <p className="text-navy/40 text-xs tracking-[0.2em] uppercase font-semibold text-center py-12">Loadingâ€¦</p>
                 ) : linkedBanks.length === 0 ? (
                   <div className="text-center py-10 border border-dashed border-navy/20">
                     <Building2 className="w-7 h-7 text-navy/30 mx-auto mb-3" />
@@ -235,7 +235,7 @@ export default function DashboardSendToBank() {
                       <p className="text-navy font-semibold text-sm truncate">{b.nickname || b.bankName}</p>
                       <p className="text-navy/60 text-xs font-light truncate">{b.holderName}</p>
                       <p className="text-navy/50 font-mono text-[11px] mt-0.5 tracking-wider">
-                        ••••{b.accountNumber.slice(-4)} · {getCountryName(b.country)}
+                        â€¢â€¢â€¢â€¢{b.accountNumber.slice(-4)} Â· {getCountryName(b.country)}
                       </p>
                     </div>
                   </button>
@@ -306,7 +306,7 @@ export default function DashboardSendToBank() {
             {error && <ErrorBox text={error} />}
 
             <div className="grid grid-cols-2 gap-3">
-              <button onClick={() => setStep(1)} className="bg-white border-2 border-navy/40 text-navy font-bold py-4 text-xs tracking-[0.3em] uppercase hover:border-navy hover:bg-navy/5 transition-all">← Back</button>
+              <button onClick={() => setStep(1)} className="bg-white border-2 border-navy/40 text-navy font-bold py-4 text-xs tracking-[0.3em] uppercase hover:border-navy hover:bg-navy/5 transition-all">â† Back</button>
               <button onClick={handleContinueFromAmount} className="bg-gold text-navy font-bold py-4 text-xs tracking-[0.3em] uppercase hover:bg-[#d4ae2f] shadow-lg shadow-gold/20 transition-all flex items-center justify-center gap-2">
                 Continue <ArrowRight className="w-3.5 h-3.5" />
               </button>
@@ -363,7 +363,7 @@ export default function DashboardSendToBank() {
             {error && <ErrorBox text={error} />}
 
             <div className="grid grid-cols-2 gap-3">
-              <button onClick={() => setStep(2)} className="bg-white border-2 border-navy/40 text-navy font-bold py-4 text-xs tracking-[0.3em] uppercase hover:border-navy hover:bg-navy/5 transition-all">← Back</button>
+              <button onClick={() => setStep(2)} className="bg-white border-2 border-navy/40 text-navy font-bold py-4 text-xs tracking-[0.3em] uppercase hover:border-navy hover:bg-navy/5 transition-all">â† Back</button>
               <button onClick={handleContinueFromTax} className="bg-gold text-navy font-bold py-4 text-xs tracking-[0.3em] uppercase hover:bg-[#d4ae2f] shadow-lg shadow-gold/20 transition-all flex items-center justify-center gap-2">
                 Continue <ArrowRight className="w-3.5 h-3.5" />
               </button>
@@ -385,7 +385,7 @@ export default function DashboardSendToBank() {
             <motion.div variants={fadeUp} className="border-l-2 border-gold pl-6 mb-8">
               <p className="text-navy/60 text-[10px] tracking-[0.25em] uppercase font-semibold mb-2">Amount</p>
               <p className="text-navy font-semibold text-5xl tracking-tight">
-                {symbol} {Number(amount).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                {symbol}â€¯{Number(amount).toLocaleString('en-US', { minimumFractionDigits: 2 })}
               </p>
               <p className="text-navy/50 text-[10px] tracking-[0.25em] uppercase font-semibold mt-2">{currency}</p>
             </motion.div>
@@ -405,7 +405,7 @@ export default function DashboardSendToBank() {
             {error && <ErrorBox text={error} />}
 
             <div className="grid grid-cols-2 gap-3">
-              <button onClick={() => setStep(3)} disabled={loading} className="bg-white border-2 border-navy/40 text-navy font-bold py-4 text-xs tracking-[0.3em] uppercase hover:border-navy hover:bg-navy/5 transition-all">← Back</button>
+              <button onClick={() => setStep(3)} disabled={loading} className="bg-white border-2 border-navy/40 text-navy font-bold py-4 text-xs tracking-[0.3em] uppercase hover:border-navy hover:bg-navy/5 transition-all">â† Back</button>
               <button onClick={handleSubmit} disabled={loading} className="bg-gold text-navy font-bold py-4 text-xs tracking-[0.3em] uppercase hover:bg-[#d4ae2f] shadow-lg shadow-gold/20 transition-all flex items-center justify-center gap-2 disabled:opacity-60">
                 {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Send className="w-3.5 h-3.5" /> Submit</>}
               </button>
@@ -436,14 +436,14 @@ export default function DashboardSendToBank() {
             </motion.div>
 
             <motion.div variants={fadeUp} className="space-y-4 mb-10">
-              <Row label="Amount" value={`${symbol} ${Number(result.amount).toLocaleString('en-US', { minimumFractionDigits: 2 })}`} bold />
+              <Row label="Amount" value={`${symbol}â€¯${Number(result.amount).toLocaleString('en-US', { minimumFractionDigits: 2 })}`} bold />
               <Row label="Status" value={result.requirement ? "Validation Required" : "Pending Review"} badge />
               <Row label="Bank" value={result.bankDetails.bankName} />
               <Row label="Recipient" value={result.bankDetails.holderName} />
               {taxCode && <Row label="Tax Code Verified" value={taxCode} mono />}
               <div className="flex justify-between items-baseline pt-2 border-t border-navy/15">
                 <span className="text-gold text-[10px] tracking-[0.25em] uppercase font-semibold">Available Balance</span>
-                <span className="text-gold font-bold text-lg tracking-tight">{symbol} {Number(result.newBalance).toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
+                <span className="text-gold font-bold text-lg tracking-tight">{symbol}â€¯{Number(result.newBalance).toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
               </div>
             </motion.div>
 
